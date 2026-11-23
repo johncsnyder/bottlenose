@@ -5,23 +5,67 @@
  *   deno task build            # minified build
  *   deno task build --dev      # unminified, with inline source maps
  */
-import { copy, emptyDir } from "@std/fs";
-import { fromFileUrl, join } from "@std/path";
+import { copy, emptyDir, ensureDir } from "@std/fs";
+import { basename, fromFileUrl, join } from "@std/path";
 
 const ROOT = fromFileUrl(new URL("..", import.meta.url));
 export const SRC = join(ROOT, "src");
 export const PUBLIC = join(ROOT, "public");
 export const DIST = join(ROOT, "dist");
 
-const ENTRIES = ["main.ts", "sw.ts"];
+/** Beer CSS assets served from dist/vendor/beercss/ (no CDN, so it works offline). */
+const BEER_SRC = join(ROOT, "node_modules", "beercss", "dist", "cdn");
+export const BEER_DIST = join(DIST, "vendor", "beercss");
+const BEER_FILES = [
+  "beer.min.css",
+  "material-symbols-outlined.woff2", // default icon font
+  "material-symbols-subset.woff2", // icons Beer uses internally
+];
+
+async function copyBeer(): Promise<void> {
+  await ensureDir(BEER_DIST);
+  const files = [...BEER_FILES];
+  // Shape masks (used by the `shape` helper classes) are referenced from CSS.
+  for await (const e of Deno.readDir(BEER_SRC)) {
+    if (e.isFile && e.name.endsWith(".svg")) files.push(e.name);
+  }
+  await Promise.all(
+    files.map((f) =>
+      Deno.copyFile(join(BEER_SRC, f), join(BEER_DIST, basename(f)))
+    ),
+  );
+}
+
+/** Self-hosted web fonts (declared in public/styles.css), served from dist/vendor/fonts/. */
+export const FONTS_DIST = join(DIST, "vendor", "fonts");
+const FONTS = [
+  "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
+  "@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2",
+];
+
+async function copyFonts(): Promise<void> {
+  await ensureDir(FONTS_DIST);
+  await Promise.all(
+    FONTS.map((f) =>
+      Deno.copyFile(
+        join(ROOT, "node_modules", f),
+        join(FONTS_DIST, basename(f)),
+      )
+    ),
+  );
+}
+
+const ENTRIES = ["main.tsx", "sw.ts"];
 
 export async function build({ dev = false } = {}): Promise<void> {
   const start = performance.now();
   await emptyDir(DIST);
   await copy(PUBLIC, DIST, { overwrite: true });
+  await copyBeer();
+  await copyFonts();
 
   for (const entry of ENTRIES) {
-    const out = join(DIST, entry.replace(/\.ts$/, ".js"));
+    const out = join(DIST, entry.replace(/\.tsx?$/, ".js"));
     const args = [
       "bundle",
       "--quiet",

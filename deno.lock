@@ -16,7 +16,13 @@
     "jsr:@std/path@^1.1.5": "1.1.6",
     "jsr:@std/path@^1.1.6": "1.1.6",
     "jsr:@std/streams@^1.2.0": "1.2.0",
+    "npm:@fontsource-variable/inter@^5.3.0": "5.3.0",
+    "npm:@fontsource-variable/space-grotesk@^5.3.0": "5.3.0",
+    "npm:@preact/signals@^2.11.4": "2.11.4_preact@11.2.0",
     "npm:@types/qrcode@^1.5.6": "1.5.6",
+    "npm:beercss@^5.0.3": "5.0.3",
+    "npm:material-dynamic-colors@^1.2.0": "1.2.0",
+    "npm:preact@^11.2.0": "11.2.0",
     "npm:qrcode@1.5.4": "1.5.4"
   },
   "jsr": {
@@ -79,6 +85,25 @@
     }
   },
   "npm": {
+    "@fontsource-variable/inter@5.3.0": {
+      "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA=="
+    },
+    "@fontsource-variable/space-grotesk@5.3.0": {
+      "integrity": "sha512-2IxmvfB08i9vnGB3Ym/AXvhRE+8XOjWMXIyDum03c+tPwH0FUoMNQfGpU8NXPxjbws0Vvss3AH0Zqt4oJBBAdw=="
+    },
+    "@material/material-color-utilities@0.3.0": {
+      "integrity": "sha512-ztmtTd6xwnuh2/xu+Vb01btgV8SQWYCaK56CkRK8gEkWe5TuDyBcYJ0wgkMRn+2VcE9KUmhvkz+N9GHrqw/C0g=="
+    },
+    "@preact/signals-core@1.14.5": {
+      "integrity": "sha512-vcRv7Ityz5JVmeiVqIluLFzT/PDS/AlhHUpw3/aUWqcVUs6bDGIPXE/6RSC4evBNWYvnniozg5Syfj33al3gkg=="
+    },
+    "@preact/signals@2.11.4_preact@11.2.0": {
+      "integrity": "sha512-Rb+5RPo9gWSaHtzJeauhHxiC8KP/IF2DEPkHPEOGOnuy2wnJzRqyeLRankUCYd6ADqtxS6GnWGv6Ie343d8aYw==",
+      "dependencies": [
+        "@preact/signals-core",
+        "preact"
+      ]
+    },
     "@types/node@26.4.0": {
       "integrity": "sha512-faiGnoIrLH/V8cibOMEAZ8pMw6oXqSukl29ra4mN8GdaB2ZewzeaLj+INpV5N+Z1eKWzY+IzaIZH2EIR6YZRNQ==",
       "dependencies": [
@@ -98,6 +123,12 @@
       "integrity": "sha512-zbB9rCJAT1rbjiVDb2hqKFHNYLxgtk8NURxZ3IZwD3F6NtxbXZQCnnSi1Lkx+IDohdPlFp222wVALIheZJQSEg==",
       "dependencies": [
         "color-convert"
+      ]
+    },
+    "beercss@5.0.3": {
+      "integrity": "sha512-d451Q/em0v+QJdymVPs9RP7tKwJbZiyv8TfvSeNT4ikbz65DJZu/rCwQllA5BHdQyn3g0yMW+QPQSQa2JYAz2A==",
+      "dependencies": [
+        "material-dynamic-colors"
       ]
     },
     "camelcase@5.3.1": {
@@ -148,6 +179,13 @@
         "p-locate"
       ]
     },
+    "material-dynamic-colors@1.2.0": {
+      "integrity": "sha512-mqPZqpuEGIzZ7/tMVjEnTrpwa6IbHDo46+2pM20boLnZNDkvbsz3S6t1cKHRSwRsK8dUEBElS39RmXwBPfgRwg==",
+      "dependencies": [
+        "@material/material-color-utilities"
+      ],
+      "bin": true
+    },
     "p-limit@2.3.0": {
       "integrity": "sha512-//88mFWSJx8lxCzwdAABTJL2MyWB12+eIY7MDL2SqLmAkeKU9qxRvWuSyTjm3FUmpBEMuFfckAIqEaVGUDxb6w==",
       "dependencies": [
@@ -168,6 +206,9 @@
     },
     "pngjs@5.0.0": {
       "integrity": "sha512-40QW5YalBNfQo5yRYmiw7Yz6TKKVr3h6970B2YE+3fQpsWcrbj1PzJgxeJ19DRQjhMbKPIuMY8rFaXc8moolVw=="
+    },
+    "preact@11.2.0": {
+      "integrity": "sha512-/HfHI/7N84e6GrWBJ3J280z3mLaRJiDcSvj/A+y/4AbLnND/1UlGHe1sR6oYuTGwId0nP7dqDU9OnLxMPZ7xBg=="
     },
     "qrcode@1.5.4": {
       "integrity": "sha512-1ca71Zgiu6ORjHqFBDpnSMTR2ReToX4l1Au1VFLyVeBTFavzQnv5JxMFr3ukHVKpSrSA2MCk0lNJSykjUfz7Zg==",
@@ -248,7 +289,13 @@
       "jsr:@std/fs@^1.0.24",
       "jsr:@std/http@^1.1.4",
       "jsr:@std/path@^1.1.6",
+      "npm:@fontsource-variable/inter@^5.3.0",
+      "npm:@fontsource-variable/space-grotesk@^5.3.0",
+      "npm:@preact/signals@^2.11.4",
       "npm:@types/qrcode@^1.5.6",
+      "npm:beercss@^5.0.3",
+      "npm:material-dynamic-colors@^1.2.0",
+      "npm:preact@^11.2.0",
       "npm:qrcode@1.5.4"
     ]
   }

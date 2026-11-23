@@ -9,14 +9,35 @@ deno task dev       # build + serve on :8000, rebuild on change
 deno task dev:mobile  # same, plus an ngrok HTTPS tunnel for testing on a phone
 deno task build     # production build into dist/
 deno task serve     # serve dist/
+deno task theme '#4FD1C5'  # regenerate public/theme.css from a seed color
 deno task check     # type-check, lint, fmt check
 deno task test
 ```
 
-- `src/main.ts`: app entry
+- `src/main.tsx`: app entry (mounts the Preact app)
+- `src/app.tsx`: app shell (current screen, mini player, bottom nav)
+- `src/inbox.tsx`: Inbox screen
+- `src/now_playing.tsx`: full-screen Now Playing view
+- `src/player.ts`: playback state and controls (simulated until audio lands)
+- `src/state.ts`: app state as `@preact/signals`
+- `src/episodes.ts`: episode model, sample feed, filtering and grouping
 - `src/store.ts`: IndexedDB key/value store for user state and data
 - `src/sw.ts`: service worker (offline app-shell cache)
 - `public/`: static assets copied into `dist/` as-is
+- `public/theme.css`: generated Material 3 colors (see `deno task theme`)
+
+## UI
+
+[Preact](https://preactjs.com) with [Beer CSS](https://www.beercss.com)
+(Material Design 3). Beer is vendored from `node_modules` into
+`dist/vendor/beercss/` at build time and precached by the service worker, so the
+app never depends on a CDN. Components are plain HTML elements and classes
+(`<article class="round">`, `<nav class="bottom">`, `<i>home</i>` for
+[Material Symbols](https://fonts.google.com/icons)); see the
+[Beer CSS docs](https://www.beercss.com). The look follows the "Bottlenose"
+Claude Design artifact: dark colors are set exactly in `scripts/theme.ts`, and
+Inter and Space Grotesk are self-hosted from `@fontsource-variable`.
+
 - `scripts/`: build and dev tooling
 
 ## Testing on a phone

@@ -2,24 +2,34 @@
   "tasks": {
     "dev": "deno run --allow-read --allow-write --allow-run --allow-net --allow-env scripts/dev.ts",
     "dev:mobile": "deno run --allow-read --allow-write --allow-run --allow-net --allow-env scripts/dev.ts --tunnel",
+    "theme": "deno run --allow-read --allow-write --allow-net scripts/theme.ts",
     "build": "deno run --allow-read --allow-write --allow-run --allow-env scripts/build.ts",
     "serve": "deno run --allow-read --allow-net jsr:@std/http/file-server dist --port 8000",
     "check": "deno check src/ scripts/ && deno lint && deno fmt --check",
     "test": "deno test --allow-read --allow-write --allow-run --allow-env"
   },
+  "nodeModulesDir": "auto",
   "compilerOptions": {
     "lib": ["dom", "dom.iterable", "esnext", "deno.ns"],
-    "strict": true
+    "strict": true,
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact"
   },
   "fmt": { "exclude": ["dist/"] },
   "lint": { "exclude": ["dist/"] },
   "exclude": ["dist/"],
   "imports": {
+    "@fontsource-variable/inter": "npm:@fontsource-variable/inter@^5.3.0",
+    "@fontsource-variable/space-grotesk": "npm:@fontsource-variable/space-grotesk@^5.3.0",
+    "@preact/signals": "npm:@preact/signals@^2.11.4",
     "@std/assert": "jsr:@std/assert@^1.0.19",
     "@std/fs": "jsr:@std/fs@^1.0.24",
     "@std/http": "jsr:@std/http@^1.1.4",
     "@std/path": "jsr:@std/path@^1.1.6",
     "@types/qrcode": "npm:@types/qrcode@^1.5.6",
+    "beercss": "npm:beercss@^5.0.3",
+    "material-dynamic-colors": "npm:material-dynamic-colors@^1.2.0",
+    "preact": "npm:preact@^11.2.0",
     "qrcode": "npm:qrcode@1.5.4"
   }
 }
