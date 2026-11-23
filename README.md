@@ -1,0 +1,31 @@
+# Bottlenose
+
+Static, offline-capable web app (PWA) for Android. Built with Deno + TypeScript;
+tools are managed by mise.
+
+```sh
+mise install        # installs Deno and ngrok
+deno task dev       # build + serve on :8000, rebuild on change
+deno task dev:mobile  # same, plus an ngrok HTTPS tunnel for testing on a phone
+deno task build     # production build into dist/
+deno task serve     # serve dist/
+deno task check     # type-check, lint, fmt check
+deno task test
+```
+
+- `src/main.ts`: app entry
+- `src/store.ts`: IndexedDB key/value store for user state and data
+- `src/sw.ts`: service worker (offline app-shell cache)
+- `public/`: static assets copied into `dist/` as-is
+- `scripts/`: build and dev tooling
+
+## Testing on a phone
+
+`deno task dev:mobile` starts an ngrok tunnel and prints its public `https://…`
+URL with a QR code to scan. When the app is opened on your computer, it also
+shows an "Open on phone" button that links to a QR code page (`/__dev/qr`). The
+button is dev-only: it doesn't appear through the tunnel or in builds. Service
+workers and "Add to Home screen" need HTTPS, which the tunnel provides. One-time
+setup: create a free ngrok account, then `ngrok config add-authtoken <token>`
+(token at https://dashboard.ngrok.com/get-started/your-authtoken). On the free
+plan, ngrok shows a warning page on first visit; tap "Visit Site".

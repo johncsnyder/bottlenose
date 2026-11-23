@@ -1,0 +1,12 @@
+[tools]
+deno = "2.9"
+
+# ngrok isn't in mise's registry; fetch ngrok's official v3 stable builds directly.
+[tools."http:ngrok"]
+version = "3"
+
+[tools."http:ngrok".platforms]
+macos-arm64 = { url = "https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-darwin-arm64.zip" }
+macos-x64 = { url = "https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-darwin-amd64.zip" }
+linux-x64 = { url = "https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz" }
+linux-arm64 = { url = "https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-linux-arm64.tgz" }
