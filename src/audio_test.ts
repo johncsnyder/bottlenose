@@ -17,6 +17,17 @@ Deno.test("LruIndex evicts least recently used entries first", () => {
   assertEquals([lru.has("a"), lru.has("d"), lru.total], [false, true, 70]);
 });
 
+Deno.test("LruIndex never evicts the entry in use", () => {
+  const lru = new LruIndex();
+  lru.set("old", 60, 1);
+  lru.set("playing", 60, 2);
+  lru.set("new", 60, 3);
+  assertEquals(lru.evict(120, "old"), ["playing"]);
+  // Even when it alone is over the limit.
+  assertEquals(lru.evict(10, "old"), ["new"]);
+  assertEquals([lru.has("old"), lru.total], [true, 60]);
+});
+
 Deno.test("LruIndex replaces an entry's size", () => {
   const lru = new LruIndex();
   lru.set("a", 10);

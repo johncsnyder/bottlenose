@@ -1,45 +1,23 @@
 /**
- * On-device cache of audio chunks (IndexedDB), so replaying or seeking back
- * doesn't download again. Capped at MAX_CACHE_BYTES: when full, the chunks
- * used least recently are dropped first (LRU).
+ * On-device cache of episode audio (IndexedDB). Each episode is stored as
+ * fixed-size chunks that always form one run from the start of the file:
+ * audio downloads in order, so whatever is cached can be played from any
+ * point by reading the chunks around it.
+ *
+ * Capped at MAX_CACHE_BYTES: when full, whole episodes are dropped, least
+ * recently played first (LRU), so an episode's run never gets holes.
  */
-/**
- * Its own database (not store.ts's), so adding it didn't need a schema
- * upgrade of the app's data, which other open tabs would block.
- */
-const DB_NAME = "bottlenose-audio";
-const CHUNK_STORE = "chunks";
-/** Per-chunk size and last access, kept apart so a read doesn't rewrite audio. */
-const CHUNK_META_STORE = "chunkMeta";
-
-let dbPromise: Promise<IDBDatabase> | undefined;
-
-function openDb(): Promise<IDBDatabase> {
-  dbPromise ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => {
-      req.result.createObjectStore(CHUNK_STORE);
-      req.result.createObjectStore(CHUNK_META_STORE);
-    };
-    req.onsuccess = () => {
-      req.result.onversionchange = () => req.result.close();
-      resolve(req.result);
-    };
-    req.onerror = () => reject(req.error);
-  });
-  return dbPromise;
-}
 
 /** Storage budget for cached audio. */
-export const MAX_CACHE_BYTES = 200 * 1024 * 1024;
+export const MAX_CACHE_BYTES = 1024 * 1024 * 1024;
 
 interface Meta {
   size: number;
-  /** When the chunk was last read or written (ms, strictly increasing). */
+  /** When the entry was last used (ms, strictly increasing). */
   accessed: number;
 }
 
-/** Sizes and last-access times of cached chunks; decides what to evict. */
+/** Sizes and last-use times of cached entries; decides what to evict. */
 export class LruIndex {
   private entries = new Map<string, Meta>();
   private clock = 0;
@@ -48,6 +26,10 @@ export class LruIndex {
 
   has(key: string): boolean {
     return this.entries.has(key);
+  }
+
+  size(key: string): number {
+    return this.entries.get(key)?.size ?? 0;
   }
 
   /** Adds or replaces an entry. `accessed` defaults to now. */
@@ -67,10 +49,6 @@ export class LruIndex {
     return meta;
   }
 
-  keys(): string[] {
-    return [...this.entries.keys()];
-  }
-
   delete(key: string): void {
     const meta = this.entries.get(key);
     if (!meta) return;
@@ -78,8 +56,11 @@ export class LruIndex {
     this.total -= meta.size;
   }
 
-  /** Removes least recently used entries until within `limit`; returns their keys. */
-  evict(limit: number): string[] {
+  /**
+   * Removes least recently used entries until within `limit`; returns their
+   * keys. `keep` is never removed (the entry in use).
+   */
+  evict(limit: number, keep?: string): string[] {
     if (this.total <= limit) return [];
     const oldestFirst = [...this.entries].sort((a, b) =>
       a[1].accessed - b[1].accessed
@@ -87,6 +68,7 @@ export class LruIndex {
     const dropped: string[] = [];
     for (const [key] of oldestFirst) {
       if (this.total <= limit) break;
+      if (key === keep) continue;
       this.delete(key);
       dropped.push(key);
     }
@@ -98,7 +80,45 @@ export class LruIndex {
   }
 }
 
+/**
+ * Its own database (not store.ts's), so changing its layout never needs a
+ * schema upgrade of the app's data, which other open tabs could block.
+ */
+const DB_NAME = "bottlenose-audio";
+const DB_VERSION = 2;
+/** Chunk bytes, keyed `<episode id>#<chunk index>`. */
+const CHUNK_STORE = "chunks";
+/** Per episode: bytes cached, last use, and how many chunks from the start. */
+const EPISODE_STORE = "episodes";
+
+interface EpisodeRecord extends Meta {
+  chunks: number;
+}
+
+let dbPromise: Promise<IDBDatabase> | undefined;
+
+function openDb(): Promise<IDBDatabase> {
+  dbPromise ??= new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      // Earlier layouts cached differently; start clean.
+      const db = req.result;
+      for (const name of [...db.objectStoreNames]) db.deleteObjectStore(name);
+      db.createObjectStore(CHUNK_STORE);
+      db.createObjectStore(EPISODE_STORE);
+    };
+    req.onsuccess = () => {
+      req.result.onversionchange = () => req.result.close();
+      resolve(req.result);
+    };
+    req.onerror = () => reject(req.error);
+  });
+  return dbPromise;
+}
+
 const chunkKey = (episodeId: string, index: number) => `${episodeId}#${index}`;
+const chunkKeys = (episodeId: string) =>
+  IDBKeyRange.bound(`${episodeId}#`, `${episodeId}#￿`);
 
 const done = (tx: IDBTransaction) =>
   new Promise<void>((resolve, reject) => {
@@ -106,76 +126,106 @@ const done = (tx: IDBTransaction) =>
     tx.onerror = tx.onabort = () => reject(tx.error);
   });
 
-let indexPromise: Promise<LruIndex> | undefined;
+interface State {
+  db: IDBDatabase;
+  lru: LruIndex;
+  /** Chunks cached per episode, counted from the start of the file. */
+  counts: Map<string, number>;
+}
+let statePromise: Promise<State> | undefined;
 
-/** The index, loaded once from the stored metadata. */
-function loadIndex(): Promise<LruIndex> {
-  indexPromise ??= openDb().then((db) =>
-    new Promise<LruIndex>((resolve, reject) => {
-      const index = new LruIndex();
-      const req = db.transaction(CHUNK_META_STORE).objectStore(CHUNK_META_STORE)
+/** The database and its index, loaded once from the episode records. */
+function load(): Promise<State> {
+  statePromise ??= openDb().then((db) =>
+    new Promise<State>((resolve, reject) => {
+      const state: State = { db, lru: new LruIndex(), counts: new Map() };
+      const req = db.transaction(EPISODE_STORE).objectStore(EPISODE_STORE)
         .openCursor();
       req.onsuccess = () => {
         const cursor = req.result;
-        if (!cursor) return resolve(index);
-        const meta = cursor.value as Meta;
-        index.set(String(cursor.key), meta.size, meta.accessed);
+        if (!cursor) return resolve(state);
+        const record = cursor.value as EpisodeRecord;
+        state.lru.set(String(cursor.key), record.size, record.accessed);
+        state.counts.set(String(cursor.key), record.chunks);
         cursor.continue();
       };
       req.onerror = () => reject(req.error);
     })
   );
-  return indexPromise;
+  return statePromise;
 }
 
-/** A cached chunk, or undefined. Counts as a use for LRU. */
+function deleteEpisode(tx: IDBTransaction, state: State, id: string): void {
+  state.lru.delete(id);
+  state.counts.delete(id);
+  tx.objectStore(CHUNK_STORE).delete(chunkKeys(id));
+  tx.objectStore(EPISODE_STORE).delete(id);
+}
+
+/**
+ * How many chunks of an episode are cached, from the start of the file.
+ * Counts as a use for LRU: call it when the episode is played.
+ */
+export async function cachedChunks(episodeId: string): Promise<number> {
+  const state = await load();
+  const chunks = state.counts.get(episodeId) ?? 0;
+  const meta = state.lru.touch(episodeId);
+  if (meta) {
+    const tx = state.db.transaction(EPISODE_STORE, "readwrite");
+    tx.objectStore(EPISODE_STORE).put({ ...meta, chunks }, episodeId);
+    await done(tx);
+  }
+  return chunks;
+}
+
 export async function getChunk(
   episodeId: string,
-  chunk: number,
+  index: number,
 ): Promise<ArrayBuffer | undefined> {
-  const [db, index] = await Promise.all([openDb(), loadIndex()]);
-  const key = chunkKey(episodeId, chunk);
-  if (!index.has(key)) return undefined;
-  const tx = db.transaction([CHUNK_STORE, CHUNK_META_STORE], "readwrite");
-  const req = tx.objectStore(CHUNK_STORE).get(key);
-  const meta = index.touch(key);
-  if (meta) tx.objectStore(CHUNK_META_STORE).put(meta, key);
+  const { db } = await load();
+  const tx = db.transaction(CHUNK_STORE);
+  const req = tx.objectStore(CHUNK_STORE).get(chunkKey(episodeId, index));
   await done(tx);
-  if (!req.result) index.delete(key);
   return req.result as ArrayBuffer | undefined;
 }
 
-/** Caches a chunk, then evicts the least recently used if over budget. */
-export async function putChunk(
+/**
+ * Adds the next chunks of an episode: `first` must be the number already
+ * cached. Then drops other episodes, least recently used first, if over
+ * budget.
+ */
+export async function putChunks(
   episodeId: string,
-  chunk: number,
-  data: ArrayBuffer,
+  first: number,
+  chunks: ArrayBuffer[],
 ): Promise<void> {
-  const [db, index] = await Promise.all([openDb(), loadIndex()]);
-  const key = chunkKey(episodeId, chunk);
-  const meta = index.set(key, data.byteLength);
-  const dropped = index.evict(MAX_CACHE_BYTES);
-  const tx = db.transaction([CHUNK_STORE, CHUNK_META_STORE], "readwrite");
-  tx.objectStore(CHUNK_STORE).put(data, key);
-  tx.objectStore(CHUNK_META_STORE).put(meta, key);
-  for (const old of dropped) {
-    tx.objectStore(CHUNK_STORE).delete(old);
-    tx.objectStore(CHUNK_META_STORE).delete(old);
+  const state = await load();
+  const have = state.counts.get(episodeId) ?? 0;
+  if (first !== have) {
+    throw new Error(`Chunk ${first} doesn't follow the ${have} cached`);
+  }
+  const added = chunks.reduce((n, c) => n + c.byteLength, 0);
+  const meta = state.lru.set(episodeId, state.lru.size(episodeId) + added);
+  state.counts.set(episodeId, have + chunks.length);
+
+  const tx = state.db.transaction([CHUNK_STORE, EPISODE_STORE], "readwrite");
+  chunks.forEach((data, i) =>
+    tx.objectStore(CHUNK_STORE).put(data, chunkKey(episodeId, first + i))
+  );
+  tx.objectStore(EPISODE_STORE).put(
+    { ...meta, chunks: have + chunks.length },
+    episodeId,
+  );
+  for (const old of state.lru.evict(MAX_CACHE_BYTES, episodeId)) {
+    deleteEpisode(tx, state, old);
   }
   await done(tx);
 }
 
-/** Removes every cached chunk of an episode (its file changed). */
+/** Removes an episode's cached audio. */
 export async function dropEpisode(episodeId: string): Promise<void> {
-  const [db, index] = await Promise.all([openDb(), loadIndex()]);
-  const prefix = chunkKey(episodeId, 0).slice(0, -1);
-  const keys = index.keys().filter((k) => k.startsWith(prefix));
-  if (!keys.length) return;
-  const tx = db.transaction([CHUNK_STORE, CHUNK_META_STORE], "readwrite");
-  for (const key of keys) {
-    index.delete(key);
-    tx.objectStore(CHUNK_STORE).delete(key);
-    tx.objectStore(CHUNK_META_STORE).delete(key);
-  }
+  const state = await load();
+  const tx = state.db.transaction([CHUNK_STORE, EPISODE_STORE], "readwrite");
+  deleteEpisode(tx, state, episodeId);
   await done(tx);
 }

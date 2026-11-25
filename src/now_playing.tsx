@@ -9,6 +9,7 @@ import { openShow } from "./show_detail.tsx";
 import {
   closePlayer,
   cycleSpeed,
+  downloaded,
   duration,
   nowPlaying,
   playNext,
@@ -123,6 +124,15 @@ export function NowPlaying() {
         </div>
 
         <div class="np-scrubber">
+          {downloaded.value !== undefined && (
+            <div
+              class="np-downloaded"
+              role="img"
+              aria-label={`${Math.round(downloaded.value * 100)}% downloaded`}
+            >
+              <span style={{ width: `${downloaded.value * 100}%` }} />
+            </div>
+          )}
           <input
             type="range"
             aria-label="Playback position"

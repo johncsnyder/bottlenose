@@ -1,15 +1,14 @@
 /**
  * Playback state and controls.
  *
- * Episodes from a feed play through an <audio> element: streamed in cached
- * chunks where the host allows it (audio_stream.ts), otherwise by handing an
- * element the URL. Starting and stopping fade briefly to avoid clicks. The sample episodes have no audio, so their playback is
+ * Episodes from a feed play through an <audio> element: streamed from the
+ * on-device cache as it downloads (audio_stream.ts) where possible, otherwise
+ * by handing the element the URL. The sample episodes have no audio, so their playback is
  * simulated: the position advances once a second by the current speed.
  */
 import { computed, signal } from "@preact/signals";
 import { ChunkStream } from "./audio_stream.ts";
 import type { Episode } from "./episodes.ts";
-import { type Fader, gainFader, volumeFader } from "./fade.ts";
 import { back, pushView } from "./nav.ts";
 import {
   episodes,
@@ -33,29 +32,15 @@ export const playerOpen = signal(false);
 export const buffering = signal(false);
 
 /**
- * Two elements, because they fade differently (see fade.ts): chunked streams
- * play through a Web Audio gain node, which would silence audio from hosts
- * that don't allow cross-origin reads, so those use a plain element.
+ * How much of the current episode's audio is on the device (0..1), or
+ * undefined when it isn't being cached (no audio, or streamed directly).
  */
-const streamAudio = new Audio();
-const directAudio = new Audio();
-const faders = new Map<HTMLAudioElement, Fader>([
-  [streamAudio, gainFader(streamAudio)],
-  [directAudio, volumeFader(directAudio)],
-]);
-/** The element in use. */
-let audio = streamAudio;
-const fader = () => faders.get(audio)!;
+export const downloaded = signal<number | undefined>(undefined);
 
-/** Listens on whichever element is in use. */
-function on(type: string, listener: () => void): void {
-  for (const el of faders.keys()) {
-    el.preload = "auto";
-    el.addEventListener(type, () => {
-      if (el === audio) listener();
-    });
-  }
-}
+const audio = new Audio();
+audio.preload = "auto";
+const on = (type: string, listener: () => void) =>
+  audio.addEventListener(type, listener);
 
 /** The episode loaded into `audio`, if any. */
 interface Loaded {
@@ -88,24 +73,15 @@ export const upNext = computed((): Episode | undefined => {
 function unload(): void {
   loaded?.stream?.close();
   loaded = undefined;
-  for (const el of faders.keys()) {
-    el.pause();
-    el.removeAttribute("src");
-    el.load();
-  }
-  audio = streamAudio;
+  audio.pause();
+  audio.removeAttribute("src");
+  audio.load();
   mediaDuration.value = undefined;
   buffering.value = false;
+  downloaded.value = undefined;
 }
 
-/** Starts or resumes the audio, fading in (see the "playing" listener). */
 function startPlayback(): void {
-  if (!audio.paused) {
-    // Still fading out from a pause: turn the fade around.
-    void fader().fadeIn();
-    return;
-  }
-  fader().silence();
   audio.play().catch((err) => {
     // AbortError: interrupted by a pause or a new episode. Not a failure.
     if (err?.name === "AbortError") return;
@@ -119,17 +95,13 @@ function loadDirect(entry: Loaded, url: string): void {
   entry.stream?.close();
   entry.stream = undefined;
   entry.ready = false;
-  streamAudio.removeAttribute("src");
-  streamAudio.load();
-  audio = directAudio;
-  audio.playbackRate = speed.value;
+  downloaded.value = undefined;
   audio.src = url;
   if (playing.value) startPlayback();
 }
 
 /** Loads an episode's audio, to start at its saved position. */
 async function load(e: Episode): Promise<void> {
-  if (!audio.paused) await fader().fadeOut().catch(() => {});
   unload();
   const url = e.audioUrl;
   if (!url) return;
@@ -143,14 +115,19 @@ async function load(e: Episode): Promise<void> {
   audio.playbackRate = speed.value;
   const fallBack = (err: unknown) => {
     if (loaded !== entry) return;
-    console.info("Streaming without the chunk cache:", err);
+    console.info("Streaming without the cache:", err);
     entry.startFraction = findEpisode(e.id)?.progress ?? entry.startFraction;
     loadDirect(entry, url);
   };
   try {
     const stream = await ChunkStream.prepare(
       { id: e.id, url, durationHint: e.minutes * 60 },
-      fallBack,
+      {
+        onError: fallBack,
+        onDownload: (fraction) => {
+          if (loaded === entry) downloaded.value = fraction;
+        },
+      },
     );
     if (loaded !== entry) return;
     entry.stream = stream;
@@ -182,10 +159,7 @@ on("timeupdate", () => {
 });
 on("waiting", () => (buffering.value = true));
 on("canplay", () => (buffering.value = false));
-on("playing", () => {
-  buffering.value = false;
-  void fader().fadeIn();
-});
+on("playing", () => (buffering.value = false));
 on("ended", () => {
   if (!loaded) return;
   setProgress(loaded.id, 1);
@@ -232,16 +206,8 @@ export function togglePlay(): void {
   const e = nowPlaying.value;
   playing.value = !playing.value;
   if (!playing.value) {
-    // Fade out, then pause (unless play was tapped again meanwhile).
     // Pausing keeps what's buffered, so resuming doesn't reload.
-    const el = audio;
-    if (!el.paused) {
-      const pause = () => {
-        if (!playing.value) el.pause();
-      };
-      // Pause even if the fade fails.
-      void fader().fadeOut().then(pause, pause);
-    }
+    audio.pause();
     void saveProgress();
   } else if (e?.audioUrl) {
     if (loaded?.id !== e.id) void load(e);
@@ -254,7 +220,7 @@ export function togglePlay(): void {
 
 export function cycleSpeed(): void {
   speed.value = SPEEDS[(SPEEDS.indexOf(speed.value) + 1) % SPEEDS.length];
-  for (const el of faders.keys()) el.playbackRate = speed.value;
+  audio.playbackRate = speed.value;
   void store.set("speed", speed.value);
 }
 

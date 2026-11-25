@@ -26,11 +26,13 @@ deno task test
 - `src/now_playing.tsx`: full-screen Now Playing view
 - `src/player.ts`: playback state and controls, driving one `<audio>` element
   (sample episodes have no audio, so theirs is simulated)
-- `src/audio_stream.ts`: streams MP3s in byte-range chunks (Media Source
-  Extensions), buffering a few seconds ahead
-- `src/audio_cache.ts`: on-device LRU cache of audio chunks (IndexedDB)
+- `src/audio_stream.ts`: plays MP3s from the on-device cache (Media Source
+  Extensions), downloading in order up to a few seconds past the position
+- `src/audio_cache.ts`: on-device cache of episode audio (IndexedDB), evicting
+  least recently played episodes
+- `src/net.ts`: requests to podcast hosts (native in the Android app, `fetch` in
+  a browser)
 - `src/mp3.ts`: MP3 header parsing (audio start, duration)
-- `src/fade.ts`: 10 ms fade in/out on play and pause, to avoid clicks
 - `src/state.ts`: app state as `@preact/signals`
 - `src/episodes.ts`: episode model, sample feed, filtering and grouping
 - `src/shows.ts`: show model, sample library and featured list

@@ -1,10 +1,11 @@
 /**
- * Loads a show's RSS feed in the browser for its description and episodes.
- * Most podcast hosts (Simplecast, Megaphone, Art19, Libsyn, Buzzsprout,
+ * Loads a show's RSS feed for its description and episodes. In a browser,
+ * most podcast hosts (Simplecast, Megaphone, Art19, Libsyn, Buzzsprout,
  * Transistor…) send `Access-Control-Allow-Origin: *`; feeds from hosts that
- * don't (e.g. Anchor) fail with a network error until we add a proxy.
+ * don't (e.g. Anchor) fail there, but load in the Android app (see net.ts).
  */
 import type { Episode } from "./episodes.ts";
+import { fetchText } from "./net.ts";
 
 export interface Feed {
   description?: string;
@@ -18,12 +19,7 @@ const cache = new Map<string, Promise<Feed>>();
 export function loadFeed(feedUrl: string, showId: string): Promise<Feed> {
   let p = cache.get(feedUrl);
   if (!p) {
-    p = fetch(feedUrl)
-      .then((res) => {
-        if (!res.ok) throw new Error(`Feed request failed (${res.status})`);
-        return res.text();
-      })
-      .then((xml) => parseFeed(xml, showId));
+    p = fetchText(feedUrl).then((xml) => parseFeed(xml, showId));
     // Let a later visit retry after a failure.
     p.catch(() => cache.delete(feedUrl));
     cache.set(feedUrl, p);

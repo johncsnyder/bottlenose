@@ -467,6 +467,23 @@ nav.bottom .badge {
   accent-color: var(--primary);
   cursor: pointer;
 }
+/* How far the episode has downloaded, as a thin line above the scrubber. */
+.np-scrubber {
+  position: relative;
+}
+.np-downloaded {
+  position: absolute;
+  inset: 0.75rem 1.5rem auto;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--surface-container-highest);
+  overflow: hidden;
+}
+.np-downloaded > span {
+  display: block;
+  height: 100%;
+  background: color-mix(in srgb, var(--primary) 55%, transparent);
+}
 .np-times {
   display: flex;
   justify-content: space-between;
@@ -1166,7 +1183,7 @@ button.play-toggle::before {
   opacity: 0;
   pointer-events: none;
 }
-/* Pulses while audio is loading. */
+/* Pulses while audio is loading or downloading. */
 button.play-toggle.buffering {
   animation: play-buffering 1s ease-in-out infinite alternate;
 }
