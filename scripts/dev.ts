@@ -28,8 +28,24 @@ Deno.serve({ port, hostname: "0.0.0.0" }, (req) => {
   ) {
     return indexWithPhoneLink();
   }
-  return serveDir(req, { fsRoot: DIST, quiet: true });
+  return noCache(serveDir(req, { fsRoot: DIST, quiet: true }));
 });
+
+/**
+ * Makes the browser revalidate every file, so a reload always gets the latest
+ * build. Without it, Chrome guesses cache lifetimes from Last-Modified and can
+ * keep running a stale main.js.
+ */
+async function noCache(res: Promise<Response>): Promise<Response> {
+  const r = await res;
+  const headers = new Headers(r.headers);
+  headers.set("cache-control", "no-cache");
+  return new Response(r.body, {
+    status: r.status,
+    statusText: r.statusText,
+    headers,
+  });
+}
 
 if (tunnel) startTunnel(port);
 

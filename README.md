@@ -17,10 +17,18 @@ deno task test
 - `src/main.tsx`: app entry (mounts the Preact app)
 - `src/app.tsx`: app shell (current screen, mini player, bottom nav)
 - `src/inbox.tsx`: Inbox screen
+- `src/shows_screen.tsx`: Shows tab and its "Featured" page
+- `src/show_detail.tsx`: show page (description, subscribe, episode list)
+- `src/feed.ts`: loads a show's RSS feed in the browser (description, episodes)
+- `src/show_art.tsx`: show artwork (cover image over a monogram placeholder)
+- `src/icons.tsx`: custom SVG icons from the design (Now Playing transport)
+- `src/nav.ts`: history entries so Android back closes in-app views
 - `src/now_playing.tsx`: full-screen Now Playing view
 - `src/player.ts`: playback state and controls (simulated until audio lands)
 - `src/state.ts`: app state as `@preact/signals`
 - `src/episodes.ts`: episode model, sample feed, filtering and grouping
+- `src/shows.ts`: show model, sample library and featured list
+- `src/directory.ts`: podcast search via the iTunes Search API (no key)
 - `src/store.ts`: IndexedDB key/value store for user state and data
 - `src/sw.ts`: service worker (offline app-shell cache)
 - `public/`: static assets copied into `dist/` as-is

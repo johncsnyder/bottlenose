@@ -7,7 +7,8 @@ import {
   timeLabel,
 } from "./episodes.ts";
 import { openPlayer, play } from "./player.ts";
-import { downloads, episodes, filter, newCount } from "./state.ts";
+import { ShowArt } from "./show_art.tsx";
+import { downloads, episodes, filter, newCount, showOf } from "./state.ts";
 
 /** Inbox screen: new episodes from subscribed shows, grouped by recency. */
 export function Inbox() {
@@ -93,9 +94,9 @@ function EpisodeRow(
           openPlayer();
         }}
       >
-        <Artwork episode={e} size="large" />
+        <ShowArt show={showOf(e)} class="large" />
         <div class="episode-text">
-          <div class="episode-show">{e.show}</div>
+          <div class="episode-show">{showOf(e).name}</div>
           <div class="episode-title">{e.title}</div>
           <div class="episode-meta">
             {e.progress > 0 && (
@@ -122,20 +123,5 @@ function EpisodeRow(
         <i>{isDownloaded ? "check" : "download"}</i>
       </button>
     </article>
-  );
-}
-
-/** Placeholder show artwork: the show's monogram on its color. */
-export function Artwork(
-  { episode: e, size }: { episode: Episode; size: "large" | "small" },
-) {
-  return (
-    <div
-      class={`artwork ${size}`}
-      aria-hidden="true"
-      style={{ background: e.art.bg, color: e.art.fg }}
-    >
-      {e.art.mono}
-    </div>
   );
 }

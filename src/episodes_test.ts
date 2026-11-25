@@ -1,10 +1,14 @@
-import { assertEquals } from "@std/assert";
+import { assert, assertEquals } from "@std/assert";
 import {
   type Episode,
   formatClock,
   formatMinutes,
+  formatPublished,
   formatSpeed,
   groupByRecency,
+  isNew,
+  isPlayed,
+  isStarted,
   matchesFilter,
   SAMPLE_EPISODES,
   timeLabel,
@@ -64,4 +68,25 @@ Deno.test("formatSpeed", () => {
   assertEquals(formatSpeed(1), "1.0×");
   assertEquals(formatSpeed(1.25), "1.25×");
   assertEquals(formatSpeed(0.8), "0.8×");
+});
+
+Deno.test("timeLabel says Played once finished", () => {
+  const e = { ...SAMPLE_EPISODES[0], progress: 1 };
+  assertEquals(timeLabel(e), "Played");
+  assert(isPlayed(e));
+  assert(!isStarted(e));
+});
+
+Deno.test("isNew: unplayed and out within a week", () => {
+  const now = new Date(2026, 10, 25, 12);
+  const e = { ...SAMPLE_EPISODES[0], progress: 0 };
+  assert(isNew({ ...e, publishedAt: new Date(2026, 10, 19) }, now));
+  assert(!isNew({ ...e, publishedAt: new Date(2026, 10, 18) }, now));
+  assert(!isNew({ ...e, publishedAt: now, progress: 0.1 }, now));
+});
+
+Deno.test("formatPublished adds the year only for other years", () => {
+  const now = new Date(2026, 10, 25);
+  assert(!formatPublished(new Date(2026, 10, 20), now).includes("2026"));
+  assert(formatPublished(new Date(2024, 2, 4), now).includes("2024"));
 });

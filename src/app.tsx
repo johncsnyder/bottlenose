@@ -1,15 +1,13 @@
-import { Artwork, Inbox } from "./inbox.tsx";
+import { Inbox } from "./inbox.tsx";
 import { timeLabel } from "./episodes.ts";
+import { ShowArt } from "./show_art.tsx";
 import { NowPlaying } from "./now_playing.tsx";
-import {
-  nowPlaying,
-  openPlayer,
-  playerOpen,
-  playing,
-  skip,
-  togglePlay,
-} from "./player.ts";
-import { newCount, type Tab, tab } from "./state.ts";
+import { PlayButton } from "./play_button.tsx";
+import { nowPlaying, openPlayer, playerOpen, skip } from "./player.ts";
+import { backToRoot } from "./nav.ts";
+import { ShowDetail } from "./show_detail.tsx";
+import { ShowsScreen } from "./shows_screen.tsx";
+import { detailShow, newCount, showOf, type Tab, tab } from "./state.ts";
 
 const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: "home", icon: "home", label: "Home" },
@@ -21,18 +19,34 @@ const TABS: { id: Tab; icon: string; label: string }[] = [
 
 /**
  * App shell: the current screen (its own header + scrolling `main`), then the
- * mini player and bottom navigation pinned below it. Now Playing opens over
- * everything.
+ * mini player and bottom navigation pinned below it. Now Playing takes the
+ * place of the screen and mini player; the nav stays visible.
  */
 export function App() {
   return (
     <>
-      {tab.value === "inbox" ? <Inbox /> : <Placeholder />}
-      <MiniPlayer />
+      {playerOpen.value ? <NowPlaying /> : (
+        <>
+          <Screen />
+          <MiniPlayer />
+        </>
+      )}
       <BottomNav />
-      {playerOpen.value && <NowPlaying />}
     </>
   );
+}
+
+function Screen() {
+  const show = detailShow.value;
+  if (show) return <ShowDetail key={show.id} show={show} />;
+  switch (tab.value) {
+    case "inbox":
+      return <Inbox />;
+    case "shows":
+      return <ShowsScreen />;
+    default:
+      return <Placeholder />;
+  }
 }
 
 function BottomNav() {
@@ -48,6 +62,8 @@ function BottomNav() {
             aria-current={active ? "page" : undefined}
             onClick={(ev) => {
               ev.preventDefault();
+              // Switching tabs closes Now Playing, show pages and "See all".
+              backToRoot();
               tab.value = t.id;
             }}
           >
@@ -80,10 +96,10 @@ function MiniPlayer() {
             openPlayer();
           }}
         >
-          <Artwork episode={e} size="small" />
+          <ShowArt show={showOf(e)} class="small" />
           <div class="mini-player-text">
             <div class="mini-player-title">{e.title}</div>
-            <div class="mini-player-sub">{e.show} · {timeLabel(e)}</div>
+            <div class="mini-player-sub">{showOf(e).name} · {timeLabel(e)}</div>
           </div>
         </a>
         <button
@@ -94,14 +110,7 @@ function MiniPlayer() {
         >
           <i>replay</i>
         </button>
-        <button
-          type="button"
-          class="circle large"
-          aria-label={playing.value ? "Pause" : "Play"}
-          onClick={togglePlay}
-        >
-          <i class="fill">{playing.value ? "pause" : "play_arrow"}</i>
-        </button>
+        <PlayButton class="large" />
       </div>
       <div class="mini-player-progress">
         <span style={{ width: `${Math.round(e.progress * 100)}%` }} />

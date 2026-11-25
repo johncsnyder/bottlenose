@@ -7,6 +7,7 @@
  */
 import { computed, signal } from "@preact/signals";
 import type { Episode } from "./episodes.ts";
+import { back, pushView } from "./nav.ts";
 import {
   episodes,
   findEpisode,
@@ -79,16 +80,10 @@ export function playNext(): void {
 export function openPlayer(): void {
   if (playerOpen.value) return;
   playerOpen.value = true;
-  history.pushState({ player: true }, "");
+  pushView(() => (playerOpen.value = false));
 }
 
-export function closePlayer(): void {
-  if (!playerOpen.value) return;
-  if (history.state?.player) history.back(); // popstate closes it
-  else playerOpen.value = false;
-}
-
-addEventListener("popstate", () => (playerOpen.value = false));
+export const closePlayer = back;
 
 // Simulated playback clock.
 setInterval(() => {
