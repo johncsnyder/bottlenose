@@ -9,20 +9,20 @@ import {
   pluralize,
   timeLabel,
 } from "./episodes.ts";
-import { type Feed, loadFeed } from "./feed.ts";
+import type { Feed } from "./feed.ts";
+import { loadShowFeed, toggleDownload, toggleSubscription } from "./library.ts";
 import { back, pushView } from "./nav.ts";
 import { nowPlaying, play, playing, togglePlay } from "./player.ts";
 import { ShowArt } from "./show_art.tsx";
 import type { Show } from "./shows.ts";
 import {
   detailShow,
-  downloads,
+  downloading,
   episodesOfShow,
   notify,
   rememberShow,
-  setCatalog,
+  savedIds,
   subscriptions,
-  toggleSubscription,
 } from "./state.ts";
 
 /** Episodes rendered at first; "Show more" adds this many more. */
@@ -47,9 +47,8 @@ function useFeed(show: Show): [FeedState, () => void] {
     if (!show.feedUrl) return;
     let live = true;
     setState({ status: "loading" });
-    loadFeed(show.feedUrl, show.id).then(
+    loadShowFeed(show).then(
       (feed) => {
-        setCatalog(show.id, feed.episodes);
         if (live) setState({ status: "done", feed });
       },
       (err) => {
@@ -184,7 +183,9 @@ export function ShowDetail({ show }: { show: Show }) {
           )}
           {feedState.status === "error" && (
             <p class="section-empty">
-              Couldn’t load this show’s episodes.{" "}
+              {all.length
+                ? "Couldn’t check for new episodes."
+                : "Couldn’t load this show’s episodes."}{" "}
               <button
                 type="button"
                 class="sd-retry"
@@ -232,7 +233,8 @@ function EpisodeItem({ episode: e }: { episode: Episode }) {
   const isCurrent = nowPlaying.value?.id === e.id;
   const isPlaying = isCurrent && playing.value;
   const played = isPlayed(e) && !isCurrent;
-  const downloaded = downloads.ids.value.has(e.id);
+  const downloaded = savedIds.value.has(e.id);
+  const isDownloading = downloading.value.has(e.id);
   return (
     <li class={played ? "sd-episode played" : "sd-episode"}>
       <div class="sd-ep-date">
@@ -266,9 +268,12 @@ function EpisodeItem({ episode: e }: { episode: Episode }) {
             downloaded ? "Remove download" : "Download"
           }: ${e.title}`}
           aria-pressed={downloaded}
-          onClick={() => downloads.toggle(e.id)}
+          aria-busy={isDownloading}
+          onClick={() => void toggleDownload(e)}
         >
-          <i>{downloaded ? "check" : "download"}</i>
+          <i>
+            {downloaded ? "check" : isDownloading ? "downloading" : "download"}
+          </i>
         </button>
         <button
           type="button"

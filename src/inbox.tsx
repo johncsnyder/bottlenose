@@ -6,16 +6,51 @@ import {
   pluralize,
   timeLabel,
 } from "./episodes.ts";
+import { useState } from "preact/hooks";
+import {
+  refreshing,
+  refreshNote,
+  refreshSubscriptions,
+  toggleDownload,
+} from "./library.ts";
 import { openPlayer, play } from "./player.ts";
 import { ShowArt } from "./show_art.tsx";
-import { downloads, episodes, filter, newCount, showOf } from "./state.ts";
+import {
+  downloading,
+  filter,
+  INBOX_DAYS,
+  inboxAll,
+  inboxWithin,
+  newCount,
+  savedIds,
+  showOf,
+} from "./state.ts";
 
-/** Inbox screen: new episodes from subscribed shows, grouped by recency. */
+/** Scrolling this close to the bottom (px) loads older episodes. */
+const LOAD_MORE_WITHIN = 200;
+
+/**
+ * Inbox screen: episodes from subscribed shows, grouped by recency. Shows
+ * the last two weeks; scrolling to the bottom adds older ones.
+ */
 export function Inbox() {
-  const dl = downloads.ids.value;
+  const [days, setDays] = useState(INBOX_DAYS);
+  const dl = savedIds.value;
+  const shown = inboxWithin(days);
+  const hasOlder = shown.length < inboxAll.value.length;
   const groups = groupByRecency(
-    episodes.value.filter((e) => matchesFilter(e, filter.value, dl)),
+    shown.filter((e) => matchesFilter(e, filter.value, dl)),
   );
+
+  /** Widens the window by two weeks at a time until it adds an episode. */
+  const showOlder = () => {
+    let next = days;
+    do next += INBOX_DAYS; while (
+      inboxWithin(next).length === shown.length &&
+      inboxWithin(next).length < inboxAll.value.length
+    );
+    setDays(next);
+  };
 
   return (
     <>
@@ -23,6 +58,15 @@ export function Inbox() {
         <h1>Inbox</h1>
         <span class="new-count">{newCount.value} new</span>
         <span class="max" />
+        <button
+          type="button"
+          class="circle transparent"
+          aria-label={refreshing.value ? "Refreshing" : "Refresh episodes"}
+          aria-busy={refreshing.value}
+          onClick={() => void refreshSubscriptions()}
+        >
+          <i class={refreshing.value ? "spinning" : undefined}>refresh</i>
+        </button>
         <button
           type="button"
           class="circle transparent"
@@ -59,7 +103,17 @@ export function Inbox() {
         })}
       </div>
 
-      <main class="episode-list">
+      <main
+        class="episode-list"
+        onScroll={(ev) => {
+          const el = ev.currentTarget;
+          const left = el.scrollHeight - el.scrollTop - el.clientHeight;
+          if (hasOlder && left < LOAD_MORE_WITHIN) showOlder();
+        }}
+      >
+        {refreshNote.value && (
+          <p class="inbox-note" role="status">{refreshNote.value}</p>
+        )}
         {groups.map((g) => (
           <section key={g.label} class="no-margin">
             <div class="group-heading">
@@ -71,8 +125,14 @@ export function Inbox() {
             ))}
           </section>
         ))}
-        {groups.length === 0 && (
+        {groups.length === 0 && !hasOlder && (
           <p class="empty">Nothing here. Try another filter.</p>
+        )}
+        {/* Also the way to older episodes when the list is too short to scroll. */}
+        {hasOlder && (
+          <button type="button" class="border show-older" onClick={showOlder}>
+            Show older episodes
+          </button>
         )}
       </main>
     </>
@@ -82,6 +142,8 @@ export function Inbox() {
 function EpisodeRow(
   { episode: e, isDownloaded }: { episode: Episode; isDownloaded: boolean },
 ) {
+  const progress = downloading.value.get(e.id);
+  const isDownloading = progress !== undefined;
   return (
     <article class="episode no-margin">
       <a
@@ -105,9 +167,18 @@ function EpisodeRow(
               </span>
             )}
             <span>{timeLabel(e)}</span>
-            <span aria-hidden="true">·</span>
-            <span>{e.sizeMB} MB</span>
+            {e.sizeMB > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{e.sizeMB} MB</span>
+              </>
+            )}
             {isDownloaded && <span class="saved">· Saved</span>}
+            {isDownloading && (
+              <span class="saved">
+                · Downloading {Math.round(progress * 100)}%
+              </span>
+            )}
           </div>
         </div>
       </a>
@@ -115,12 +186,19 @@ function EpisodeRow(
         type="button"
         class={isDownloaded ? "circle download" : "circle border download"}
         aria-label={`${
-          isDownloaded ? "Remove download" : "Download"
+          isDownloaded
+            ? "Remove download"
+            : isDownloading
+            ? "Downloading"
+            : "Download"
         }: ${e.title}`}
         aria-pressed={isDownloaded}
-        onClick={() => downloads.toggle(e.id)}
+        aria-busy={isDownloading}
+        onClick={() => void toggleDownload(e)}
       >
-        <i>{isDownloaded ? "check" : "download"}</i>
+        <i>
+          {isDownloaded ? "check" : isDownloading ? "downloading" : "download"}
+        </i>
       </button>
     </article>
   );

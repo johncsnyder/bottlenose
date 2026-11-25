@@ -13,6 +13,7 @@ import { back, pushView } from "./nav.ts";
 import {
   episodes,
   findEpisode,
+  inbox,
   loadState,
   saveProgress,
   setProgress,
@@ -65,7 +66,7 @@ export const position = computed(() =>
 
 /** The episode after the current one in the feed, if any. */
 export const upNext = computed((): Episode | undefined => {
-  const list = episodes.value;
+  const list = inbox.value;
   const i = list.findIndex((e) => e.id === nowPlayingId.value);
   return list.slice(i + 1).find((e) => e.progress < 1);
 });

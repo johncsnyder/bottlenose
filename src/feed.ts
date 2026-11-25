@@ -15,9 +15,19 @@ export interface Feed {
 
 const cache = new Map<string, Promise<Feed>>();
 
-/** Fetches and parses a feed; repeat calls share one request per session. */
-export function loadFeed(feedUrl: string, showId: string): Promise<Feed> {
-  let p = cache.get(feedUrl);
+/** Episode summaries are cut to this length (lists show two lines). */
+const BLURB_CHARS = 300;
+
+/**
+ * Fetches and parses a feed. Repeat calls share one request per session,
+ * unless `fresh` asks for the latest.
+ */
+export function loadFeed(
+  feedUrl: string,
+  showId: string,
+  { fresh = false } = {},
+): Promise<Feed> {
+  let p = fresh ? undefined : cache.get(feedUrl);
   if (!p) {
     p = fetchText(feedUrl).then((xml) => parseFeed(xml, showId));
     // Let a later visit retry after a failure.
@@ -50,7 +60,7 @@ export function parseFeed(xml: string, showId: string): Feed {
       id: `${showId}|${guid}`,
       showId,
       title,
-      blurb: summary && htmlToText(summary),
+      blurb: summary && htmlToText(summary).slice(0, BLURB_CHARS),
       minutes: Math.max(
         1,
         Math.round(parseDuration(text(item, "itunes:duration")) / 60),

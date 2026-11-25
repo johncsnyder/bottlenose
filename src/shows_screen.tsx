@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { searchPodcasts } from "./directory.ts";
+import { toggleSubscription } from "./library.ts";
 import { back, pushView } from "./nav.ts";
 import { ShowArt } from "./show_art.tsx";
 import { openShow } from "./show_detail.tsx";
@@ -18,7 +19,6 @@ import {
   newByShow,
   showsQuery,
   subscriptions,
-  toggleSubscription,
 } from "./state.ts";
 
 /** Wait this long after typing stops before searching the directory. */

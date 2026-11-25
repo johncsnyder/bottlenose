@@ -231,6 +231,33 @@ button.download.border {
   border: 1.5px solid var(--outline);
   color: var(--on-surface);
 }
+.inbox-note {
+  margin: 0;
+  padding: 0.5rem 1.25rem;
+  font-size: 0.875rem;
+  color: var(--on-surface-variant);
+}
+button.show-older {
+  display: flex;
+  margin: 0.75rem auto 0.5rem;
+  border: 1.5px solid var(--outline);
+  color: var(--on-surface);
+}
+/* The refresh icon while feeds are loading. */
+i.spinning {
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  i.spinning {
+    animation: none;
+    opacity: 0.5;
+  }
+}
 .empty {
   padding: 4rem 2rem;
   text-align: center;

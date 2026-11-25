@@ -1,0 +1,131 @@
+/**
+ * The user's library: subscribing, keeping subscribed shows' episode lists
+ * on the device (so the Inbox and show pages work offline), refreshing them
+ * from their feeds, and downloading episodes.
+ */
+import { signal } from "@preact/signals";
+import { dropEpisode } from "./audio_cache.ts";
+import { ChunkStream } from "./audio_stream.ts";
+import type { Episode } from "./episodes.ts";
+import { type Feed, loadFeed } from "./feed.ts";
+import { getShow, type Show } from "./shows.ts";
+import {
+  catalog,
+  downloading,
+  downloads,
+  feedKey,
+  savedAudio,
+  savedShows,
+  saveShow,
+  setCatalog,
+  subscriptions,
+} from "./state.ts";
+import * as store from "./store.ts";
+
+/** True while the subscribed shows' feeds are being fetched. */
+export const refreshing = signal(false);
+/** What went wrong with the last refresh, if anything. */
+export const refreshNote = signal<string | undefined>(undefined);
+
+const isSubscribed = (showId: string) => subscriptions.ids.value.has(showId);
+
+/** Keeps a subscribed show's episodes, and what its feed says about it. */
+function persist(show: Show, feed?: Feed): void {
+  const list = catalog.value.get(show.id);
+  if (list) void store.set(feedKey(show.id), list);
+  const saved = savedShows.value.get(show.id);
+  if (saved && feed) {
+    saveShow(show.id, {
+      ...saved,
+      description: saved.description ?? feed.description,
+      author: saved.author ?? feed.author,
+    });
+  }
+}
+
+/**
+ * Loads a show's feed into the episode catalog (and onto the device, if
+ * subscribed). `fresh` skips this session's copy to get the latest.
+ */
+export async function loadShowFeed(
+  show: Show,
+  { fresh = false } = {},
+): Promise<Feed> {
+  if (!show.feedUrl) throw new Error(`${show.name} has no feed`);
+  const feed = await loadFeed(show.feedUrl, show.id, { fresh });
+  setCatalog(show.id, feed.episodes);
+  if (isSubscribed(show.id)) persist(show, feed);
+  return feed;
+}
+
+/** Fetches the latest episodes of every subscribed show. */
+export async function refreshSubscriptions(): Promise<void> {
+  if (refreshing.value) return;
+  refreshing.value = true;
+  refreshNote.value = undefined;
+  const shows = [...savedShows.value.values()].filter((s) =>
+    s.feedUrl && isSubscribed(s.id)
+  );
+  const results = await Promise.allSettled(
+    shows.map((s) => loadShowFeed(s, { fresh: true })),
+  );
+  const failed = results.filter((r) => r.status === "rejected").length;
+  if (failed) {
+    console.warn("Feeds failed to refresh", results);
+    refreshNote.value = failed === shows.length
+      ? "Couldn’t refresh. Check your connection."
+      : `Couldn’t refresh ${failed} of ${shows.length} shows.`;
+  }
+  refreshing.value = false;
+}
+
+/**
+ * Subscribes to or unsubscribes from `show`. Directory shows are saved (or
+ * forgotten) along with their episode list, so "Your shows" and the Inbox
+ * can list them offline.
+ */
+export function toggleSubscription(show: Show): void {
+  const adding = !isSubscribed(show.id);
+  subscriptions.toggle(show.id);
+  if (getShow(show.id)) return; // a built-in sample show
+  if (!adding) {
+    saveShow(show.id, undefined);
+    void store.del(feedKey(show.id));
+    return;
+  }
+  saveShow(show.id, show);
+  if (catalog.value.has(show.id)) persist(show);
+  else {
+    loadShowFeed(show).catch((err) =>
+      console.warn("Feed failed to load", show.feedUrl, err)
+    );
+  }
+}
+
+function setDownloading(id: string, fraction: number | undefined): void {
+  const next = new Map(downloading.value);
+  if (fraction === undefined) next.delete(id);
+  else next.set(id, fraction);
+  downloading.value = next;
+}
+
+/**
+ * The download button: saves an episode's whole audio file to the device,
+ * or removes it if it's already saved.
+ */
+export async function toggleDownload(e: Episode): Promise<void> {
+  if (!e.audioUrl) return downloads.toggle(e.id); // sample episode: a flag
+  if (downloading.value.has(e.id)) return;
+  if (savedAudio.value.has(e.id)) return dropEpisode(e.id);
+  setDownloading(e.id, 0);
+  try {
+    await ChunkStream.download(
+      { id: e.id, url: e.audioUrl, durationHint: e.minutes * 60 },
+      (fraction) => setDownloading(e.id, fraction),
+    );
+  } catch (err) {
+    console.warn("Download failed", e.audioUrl, err);
+  } finally {
+    setDownloading(e.id, undefined);
+  }
+}

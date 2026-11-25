@@ -34,6 +34,8 @@ deno task test
   a browser)
 - `src/mp3.ts`: MP3 header parsing (audio start, duration)
 - `src/state.ts`: app state as `@preact/signals`
+- `src/library.ts`: subscribing, saving subscribed shows' episode lists for
+  offline use, refreshing feeds, and downloading episodes
 - `src/episodes.ts`: episode model, sample feed, filtering and grouping
 - `src/shows.ts`: show model, sample library and featured list
 - `src/directory.ts`: podcast search via the iTunes Search API (no key)

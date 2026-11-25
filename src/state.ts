@@ -3,9 +3,11 @@
  * automatically when it changes. Playback state lives in player.ts.
  */
 import { computed, type Signal, signal } from "@preact/signals";
+import { watchSaved } from "./audio_cache.ts";
 import {
   type Episode,
   type Filter,
+  isStarted,
   SAMPLE_CATALOG,
   SAMPLE_DOWNLOADED,
   SAMPLE_EPISODES,
@@ -25,9 +27,13 @@ export const featuredOpen = signal(false);
 /** The show whose page is open (see openShow in show_detail.tsx). */
 export const detailShow = signal<Show | undefined>(undefined);
 
-/** Inbox episodes: new episodes from subscribed shows. */
+/** The sample shows' Inbox episodes. */
 export const episodes = signal<Episode[]>(SAMPLE_EPISODES);
 export const filter = signal<Filter>("all");
+
+/** The Inbox shows episodes this recent until the user scrolls for more. */
+export const INBOX_DAYS = 14;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Other known episodes by show id: sample back catalogs and episodes loaded
@@ -39,7 +45,7 @@ export const catalog = signal<ReadonlyMap<string, Episode[]>>(
 
 /** Inbox badge: episodes not yet started. */
 export const newCount = computed(() =>
-  episodes.value.filter((e) => e.progress === 0).length
+  inbox.value.filter((e) => e.progress === 0).length
 );
 
 /**
@@ -73,6 +79,15 @@ export const subscriptions = persistedSet(
 /** Shows the user wants new-episode notifications for. */
 export const notify = persistedSet("notify");
 
+/** Feed episodes whose whole audio file is on the device. */
+export const savedAudio = signal<ReadonlySet<string>>(new Set());
+/** Feed episodes being downloaded, with how far along (0..1). */
+export const downloading = signal<ReadonlyMap<string, number>>(new Map());
+/** Every episode shown as saved: cached feed audio and the sample flags. */
+export const savedIds = computed((): ReadonlySet<string> =>
+  new Set([...downloads.ids.value, ...savedAudio.value])
+);
+
 /**
  * Shows the user added from the podcast directory, by id. The built-in sample
  * shows aren't stored here; `findShow` checks both.
@@ -99,26 +114,38 @@ export function showOf(e: Episode): Show {
   return show;
 }
 
-/**
- * Subscribes to or unsubscribes from `show`. Directory shows are saved (or
- * forgotten) along with the subscription so "Your shows" can list them.
- */
-export function toggleSubscription(show: Show): void {
-  const adding = !subscriptions.ids.value.has(show.id);
-  if (!getShow(show.id)) {
-    const next = new Map(savedShows.value);
-    if (adding) next.set(show.id, show);
-    else next.delete(show.id);
-    savedShows.value = next;
-    void store.set(SHOWS_KEY, [...next.values()]);
-  }
-  subscriptions.toggle(show.id);
+/** Adds, replaces or (with `undefined`) removes a saved directory show. */
+export function saveShow(id: string, show: Show | undefined): void {
+  const next = new Map(savedShows.value);
+  if (show) next.set(id, show);
+  else next.delete(id);
+  savedShows.value = next;
+  void store.set(SHOWS_KEY, [...next.values()]);
 }
+
+/** Every episode the Inbox can list: the samples and subscribed feeds. */
+export const inboxAll = computed((): Episode[] => {
+  const fromFeeds = [...savedShows.value.keys()]
+    .filter((id) => subscriptions.ids.value.has(id))
+    .flatMap((id) => catalog.value.get(id) ?? []);
+  return [...episodes.value, ...fromFeeds];
+});
+
+/** Inbox episodes out in the last `days` days, plus any in progress. */
+export function inboxWithin(days: number, now = Date.now()): Episode[] {
+  const cutoff = now - days * DAY_MS;
+  return inboxAll.value.filter((e) =>
+    e.publishedAt.getTime() >= cutoff || isStarted(e)
+  );
+}
+
+/** The Inbox as first shown; also what the "new" badges count. */
+export const inbox = computed(() => inboxWithin(INBOX_DAYS));
 
 /** Unplayed episodes per show id, for the "Your shows" badges. */
 export const newByShow = computed(() => {
   const counts = new Map<string, number>();
-  for (const e of episodes.value) {
+  for (const e of inbox.value) {
     if (e.progress === 0) counts.set(e.showId, (counts.get(e.showId) ?? 0) + 1);
   }
   return counts;
@@ -142,12 +169,26 @@ let savedProgress: Record<string, number> = {};
 const withProgress = (e: Episode): Episode =>
   e.id in savedProgress ? { ...e, progress: savedProgress[e.id] } : e;
 
-/** Adds a show's episodes (e.g. from its feed), with any saved progress. */
+/** Sets a show's episodes (from its feed), keeping any progress made. */
 export function setCatalog(showId: string, list: Episode[]): void {
+  // Progress from this session may be newer than what's saved.
+  const current = new Map(
+    (catalog.value.get(showId) ?? []).map((e) => [e.id, e.progress]),
+  );
   const next = new Map(catalog.value);
-  next.set(showId, list.map(withProgress));
+  next.set(
+    showId,
+    list.map((e) =>
+      current.has(e.id)
+        ? { ...e, progress: current.get(e.id)! }
+        : withProgress(e)
+    ),
+  );
   catalog.value = next;
 }
+
+/** Where a subscribed show's episode list is kept for offline use. */
+export const feedKey = (showId: string) => `feed:${showId}`;
 
 /** Updates one episode's played fraction (0..1), wherever it's listed. */
 export function setProgress(id: string, progress: number): void {
@@ -195,7 +236,16 @@ export async function loadState(): Promise<void> {
   ]);
   savedProgress = await store.get<Record<string, number>>(PROGRESS_KEY) ?? {};
   episodes.value = episodes.value.map(withProgress);
-  catalog.value = new Map(
-    [...catalog.value].map(([id, list]) => [id, list.map(withProgress)]),
+  // Subscribed shows' episode lists, saved at the last refresh.
+  const feeds = await Promise.all(
+    [...savedShows.value.keys()].map(async (id) =>
+      [id, await store.get<Episode[]>(feedKey(id))] as const
+    ),
   );
+  const next = new Map(catalog.value);
+  for (const [id, list] of feeds) if (list) next.set(id, list);
+  catalog.value = new Map(
+    [...next].map(([id, list]) => [id, list.map(withProgress)]),
+  );
+  watchSaved((ids) => (savedAudio.value = ids));
 }

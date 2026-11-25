@@ -93,6 +93,8 @@ const EPISODE_STORE = "episodes";
 
 interface EpisodeRecord extends Meta {
   chunks: number;
+  /** The whole file is cached. */
+  complete?: boolean;
 }
 
 let dbPromise: Promise<IDBDatabase> | undefined;
@@ -131,6 +133,18 @@ interface State {
   lru: LruIndex;
   /** Chunks cached per episode, counted from the start of the file. */
   counts: Map<string, number>;
+  /** Episodes whose whole file is cached. */
+  complete: Set<string>;
+}
+
+let onSaved: ((ids: ReadonlySet<string>) => void) | undefined;
+
+/** Calls `listener` with the fully cached episodes, now and on each change. */
+export function watchSaved(
+  listener: (ids: ReadonlySet<string>) => void,
+): void {
+  onSaved = listener;
+  void load().then((state) => listener(new Set(state.complete)));
 }
 let statePromise: Promise<State> | undefined;
 
@@ -138,7 +152,12 @@ let statePromise: Promise<State> | undefined;
 function load(): Promise<State> {
   statePromise ??= openDb().then((db) =>
     new Promise<State>((resolve, reject) => {
-      const state: State = { db, lru: new LruIndex(), counts: new Map() };
+      const state: State = {
+        db,
+        lru: new LruIndex(),
+        counts: new Map(),
+        complete: new Set(),
+      };
       const req = db.transaction(EPISODE_STORE).objectStore(EPISODE_STORE)
         .openCursor();
       req.onsuccess = () => {
@@ -147,6 +166,7 @@ function load(): Promise<State> {
         const record = cursor.value as EpisodeRecord;
         state.lru.set(String(cursor.key), record.size, record.accessed);
         state.counts.set(String(cursor.key), record.chunks);
+        if (record.complete) state.complete.add(String(cursor.key));
         cursor.continue();
       };
       req.onerror = () => reject(req.error);
@@ -158,6 +178,7 @@ function load(): Promise<State> {
 function deleteEpisode(tx: IDBTransaction, state: State, id: string): void {
   state.lru.delete(id);
   state.counts.delete(id);
+  state.complete.delete(id);
   tx.objectStore(CHUNK_STORE).delete(chunkKeys(id));
   tx.objectStore(EPISODE_STORE).delete(id);
 }
@@ -172,10 +193,19 @@ export async function cachedChunks(episodeId: string): Promise<number> {
   const meta = state.lru.touch(episodeId);
   if (meta) {
     const tx = state.db.transaction(EPISODE_STORE, "readwrite");
-    tx.objectStore(EPISODE_STORE).put({ ...meta, chunks }, episodeId);
+    const complete = state.complete.has(episodeId);
+    tx.objectStore(EPISODE_STORE).put(
+      { ...meta, chunks, complete },
+      episodeId,
+    );
     await done(tx);
   }
   return chunks;
+}
+
+/** Like cachedChunks, without counting as a use. */
+export async function chunkCount(episodeId: string): Promise<number> {
+  return (await load()).counts.get(episodeId) ?? 0;
 }
 
 export async function getChunk(
@@ -190,20 +220,21 @@ export async function getChunk(
 }
 
 /**
- * Adds the next chunks of an episode: `first` must be the number already
- * cached. Then drops other episodes, least recently used first, if over
- * budget.
+ * Adds the next chunks of an episode, then drops other episodes, least
+ * recently used first, if over budget. `first` must be the number already
+ * cached: if it isn't (another download got ahead, or the episode was
+ * evicted), nothing is stored. Returns how many chunks are now cached.
+ * `complete` says these chunks finish the file.
  */
 export async function putChunks(
   episodeId: string,
   first: number,
   chunks: ArrayBuffer[],
-): Promise<void> {
+  complete: boolean,
+): Promise<number> {
   const state = await load();
   const have = state.counts.get(episodeId) ?? 0;
-  if (first !== have) {
-    throw new Error(`Chunk ${first} doesn't follow the ${have} cached`);
-  }
+  if (first !== have) return have;
   const added = chunks.reduce((n, c) => n + c.byteLength, 0);
   const meta = state.lru.set(episodeId, state.lru.size(episodeId) + added);
   state.counts.set(episodeId, have + chunks.length);
@@ -213,19 +244,23 @@ export async function putChunks(
     tx.objectStore(CHUNK_STORE).put(data, chunkKey(episodeId, first + i))
   );
   tx.objectStore(EPISODE_STORE).put(
-    { ...meta, chunks: have + chunks.length },
+    { ...meta, chunks: have + chunks.length, complete },
     episodeId,
   );
-  for (const old of state.lru.evict(MAX_CACHE_BYTES, episodeId)) {
-    deleteEpisode(tx, state, old);
-  }
+  const evicted = state.lru.evict(MAX_CACHE_BYTES, episodeId);
+  for (const old of evicted) deleteEpisode(tx, state, old);
   await done(tx);
+  if (complete) state.complete.add(episodeId);
+  if (complete || evicted.length) onSaved?.(new Set(state.complete));
+  return have + chunks.length;
 }
 
 /** Removes an episode's cached audio. */
 export async function dropEpisode(episodeId: string): Promise<void> {
   const state = await load();
   const tx = state.db.transaction([CHUNK_STORE, EPISODE_STORE], "readwrite");
+  const wasComplete = state.complete.has(episodeId);
   deleteEpisode(tx, state, episodeId);
   await done(tx);
+  if (wasComplete) onSaved?.(new Set(state.complete));
 }

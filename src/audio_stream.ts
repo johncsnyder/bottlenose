@@ -20,6 +20,7 @@
  */
 import {
   cachedChunks,
+  chunkCount,
   dropEpisode,
   getChunk,
   putChunks,
@@ -150,6 +151,21 @@ export class ChunkStream {
       await dropEpisode(source.id).catch(() => {});
       throw err;
     }
+  }
+
+  /**
+   * Downloads the whole file to the device, without playing it. Safe to run
+   * while the same episode is playing: both add to the one cache.
+   */
+  static async download(
+    source: StreamSource,
+    onProgress: (fraction: number) => void,
+  ): Promise<void> {
+    const stream = await ChunkStream.prepare(source, {
+      onError() {},
+      onDownload: onProgress,
+    });
+    await stream.fill(stream.chunkCount - 1, () => true);
   }
 
   /** Connects to `audio` and starts buffering at `startAt` seconds. */
@@ -341,6 +357,9 @@ export class ChunkStream {
   private async fill(index: number, wanted: () => boolean): Promise<boolean> {
     while (this.downloaded <= index) {
       if (!wanted()) return false;
+      // Something else (a download of this episode) may have added chunks.
+      this.downloaded = await chunkCount(this.source.id);
+      if (this.downloaded > index) break;
       const first = this.downloaded;
       const last = Math.min(index + 1, first + BATCH_CHUNKS, this.chunkCount) -
         1;
@@ -361,8 +380,13 @@ export class ChunkStream {
     for (let at = 0; at < data.byteLength; at += CHUNK_BYTES) {
       chunks.push(data.slice(at, at + CHUNK_BYTES));
     }
-    await putChunks(this.source.id, this.downloaded, chunks);
-    this.downloaded += chunks.length;
+    const complete = this.downloaded + chunks.length >= this.chunkCount;
+    this.downloaded = await putChunks(
+      this.source.id,
+      this.downloaded,
+      chunks,
+      complete,
+    );
     this.reportDownload();
   }
 
