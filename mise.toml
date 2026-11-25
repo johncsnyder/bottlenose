@@ -1,5 +1,7 @@
 [tools]
 deno = "2.9"
+# For building the Android app (android/); Capacitor 8 needs JDK 21.
+java = "temurin-21"
 
 # ngrok isn't in mise's registry; fetch ngrok's official v3 stable builds directly.
 [tools."http:ngrok"]

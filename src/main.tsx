@@ -1,4 +1,5 @@
 import "beercss/dist/cdn/beer.min.js"; // Beer CSS behaviors (dialogs, menus, light/dark mode)
+import { Capacitor } from "@capacitor/core";
 import { render } from "preact";
 import { App } from "./app.tsx";
 import { loadPlayer } from "./player.ts";
@@ -11,7 +12,9 @@ void loadPlayer();
 
 void store.requestPersistence();
 
-if ("serviceWorker" in navigator) {
+// The Android app ships its files inside the APK, so it needs no offline
+// cache of them.
+if ("serviceWorker" in navigator && !Capacitor.isNativePlatform()) {
   navigator.serviceWorker.register("sw.js").catch((err) =>
     console.warn("Service worker registration failed:", err)
   );

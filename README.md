@@ -40,6 +40,23 @@ deno task test
 - `public/`: static assets copied into `dist/` as-is
 - `public/theme.css`: generated Material 3 colors (see `deno task theme`)
 
+## Android app
+
+The same web app also runs as a native Android app, wrapped with
+[Capacitor](https://capacitorjs.com). Native code isn't bound by the browser's
+cross-origin rules, so it can download any episode for offline listening.
+
+```sh
+deno task android:sync  # build dist/ and copy it into the Android project
+deno task android:run   # same, then build, install and launch on a device
+```
+
+Building needs JDK 21 and the Android SDK (platform 36). `android/` is the
+generated Gradle project (open it in Android Studio if you like);
+`capacitor.config.json` holds the app id and name. `package.json` exists only so
+the Capacitor CLI can find its plugins: dependencies are still installed by
+Deno.
+
 ## UI
 
 [Preact](https://preactjs.com) with [Beer CSS](https://www.beercss.com)

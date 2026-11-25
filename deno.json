@@ -6,7 +6,9 @@
     "build": "deno run --allow-read --allow-write --allow-run --allow-env scripts/build.ts",
     "serve": "deno run --allow-read --allow-net jsr:@std/http/file-server dist --port 8000",
     "check": "deno check src/ scripts/ && deno lint && deno fmt --check",
-    "test": "deno test --allow-read --allow-write --allow-run --allow-env"
+    "test": "deno test --allow-read --allow-write --allow-run --allow-env",
+    "android:sync": "deno task build && deno run -A npm:@capacitor/cli sync android",
+    "android:run": "deno task android:sync && deno run -A npm:@capacitor/cli run android"
   },
   "nodeModulesDir": "auto",
   "compilerOptions": {
@@ -15,9 +17,9 @@
     "jsx": "react-jsx",
     "jsxImportSource": "preact"
   },
-  "fmt": { "exclude": ["dist/"] },
-  "lint": { "exclude": ["dist/"] },
-  "exclude": ["dist/"],
+  "fmt": { "exclude": ["dist/", "android/"] },
+  "lint": { "exclude": ["dist/", "android/"] },
+  "exclude": ["dist/", "android/"],
   "imports": {
     "@fontsource-variable/inter": "npm:@fontsource-variable/inter@^5.3.0",
     "@fontsource-variable/space-grotesk": "npm:@fontsource-variable/space-grotesk@^5.3.0",
