@@ -1166,6 +1166,15 @@ button.play-toggle::before {
   opacity: 0;
   pointer-events: none;
 }
+/* Pulses while audio is loading. */
+button.play-toggle.buffering {
+  animation: play-buffering 1s ease-in-out infinite alternate;
+}
+@keyframes play-buffering {
+  to {
+    opacity: 0.45;
+  }
+}
 button.play-toggle > .swap {
   animation: play-icon-in 0.2s cubic-bezier(0.2, 0, 0, 1);
 }

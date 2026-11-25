@@ -24,7 +24,13 @@ deno task test
 - `src/icons.tsx`: custom SVG icons from the design (Now Playing transport)
 - `src/nav.ts`: history entries so Android back closes in-app views
 - `src/now_playing.tsx`: full-screen Now Playing view
-- `src/player.ts`: playback state and controls (simulated until audio lands)
+- `src/player.ts`: playback state and controls, driving one `<audio>` element
+  (sample episodes have no audio, so theirs is simulated)
+- `src/audio_stream.ts`: streams MP3s in byte-range chunks (Media Source
+  Extensions), buffering a few seconds ahead
+- `src/audio_cache.ts`: on-device LRU cache of audio chunks (IndexedDB)
+- `src/mp3.ts`: MP3 header parsing (audio start, duration)
+- `src/fade.ts`: 10 ms fade in/out on play and pause, to avoid clicks
 - `src/state.ts`: app state as `@preact/signals`
 - `src/episodes.ts`: episode model, sample feed, filtering and grouping
 - `src/shows.ts`: show model, sample library and featured list

@@ -1,6 +1,6 @@
 import { useRef } from "preact/hooks";
 import { PauseIcon, PlayIcon } from "./icons.tsx";
-import { playing, togglePlay } from "./player.ts";
+import { buffering, playing, togglePlay } from "./player.ts";
 
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -20,8 +20,11 @@ export function PlayButton(
   return (
     <button
       type="button"
-      class={`circle no-wave play-toggle ${cls}`}
+      class={`circle no-wave play-toggle ${cls}${
+        isPlaying && buffering.value ? " buffering" : ""
+      }`}
       aria-label={isPlaying ? "Pause" : "Play"}
+      aria-busy={isPlaying && buffering.value}
       onClick={(ev) => {
         tapped.current = true;
         togglePlay();
