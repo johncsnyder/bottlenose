@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import {
   type Episode,
   formatMinutes,
@@ -13,7 +13,9 @@ import type { Feed } from "./feed.ts";
 import { loadShowFeed, toggleDownload, toggleSubscription } from "./library.ts";
 import { back, pushView } from "./nav.ts";
 import { nowPlaying, play, playing, togglePlay } from "./player.ts";
-import { ShowArt } from "./show_art.tsx";
+import { ExpandableText } from "./ui/expandable_text.tsx";
+import { ProgressMini } from "./ui/progress_mini.tsx";
+import { ShowArt } from "./ui/show_art.tsx";
 import type { Show } from "./shows.ts";
 import {
   detailShow,
@@ -144,7 +146,7 @@ export function ShowDetail({ show }: { show: Show }) {
           </button>
         </div>
 
-        {description && <Description text={description} />}
+        {description && <ExpandableText text={description} />}
 
         <section class="sd-episodes" aria-labelledby="sd-eps-h">
           <div class="sd-episodes-heading">
@@ -203,32 +205,6 @@ export function ShowDetail({ show }: { show: Show }) {
   );
 }
 
-/** Description clamped to three lines, with "Show more" if it overflows. */
-function Description({ text }: { text: string }) {
-  const [open, setOpen] = useState(false);
-  const [overflows, setOverflows] = useState(false);
-  const ref = useRef<HTMLParagraphElement>(null);
-  useLayoutEffect(() => {
-    const p = ref.current;
-    if (p && !open) setOverflows(p.scrollHeight > p.clientHeight + 1);
-  }, [text, open]);
-  return (
-    <div class="sd-description">
-      <p ref={ref} class={open ? "open" : undefined}>{text}</p>
-      {(overflows || open) && (
-        <button
-          type="button"
-          class="sd-desc-toggle"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          {open ? "Show less" : "Show more"}
-        </button>
-      )}
-    </div>
-  );
-}
-
 function EpisodeItem({ episode: e }: { episode: Episode }) {
   const isCurrent = nowPlaying.value?.id === e.id;
   const isPlaying = isCurrent && playing.value;
@@ -253,11 +229,7 @@ function EpisodeItem({ episode: e }: { episode: Episode }) {
           <i class="fill">{isPlaying ? "pause" : "play_arrow"}</i>
           <span>{isPlaying ? "Playing" : timeLabel(e)}</span>
         </button>
-        {isStarted(e) && (
-          <span class="progress-mini" aria-hidden="true">
-            <span style={{ width: `${Math.round(e.progress * 100)}%` }} />
-          </span>
-        )}
+        {isStarted(e) && <ProgressMini progress={e.progress} />}
         <span class="max" />
         <button
           type="button"

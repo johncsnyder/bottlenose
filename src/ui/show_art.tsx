@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import type { Show } from "./shows.ts";
+import type { Show } from "../shows.ts";
 
 /**
  * Show artwork: the cover image when the show has one, over its monogram on

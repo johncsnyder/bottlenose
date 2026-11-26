@@ -10,6 +10,7 @@ deno task dev:mobile  # same, plus an ngrok HTTPS tunnel for testing on a phone
 deno task build     # production build into dist/
 deno task serve     # serve dist/
 deno task theme '#4FD1C5'  # regenerate public/theme.css from a seed color
+deno task storybook # component explorer on :6006 (see "Storybook")
 deno task check     # type-check, lint, fmt check
 deno task test
 ```
@@ -20,8 +21,16 @@ deno task test
 - `src/shows_screen.tsx`: Shows tab and its "Featured" page
 - `src/show_detail.tsx`: show page (description, subscribe, episode list)
 - `src/feed.ts`: loads a show's RSS feed in the browser (description, episodes)
-- `src/show_art.tsx`: show artwork (cover image over a monogram placeholder)
-- `src/icons.tsx`: custom SVG icons from the design (Now Playing transport)
+- `src/ui/`: basic components, which take props and know nothing of app state,
+  each with stories in `*.stories.tsx` (see "Storybook")
+  - `show_art.tsx`: show artwork (cover image over a monogram placeholder)
+  - `hero_art.tsx`: the large Now Playing cover
+  - `icons.tsx`: custom SVG icons from the design (Now Playing transport)
+  - `play_button.tsx`: round play/pause toggle
+  - `subscribe_button.tsx`: round subscribe toggle
+  - `chips.tsx`: single-choice chip row (Inbox filters, Explore categories)
+  - `expandable_text.tsx`: text clamped to three lines with "Show more"
+  - `progress_mini.tsx`: small played-progress bar
 - `src/nav.ts`: history entries so Android back closes in-app views
 - `src/now_playing.tsx`: full-screen Now Playing view
 - `src/player.ts`: playback state and controls, driving one `<audio>` element
@@ -79,6 +88,27 @@ Claude Design artifact: dark colors are set exactly in `scripts/theme.ts`, and
 Inter and Space Grotesk are self-hosted from `@fontsource-variable`.
 
 - `scripts/`: build and dev tooling
+
+## Storybook
+
+[Storybook](https://storybook.js.org) shows the components in `src/ui/` on their
+own, in each of their states.
+
+```sh
+deno task storybook        # http://localhost:6006
+deno task storybook:build  # static site in storybook-static/
+```
+
+Stories sit beside their component (`src/ui/play_button.stories.tsx`). They use
+the app's real stylesheets (Beer CSS, `theme.css`, `styles.css`), which
+`.storybook/main.ts` serves and `.storybook/preview-head.html` links, so a
+component looks as it does in the app. The toolbar's theme menu switches between
+light and dark. Some styles only apply inside a parent from the app
+(`.np-transport`, `.episode-meta`); those stories wrap the component in it.
+
+Storybook runs on Vite, which is used for nothing else: the app is still bundled
+by `deno bundle`. Deno warns at startup that `@storybook/preact` wants Preact
+10; it works with Preact 11.
 
 ## Testing on a phone
 

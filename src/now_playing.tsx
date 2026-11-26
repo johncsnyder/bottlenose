@@ -1,22 +1,20 @@
-import {
-  type Episode,
-  formatClock,
-  formatDate,
-  formatSpeed,
-} from "./episodes.ts";
+import { formatClock, formatDate, formatSpeed } from "./episodes.ts";
 import { backThen } from "./nav.ts";
 import { openShow } from "./show_detail.tsx";
 import {
+  buffering,
   closePlayer,
   cycleSpeed,
   downloaded,
   duration,
   nowPlaying,
+  playing,
   playNext,
   position,
   seek,
   skip,
   speed,
+  togglePlay,
   upNext,
 } from "./player.ts";
 import {
@@ -25,8 +23,9 @@ import {
   SkipNextIcon,
   SleepIcon,
   SpeedIcon,
-} from "./icons.tsx";
-import { PlayButton } from "./play_button.tsx";
+} from "./ui/icons.tsx";
+import { HeroArt } from "./ui/hero_art.tsx";
+import { PlayButton } from "./ui/play_button.tsx";
 import { favorites, showOf } from "./state.ts";
 
 /** Now Playing view: replaces the current screen (above the nav) while `playerOpen`. */
@@ -90,7 +89,7 @@ export function NowPlaying() {
       <div class="np-body">
         {/* Takes the leftover height; the art scales to fit it. */}
         <div class="np-art-slot">
-          <HeroArt episode={e} />
+          <HeroArt show={showOf(e)} />
         </div>
 
         <div class="np-meta">
@@ -167,7 +166,13 @@ export function NowPlaying() {
             <RewindIcon />
             <span class="np-ctl-label" aria-hidden="true">10</span>
           </button>
-          <PlayButton class="np-play" svgIcons />
+          <PlayButton
+            class="np-play"
+            svgIcons
+            playing={playing.value}
+            buffering={buffering.value}
+            onToggle={togglePlay}
+          />
           <button
             type="button"
             class="transparent np-ctl np-skip"
@@ -190,35 +195,6 @@ export function NowPlaying() {
           </button>
         </div>
       </div>
-    </div>
-  );
-}
-
-/** Large cover: monogram and show name over concentric rings. */
-function HeroArt({ episode: e }: { episode: Episode }) {
-  const show = showOf(e);
-  return (
-    <div
-      class="np-art"
-      role="img"
-      aria-label={`${show.name} cover art`}
-      style={{ background: show.art.bg, color: show.art.fg }}
-    >
-      <svg aria-hidden="true" viewBox="0 0 300 300" fill="none">
-        {[60, 95, 130, 165].map((r) => (
-          <circle
-            key={r}
-            cx="150"
-            cy="150"
-            r={r}
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          />
-        ))}
-      </svg>
-      <span class="np-art-mono">{show.art.mono}</span>
-      <span class="np-art-show">{show.name}</span>
     </div>
   );
 }

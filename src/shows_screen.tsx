@@ -3,7 +3,9 @@ import { useEffect, useState } from "preact/hooks";
 import { searchPodcasts } from "./directory.ts";
 import { toggleSubscription } from "./library.ts";
 import { back, pushView } from "./nav.ts";
-import { ShowArt } from "./show_art.tsx";
+import { Chips } from "./ui/chips.tsx";
+import { ShowArt } from "./ui/show_art.tsx";
+import { SubscribeButton } from "./ui/subscribe_button.tsx";
 import { openShow } from "./show_detail.tsx";
 import {
   CATEGORIES,
@@ -139,7 +141,7 @@ export function ShowsScreen() {
                 {explore.map((s) => (
                   <div key={s.id} class="explore-card">
                     <ShowArt show={s} class="explore">
-                      <SubscribeButton show={s} class="on-art" />
+                      <Subscribe show={s} class="on-art" />
                     </ShowArt>
                     {/* Its ::after covers the card, so the whole card opens it. */}
                     <ShowLink show={s} class="explore-name card-link">
@@ -284,7 +286,7 @@ function ShowRow(
           {desc && <div class="featured-desc">{desc}</div>}
         </div>
       </ShowLink>
-      <SubscribeButton show={show} class="row" />
+      <Subscribe show={show} class="row" />
     </li>
   );
 }
@@ -311,40 +313,27 @@ function ShowLink(
   );
 }
 
-function CategoryChips() {
+/** `SubscribeButton` wired to the user's subscriptions. */
+function Subscribe(
+  { show, class: cls }: { show: Show; class: "on-art" | "row" },
+) {
   return (
-    <div class="filter-chips" role="group" aria-label="Categories">
-      {CATEGORIES.map((c) => {
-        const on = exploreCategory.value === c;
-        return (
-          <button
-            type="button"
-            key={c}
-            class={on ? "chip selected" : "chip"}
-            aria-pressed={on}
-            onClick={() => (exploreCategory.value = c)}
-          >
-            {c}
-          </button>
-        );
-      })}
-    </div>
+    <SubscribeButton
+      name={show.name}
+      subscribed={subscriptions.ids.value.has(show.id)}
+      class={cls}
+      onToggle={() => toggleSubscription(show)}
+    />
   );
 }
 
-function SubscribeButton(
-  { show, class: cls }: { show: Show; class: "on-art" | "row" },
-) {
-  const on = subscriptions.ids.value.has(show.id);
+function CategoryChips() {
   return (
-    <button
-      type="button"
-      class={`circle subscribe ${cls}${on ? " on" : ""}`}
-      aria-label={`${on ? "Unsubscribe from" : "Subscribe to"} ${show.name}`}
-      aria-pressed={on}
-      onClick={() => toggleSubscription(show)}
-    >
-      <i>{on ? "check" : "add"}</i>
-    </button>
+    <Chips
+      label="Categories"
+      options={CATEGORIES.map((c) => ({ id: c, label: c }))}
+      value={exploreCategory.value}
+      onChange={(c) => (exploreCategory.value = c)}
+    />
   );
 }

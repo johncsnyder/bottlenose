@@ -14,7 +14,9 @@ import {
   toggleDownload,
 } from "./library.ts";
 import { openPlayer, play } from "./player.ts";
-import { ShowArt } from "./show_art.tsx";
+import { Chips } from "./ui/chips.tsx";
+import { ProgressMini } from "./ui/progress_mini.tsx";
+import { ShowArt } from "./ui/show_art.tsx";
 import {
   downloading,
   filter,
@@ -86,22 +88,12 @@ export function Inbox() {
         </button>
       </header>
 
-      <div class="filter-chips" role="group" aria-label="Filter episodes">
-        {FILTERS.map((f) => {
-          const on = filter.value === f.id;
-          return (
-            <button
-              type="button"
-              key={f.id}
-              class={on ? "chip selected" : "chip"}
-              aria-pressed={on}
-              onClick={() => (filter.value = f.id)}
-            >
-              {f.label}
-            </button>
-          );
-        })}
-      </div>
+      <Chips
+        label="Filter episodes"
+        options={FILTERS}
+        value={filter.value}
+        onChange={(id) => (filter.value = id)}
+      />
 
       <main
         class="episode-list"
@@ -161,11 +153,7 @@ function EpisodeRow(
           <div class="episode-show">{showOf(e).name}</div>
           <div class="episode-title">{e.title}</div>
           <div class="episode-meta">
-            {e.progress > 0 && (
-              <span class="progress-mini">
-                <span style={{ width: `${Math.round(e.progress * 100)}%` }} />
-              </span>
-            )}
+            {e.progress > 0 && <ProgressMini progress={e.progress} />}
             <span>{timeLabel(e)}</span>
             {e.sizeMB > 0 && (
               <>

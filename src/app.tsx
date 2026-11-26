@@ -1,9 +1,17 @@
 import { Inbox } from "./inbox.tsx";
 import { timeLabel } from "./episodes.ts";
-import { ShowArt } from "./show_art.tsx";
+import { ShowArt } from "./ui/show_art.tsx";
 import { NowPlaying } from "./now_playing.tsx";
-import { PlayButton } from "./play_button.tsx";
-import { nowPlaying, openPlayer, playerOpen, skip } from "./player.ts";
+import { PlayButton } from "./ui/play_button.tsx";
+import {
+  buffering,
+  nowPlaying,
+  openPlayer,
+  playerOpen,
+  playing,
+  skip,
+  togglePlay,
+} from "./player.ts";
 import { backToRoot } from "./nav.ts";
 import { ShowDetail } from "./show_detail.tsx";
 import { ShowsScreen } from "./shows_screen.tsx";
@@ -110,7 +118,12 @@ function MiniPlayer() {
         >
           <i>replay</i>
         </button>
-        <PlayButton class="large" />
+        <PlayButton
+          class="large"
+          playing={playing.value}
+          buffering={buffering.value}
+          onToggle={togglePlay}
+        />
       </div>
       <div class="mini-player-progress">
         <span style={{ width: `${Math.round(e.progress * 100)}%` }} />
