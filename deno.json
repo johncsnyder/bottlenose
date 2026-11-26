@@ -8,6 +8,7 @@
     "check": "deno check src/ scripts/ && deno lint && deno fmt --check",
     "test": "deno test --allow-read --allow-write --allow-run --allow-env",
     "android:sync": "deno task build && deno run -A npm:@capacitor/cli sync android",
+    "android:emulator": "$HOME/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_37.0",
     "android:run": "deno task android:sync && deno run -A npm:@capacitor/cli run android"
   },
   "nodeModulesDir": "auto",

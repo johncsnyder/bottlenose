@@ -53,7 +53,12 @@ cross-origin rules, so it can download any episode for offline listening.
 ```sh
 deno task android:sync  # build dist/ and copy it into the Android project
 deno task android:run   # same, then build, install and launch on a device
+deno task android:emulator  # start the emulator (leave it running, then android:run)
 ```
+
+`android:emulator` starts the `Medium_Phone_API_37.0` virtual device from
+Android Studio's SDK (`~/Library/Android/sdk`); create it in Android Studio's
+Device Manager if it's missing.
 
 Building needs JDK 21 and the Android SDK (platform 36). `android/` is the
 generated Gradle project (open it in Android Studio if you like);
