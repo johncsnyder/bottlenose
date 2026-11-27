@@ -2,8 +2,8 @@ import type { Show } from "../shows.ts";
 import { ShowRow } from "./show_row.tsx";
 import { CategoryChips, type ShowActions } from "./shows_screen.tsx";
 
-/** "See all" for Explore: the full featured list in the chosen category. */
-export function FeaturedScreen(
+/** Explore, opened by "See all": every show to explore in the chosen category. */
+export function ExploreScreen(
   {
     shows,
     categories,
@@ -14,7 +14,7 @@ export function FeaturedScreen(
     onOpenShow,
     onToggleSubscribe,
   }: ShowActions & {
-    /** Featured shows in the chosen category. */
+    /** The shows in the chosen category. */
     shows: Show[];
     categories: readonly string[];
     category: string;
@@ -37,14 +37,13 @@ export function FeaturedScreen(
         <button
           type="button"
           class="circle transparent"
-          aria-label="Search featured shows"
+          aria-label="Search Explore"
         >
           <i>search</i>
         </button>
       </header>
       <div class="sub-title">
-        <div class="eyebrow">Explore</div>
-        <h1>Featured</h1>
+        <h1>Explore</h1>
       </div>
       <CategoryChips
         categories={categories}
@@ -52,7 +51,7 @@ export function FeaturedScreen(
         onChange={onCategory}
       />
       <main class="featured-list">
-        <ul aria-label="Featured podcasts">
+        <ul aria-label="Explore podcasts">
           {shows.map((s) => (
             <ShowRow
               key={s.id}

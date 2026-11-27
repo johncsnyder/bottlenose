@@ -12,13 +12,13 @@ import {
 } from "./shows.ts";
 import {
   exploreCategory,
-  featuredOpen,
+  exploreOpen,
   findShow,
   newByShow,
   showsQuery,
   subscriptions,
 } from "./state.ts";
-import { FeaturedScreen } from "./ui/featured_screen.tsx";
+import { ExploreScreen } from "./ui/explore_screen.tsx";
 import { type SearchState, ShowsScreen } from "./ui/shows_screen.tsx";
 
 /** Wait this long after typing stops before searching the directory. */
@@ -54,14 +54,14 @@ function useDirectorySearch(query: string): SearchState {
   return state;
 }
 
-function openFeatured(): void {
-  featuredOpen.value = true;
-  pushView(() => (featuredOpen.value = false));
+function openExplore(): void {
+  exploreOpen.value = true;
+  pushView(() => (exploreOpen.value = false));
 }
 
-/** The Shows tab, or its "Featured" page when that's open. */
+/** The Shows tab, or its Explore screen when that's open. */
 export function ShowsTab() {
-  return featuredOpen.value ? <Featured /> : <Shows />;
+  return exploreOpen.value ? <Explore /> : <Shows />;
 }
 
 function Shows() {
@@ -84,16 +84,16 @@ function Shows() {
       subscribedIds={subscriptions.ids.value}
       onQuery={(q) => (showsQuery.value = q)}
       onCategory={(c) => (exploreCategory.value = c)}
-      onSeeAll={openFeatured}
+      onSeeAll={openExplore}
       onOpenShow={openShow}
       onToggleSubscribe={toggleSubscription}
     />
   );
 }
 
-function Featured() {
+function Explore() {
   return (
-    <FeaturedScreen
+    <ExploreScreen
       shows={FEATURED.filter((s) => inCategory(s, exploreCategory.value))}
       categories={CATEGORIES}
       category={exploreCategory.value}

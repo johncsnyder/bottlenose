@@ -3,23 +3,36 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 /**
  * Round play/pause toggle. Stays a circle when pressed (Beer squares pressed
  * buttons), swaps the icon with a short scale-in, and briefly brightens the
- * background on each tap. `class` sets the size (e.g. "large", "np-play").
- * `buffering` pulses the button while playing.
+ * background on each tap. `class` sets the size: a Beer size
+ * ("small", "large"), "plain" (just the icon, with no filled circle, as in the
+ * mini player) or "np-play" (sized by `TransportControls`' row).
+ * While playing, `buffering` shows that audio is loading: by default the
+ * button pulses; with `bufferingStyle="spinner"` its rim turns into a spinner.
  */
 export function PlayButton(
-  { class: cls, playing, buffering = false, onToggle }: {
+  {
+    class: cls,
+    playing,
+    buffering = false,
+    bufferingStyle = "pulse",
+    onToggle,
+  }: {
     class: string;
     playing: boolean;
     buffering?: boolean;
+    bufferingStyle?: "pulse" | "spinner";
     onToggle: () => void;
   },
 ) {
+  const busy = !(playing && buffering)
+    ? ""
+    : bufferingStyle === "spinner"
+    ? " buffering-spinner"
+    : " buffering";
   return (
     <button
       type="button"
-      class={`circle no-wave play-toggle ${cls}${
-        playing && buffering ? " buffering" : ""
-      }`}
+      class={`circle no-wave play-toggle ${cls}${busy}`}
       aria-label={playing ? "Pause" : "Play"}
       aria-busy={playing && buffering}
       onClick={(ev) => {

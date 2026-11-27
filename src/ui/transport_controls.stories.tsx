@@ -13,6 +13,7 @@ const meta: Meta<typeof TransportControls> = {
   args: {
     playing: false,
     buffering: false,
+    bufferingStyle: "pulse",
     speed: 1,
     hasNext: true,
     onCycleSpeed: fn(),
@@ -20,7 +21,10 @@ const meta: Meta<typeof TransportControls> = {
     onTogglePlay: fn(),
     onNext: fn(),
   },
-  argTypes: { speed: { control: "select", options: SPEEDS } },
+  argTypes: {
+    bufferingStyle: { control: "inline-radio", options: ["pulse", "spinner"] },
+    speed: { control: "select", options: SPEEDS },
+  },
   // The play button toggles the story's `playing` and the speed button steps
   // through the speeds; skips and "next" are logged as actions.
   render: (args) => {
@@ -52,6 +56,11 @@ export const Playing: Story = { args: { playing: true } };
 
 /** The play button pulses while audio loads. */
 export const Buffering: Story = { args: { playing: true, buffering: true } };
+
+/** The other buffering look: the play button's rim becomes a spinner. */
+export const BufferingSpinner: Story = {
+  args: { playing: true, buffering: true, bufferingStyle: "spinner" },
+};
 
 /** The speed button shows the current rate under its icon. */
 export const FasterSpeed: Story = { args: { speed: 1.5 } };

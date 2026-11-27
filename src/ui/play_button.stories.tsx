@@ -1,4 +1,4 @@
-import type { Decorator, Meta, StoryObj } from "@storybook/preact-vite";
+import type { Meta, StoryObj } from "@storybook/preact-vite";
 import { useArgs } from "storybook/preview-api";
 import { fn } from "storybook/test";
 import { PlayButton } from "./play_button.tsx";
@@ -12,12 +12,14 @@ const meta: Meta<typeof PlayButton> = {
     class: "large",
     playing: false,
     buffering: false,
+    bufferingStyle: "pulse",
     onToggle: fn(),
   },
   argTypes: {
+    bufferingStyle: { control: "inline-radio", options: ["pulse", "spinner"] },
     class: {
       control: "inline-radio",
-      options: ["small", "medium", "large", "np-play"],
+      options: ["plain", "small", "medium", "large"],
     },
   },
   // Tapping toggles the story's `playing`: the icon swaps with a scale-in and
@@ -39,28 +41,29 @@ export default meta;
 
 type Story = StoryObj<typeof PlayButton>;
 
-/** As in the mini player. */
 export const Paused: Story = {};
+
+/** As in the mini player: just the icon, with no filled circle. */
+export const Plain: Story = { args: { class: "plain" } };
+
+export const PlainPlaying: Story = { args: { class: "plain", playing: true } };
 
 export const Playing: Story = { args: { playing: true } };
 
 /** Pulses while audio loads. */
 export const Buffering: Story = { args: { playing: true, buffering: true } };
 
-/** "np-play" takes its size from Now Playing's transport row. */
-const inTransport: Decorator = (Story) => (
-  <div class="np-transport">
-    <Story />
-  </div>
-);
-
-/** The larger button in Now Playing's transport row. */
-export const NowPlaying: Story = {
-  args: { class: "np-play" },
-  decorators: [inTransport],
+/** The other buffering look: the rim becomes a spinner around a smaller disc. */
+export const BufferingSpinner: Story = {
+  args: { playing: true, buffering: true, bufferingStyle: "spinner" },
 };
 
-export const NowPlayingPlaying: Story = {
-  args: { class: "np-play", playing: true },
-  decorators: [inTransport],
+/** With no circle, the spinner is a ring round the icon. */
+export const PlainBufferingSpinner: Story = {
+  args: {
+    class: "plain",
+    playing: true,
+    buffering: true,
+    bufferingStyle: "spinner",
+  },
 };

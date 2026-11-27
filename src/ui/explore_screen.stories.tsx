@@ -2,15 +2,15 @@ import type { Meta, StoryObj } from "@storybook/preact-vite";
 import { useArgs } from "storybook/preview-api";
 import { fn } from "storybook/test";
 import { CATEGORIES, inCategory } from "../shows.ts";
-import { FeaturedScreen } from "./featured_screen.tsx";
+import { ExploreScreen } from "./explore_screen.tsx";
 import { FEATURED } from "./stories_data.ts";
 import { phone } from "./stories_frame.tsx";
 
-type Props = Parameters<typeof FeaturedScreen>[0];
+type Props = Parameters<typeof ExploreScreen>[0];
 
-const meta: Meta<typeof FeaturedScreen> = {
-  title: "Screens/Featured",
-  component: FeaturedScreen,
+const meta: Meta<typeof ExploreScreen> = {
+  title: "Screens/Explore",
+  component: ExploreScreen,
   args: {
     shows: [],
     categories: CATEGORIES,
@@ -30,7 +30,7 @@ const meta: Meta<typeof FeaturedScreen> = {
   render: (args) => {
     const [, update] = useArgs<Props>();
     return (
-      <FeaturedScreen
+      <ExploreScreen
         {...args}
         shows={FEATURED.filter((s) => inCategory(s, args.category))}
         onCategory={(category) => {
@@ -50,7 +50,7 @@ const meta: Meta<typeof FeaturedScreen> = {
 };
 export default meta;
 
-type Story = StoryObj<typeof FeaturedScreen>;
+type Story = StoryObj<typeof ExploreScreen>;
 
 export const Default: Story = {};
 

@@ -3,7 +3,7 @@ import { ShowArt } from "./show_art.tsx";
 import { SubscribeButton } from "./subscribe_button.tsx";
 
 /**
- * A show in a list (Featured, search results): artwork and text that open
+ * A show in a list (Explore, search results): artwork and text that open
  * the show's page, and a subscribe button.
  */
 export function ShowRow(

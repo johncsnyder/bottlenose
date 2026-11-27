@@ -44,7 +44,6 @@ export const ScreenWithPlayer: StoryObj = {
         playing
         buffering={false}
         onOpen={noop}
-        onSkipBack={noop}
         onTogglePlay={noop}
       />
       {nav}

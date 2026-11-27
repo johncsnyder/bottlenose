@@ -22,7 +22,7 @@ export const tab = signal<Tab>("inbox");
 /** Shows tab: search text, Explore category, and whether "See all" is open. */
 export const showsQuery = signal("");
 export const exploreCategory = signal("All");
-export const featuredOpen = signal(false);
+export const exploreOpen = signal(false);
 
 /** The show whose page is open (see openShow in show_detail.tsx). */
 export const detailShow = signal<Show | undefined>(undefined);

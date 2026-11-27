@@ -20,7 +20,7 @@ export interface ShowActions {
   onToggleSubscribe: (show: Show) => void;
 }
 
-/** The category chips above Explore and Featured. */
+/** The category chips in the Explore section and on the Explore screen. */
 export function CategoryChips(
   { categories, value, onChange }: {
     categories: readonly string[];
@@ -74,7 +74,7 @@ export function ShowsScreen(
     newByShow: ReadonlyMap<string, number>;
     onQuery: (query: string) => void;
     onCategory: (category: string) => void;
-    /** Opens the full Featured list. */
+    /** Opens the Explore screen. */
     onSeeAll: () => void;
   },
 ) {
@@ -132,7 +132,7 @@ export function ShowsScreen(
                 <h2 id="explore-h">Explore</h2>
                 <a
                   class="see-all"
-                  href="#featured"
+                  href="#explore"
                   onClick={(ev) => {
                     ev.preventDefault();
                     onSeeAll();
@@ -141,7 +141,6 @@ export function ShowsScreen(
                   See all
                 </a>
               </div>
-              <div class="section-sub">Featured</div>
               <CategoryChips
                 categories={categories}
                 value={category}

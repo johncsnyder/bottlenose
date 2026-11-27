@@ -16,7 +16,6 @@ const meta: Meta<typeof MiniPlayer> = {
     playing: false,
     buffering: false,
     onOpen: fn(),
-    onSkipBack: fn(),
     onTogglePlay: fn(),
   },
   argTypes: { show: { control: false } },

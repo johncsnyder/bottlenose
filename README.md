@@ -24,11 +24,11 @@ deno task test
 - `src/ui/`: everything that is drawn. Components here are plain functions of
   their props: no hooks, signals or app state (`ui_test.ts` checks their
   imports). Each has stories in `*.stories.tsx` (see "Storybook")
-  - `*_screen.tsx`: whole screens (Inbox, Shows, Featured, a show's page, Now
+  - `*_screen.tsx`: whole screens (Inbox, Shows, Explore, a show's page, Now
     Playing, placeholder)
   - `episode_row.tsx`, `episode_item.tsx`: an episode in the Inbox and on a
     show's page
-  - `show_row.tsx`: a show in a list (Featured, search results)
+  - `show_row.tsx`: a show in a list (Explore, search results)
   - `mini_player.tsx`, `bottom_nav.tsx`: the bars pinned below a screen
   - `transport_controls.tsx`: Now Playing's row of playback controls (speed,
     skips, play/pause, next)

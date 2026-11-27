@@ -6,7 +6,6 @@ import {
   openPlayer,
   playerOpen,
   playing,
-  skip,
   togglePlay,
 } from "./player.ts";
 import { backToRoot } from "./nav.ts";
@@ -91,7 +90,6 @@ function Mini() {
       playing={playing.value}
       buffering={buffering.value}
       onOpen={openPlayer}
-      onSkipBack={() => skip(-15)}
       onTogglePlay={togglePlay}
     />
   );

@@ -283,10 +283,6 @@ i.spinning {
   margin: 0;
   flex-shrink: 0;
 }
-.mini-player-row > button.transparent {
-  --_size: 2.75rem;
-  color: var(--on-surface);
-}
 .mini-player-info {
   flex: 1;
   min-width: 0;
@@ -544,6 +540,14 @@ nav.bottom .badge {
   border-radius: 0.875rem;
   color: var(--on-surface-strong);
 }
+/*
+ * No background on hover, focus or after a tap (Beer's state layer, which
+ * lingers after a tap on touch screens): a tap pulses the icon instead (see
+ * transport_controls.tsx). Keyboard focus still gets Beer's outline.
+ */
+.np-transport > button.np-ctl::after {
+  display: none;
+}
 .np-ctl-label {
   min-block-size: 0.75rem;
   font-size: 0.75rem;
@@ -602,11 +606,6 @@ svg[fill="none"] {
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--on-surface-strong);
-}
-.section-sub {
-  font-size: 0.84375rem;
-  color: var(--on-surface-variant);
-  padding: 0 1.25rem 0.625rem;
 }
 .section-empty {
   margin: 0;
@@ -831,13 +830,6 @@ button.sort-button > i {
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.25rem 1.25rem 0.75rem;
-}
-.eyebrow {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--primary);
 }
 .sub-title h1 {
   margin: 0;
@@ -1204,6 +1196,24 @@ button.play-toggle:not(.chip):is(:active, .active) {
   border-radius: 50% !important;
   overflow: hidden;
 }
+/*
+ * "plain": just the icon, with no filled circle, for tight spots like the
+ * mini player. No tap flash either: the icon swap is the feedback.
+ */
+button.play-toggle.plain {
+  --_size: 2.75rem;
+  background: none;
+  box-shadow: none;
+  color: var(--on-surface);
+}
+button.play-toggle.plain::before {
+  display: none;
+}
+/* The play and pause glyphs are small in their box: sized up to look as big
+   as other 24px icons. */
+button.play-toggle.plain > i {
+  --_size: 2rem;
+}
 /* Tap flash, animated from JS (Element.animate on ::before). */
 button.play-toggle::before {
   content: "";
@@ -1221,6 +1231,47 @@ button.play-toggle.buffering {
 @keyframes play-buffering {
   to {
     opacity: 0.45;
+  }
+}
+/*
+ * The other buffering look ("spinner"): the filled circle shrinks to a disc
+ * and its rim becomes a ring with a brighter arc going round. The ring is
+ * drawn on Beer's state layer (::after), which this button doesn't use.
+ */
+button.play-toggle.buffering-spinner {
+  --_ring: 0.1875rem;
+  --_gap: 0.1875rem;
+  background-color: transparent;
+  background-image: radial-gradient(
+    closest-side,
+    var(--primary) calc(100% - var(--_ring) - var(--_gap) - 0.5px),
+    transparent calc(100% - var(--_ring) - var(--_gap))
+  );
+}
+/* With no circle to shrink, the ring simply goes round the icon. */
+button.play-toggle.plain.buffering-spinner {
+  --_ring: 0.125rem;
+  background-image: none;
+}
+/* `.circle` is only there to outrank Beer's own rule for this layer. */
+button.circle.play-toggle.buffering-spinner::after {
+  display: block; /* .no-wave hides this layer */
+  background: conic-gradient(
+    var(--primary) 0 30%,
+    color-mix(in srgb, var(--primary) 25%, transparent) 30% 100%
+  );
+  mask: radial-gradient(
+    closest-side,
+    transparent calc(100% - var(--_ring) - 0.5px),
+    #000 calc(100% - var(--_ring))
+  );
+  opacity: 1;
+  transition: none;
+  animation: spin 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  button.circle.play-toggle.buffering-spinner::after {
+    animation-duration: 4s;
   }
 }
 button.play-toggle[data-tapped] > .swap {
