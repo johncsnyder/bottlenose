@@ -46,11 +46,28 @@ export function EpisodeRow(
                 <span>{e.sizeMB} MB</span>
               </>
             )}
-            {saved && <span class="saved">· Saved</span>}
+            {saved && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span class="saved" role="img" aria-label="Saved for offline">
+                  <i class="fill" aria-hidden="true">check_circle</i>
+                </span>
+              </>
+            )}
             {isDownloading && (
-              <span class="saved">
-                · Downloading {Math.round(downloadProgress * 100)}%
-              </span>
+              <>
+                <span aria-hidden="true">·</span>
+                <span
+                  class="saved downloading"
+                  role="img"
+                  aria-label={`Downloading ${
+                    Math.round(downloadProgress * 100)
+                  }%`}
+                >
+                  <i aria-hidden="true">downloading</i>
+                  {Math.round(downloadProgress * 100)}%
+                </span>
+              </>
             )}
           </div>
         </div>

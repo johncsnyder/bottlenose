@@ -208,9 +208,21 @@ body {
   gap: 0.5rem;
   margin-top: 0.1875rem;
 }
+/* Each detail stays on one line; the row doesn't wrap them. */
+.episode-meta > span {
+  white-space: nowrap;
+}
+/* On the device: a filled check. Downloading: an icon and the percentage. */
 .episode-meta .saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1875rem;
   color: var(--primary);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.episode-meta .saved > i {
+  --_size: 0.9375rem;
 }
 .progress-mini {
   width: 2.5rem;
