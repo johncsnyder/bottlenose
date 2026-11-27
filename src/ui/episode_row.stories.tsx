@@ -14,7 +14,7 @@ const meta: Meta<typeof EpisodeRow> = {
     episode: UNPLAYED,
     show: showOf(UNPLAYED),
     saved: false,
-    onPlay: fn(),
+    onOpen: fn(),
     onToggleDownload: fn(),
   },
   argTypes: {

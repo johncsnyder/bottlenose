@@ -15,6 +15,7 @@ import {
   togglePlay,
   upNext,
 } from "./player.ts";
+import { openEpisode } from "./episode_detail.tsx";
 import { openShow } from "./show_detail.tsx";
 import { favorites, showOf } from "./state.ts";
 import { NowPlayingScreen } from "./ui/now_playing_screen.tsx";
@@ -40,6 +41,7 @@ export function NowPlaying() {
       onToggleFavorite={() => favorites.toggle(e.id)}
       // Close the player, then open the page beneath it.
       onOpenShow={() => backThen(() => openShow(show))}
+      onOpenEpisode={() => backThen(() => openEpisode(e))}
       onSeek={seek}
       onSkip={skip}
       onCycleSpeed={cycleSpeed}

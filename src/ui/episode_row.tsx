@@ -5,17 +5,18 @@ import { ShowArt } from "./show_art.tsx";
 
 /**
  * An Inbox row: artwork, show, title and length, with a download button.
- * Tapping the row plays the episode.
+ * Tapping the row opens the episode in the player.
  */
 export function EpisodeRow(
-  { episode: e, show, saved, downloadProgress, onPlay, onToggleDownload }: {
+  { episode: e, show, saved, downloadProgress, onOpen, onToggleDownload }: {
     episode: Episode;
     show: Show;
     /** The audio is on the device. */
     saved: boolean;
     /** Fraction downloaded, 0..1, while a download is running. */
     downloadProgress?: number;
-    onPlay: () => void;
+    /** Opens the episode in the player. */
+    onOpen: () => void;
     onToggleDownload: () => void;
   },
 ) {
@@ -25,10 +26,10 @@ export function EpisodeRow(
       <a
         class="episode-main"
         href={`#play-${e.id}`}
-        aria-label={`Play ${e.title}`}
+        aria-label={`Open in player: ${e.title}`}
         onClick={(ev) => {
           ev.preventDefault();
-          onPlay();
+          onOpen();
         }}
       >
         <ShowArt show={show} class="large" />

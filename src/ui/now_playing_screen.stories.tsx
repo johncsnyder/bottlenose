@@ -24,6 +24,7 @@ const meta: Meta<typeof NowPlayingScreen> = {
     onClose: fn(),
     onToggleFavorite: fn(),
     onOpenShow: fn(),
+    onOpenEpisode: fn(),
     onSeek: fn(),
     onSkip: fn(),
     onCycleSpeed: fn(),

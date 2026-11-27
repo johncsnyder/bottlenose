@@ -23,7 +23,7 @@ const meta: Meta<typeof InboxScreen> = {
     onRefresh: fn(),
     onFilter: fn(),
     onShowOlder: fn(),
-    onPlay: fn(),
+    onOpenEpisode: fn(),
     onToggleDownload: fn(),
   },
   argTypes: {

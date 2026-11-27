@@ -31,6 +31,7 @@ export function NowPlayingScreen(
     onClose,
     onToggleFavorite,
     onOpenShow,
+    onOpenEpisode,
     onSeek,
     onSkip,
     onCycleSpeed,
@@ -57,7 +58,10 @@ export function NowPlayingScreen(
     hasNext: boolean;
     onClose: () => void;
     onToggleFavorite: () => void;
+    /** Opens the show's page (from the artwork or the show's name). */
     onOpenShow: () => void;
+    /** Opens the episode's page (from its title). */
+    onOpenEpisode: () => void;
     /** Moves to a position in seconds. */
     onSeek: (seconds: number) => void;
     /** Moves by a number of seconds (negative goes back). */
@@ -121,7 +125,17 @@ export function NowPlayingScreen(
       <div class="np-body">
         {/* Takes the leftover height; the art scales to fit it. */}
         <div class="np-art-slot">
-          <HeroArt show={show} />
+          <a
+            class="np-art-link"
+            href="#show"
+            aria-label={`Open ${show.name}`}
+            onClick={(ev) => {
+              ev.preventDefault();
+              onOpenShow();
+            }}
+          >
+            <HeroArt show={show} />
+          </a>
         </div>
 
         <div class="np-meta">
@@ -138,18 +152,18 @@ export function NowPlayingScreen(
             </a>{" "}
             · {formatDate(e.publishedAt)}
           </div>
-          <h1 class="no-margin">{e.title}</h1>
-        </div>
-
-        <div class="np-actions">
-          <button type="button" class="border">
-            <i>info</i>
-            <span>Show notes</span>
-          </button>
-          <button type="button" class="border">
-            <i>list</i>
-            <span>Chapters</span>
-          </button>
+          <h1 class="no-margin">
+            <a
+              href="#episode"
+              class="np-episode-link"
+              onClick={(ev) => {
+                ev.preventDefault();
+                onOpenEpisode();
+              }}
+            >
+              {e.title}
+            </a>
+          </h1>
         </div>
 
         <div class="np-scrubber">

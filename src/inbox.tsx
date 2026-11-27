@@ -6,7 +6,7 @@ import {
   refreshSubscriptions,
   toggleDownload,
 } from "./library.ts";
-import { openPlayer, play } from "./player.ts";
+import { cue, openPlayer } from "./player.ts";
 import {
   downloading,
   filter,
@@ -55,8 +55,9 @@ export function Inbox() {
       onRefresh={() => void refreshSubscriptions()}
       onFilter={(f) => (filter.value = f)}
       onShowOlder={showOlder}
-      onPlay={(e) => {
-        play(e);
+      onOpenEpisode={(e) => {
+        // Shows it in Now Playing; it starts when the user presses play.
+        cue(e);
         openPlayer();
       }}
       onToggleDownload={(e) => void toggleDownload(e)}

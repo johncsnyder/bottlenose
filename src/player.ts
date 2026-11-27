@@ -214,6 +214,11 @@ export const skip = (seconds: number) => seek(position.value + seconds);
 export function togglePlay(): void {
   const e = nowPlaying.value;
   playing.value = !playing.value;
+  if (playing.value && e) {
+    // Starting an episode that was only cued: as `play` would.
+    if (e.progress >= 1) setProgress(e.id, 0);
+    if (queue.ids.value.has(e.id)) queue.toggle(e.id);
+  }
   if (!playing.value) {
     // Pausing keeps what's buffered, so resuming doesn't reload.
     audio.pause();
@@ -242,6 +247,20 @@ export function play(e: Episode): void {
   playing.value = true;
   void store.set("nowPlaying", e.id);
   void load({ ...e, progress: e.progress >= 1 ? 0 : e.progress });
+}
+
+/**
+ * Puts an episode in the player without starting it: Now Playing shows it,
+ * and it plays from its saved position when the user presses play. Whatever
+ * was playing stops. Does nothing if it's already the episode in the player.
+ */
+export function cue(e: Episode): void {
+  if (nowPlayingId.value === e.id) return;
+  void saveProgress();
+  playing.value = false;
+  unload();
+  nowPlayingId.value = e.id;
+  void store.set("nowPlaying", e.id);
 }
 
 export function playNext(): void {

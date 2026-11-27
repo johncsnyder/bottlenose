@@ -467,20 +467,6 @@ nav.bottom .badge {
   letter-spacing: -0.01em;
   color: var(--on-surface-strong);
 }
-.np-actions {
-  display: flex;
-  justify-content: center;
-  gap: 0.625rem;
-  padding: 1rem 1.25rem 0;
-}
-.np-actions > button.border {
-  border: 1.5px solid var(--outline);
-  color: var(--on-surface);
-  font-weight: 600;
-}
-.np-actions i {
-  font-size: 1.125rem;
-}
 .np-scrubber {
   align-self: stretch;
   display: flex;
@@ -1018,6 +1004,15 @@ a.featured-main,
 .explore-card button.subscribe.on-art {
   z-index: 1;
 }
+/* The artwork opens the show; the title opens the episode. */
+a.np-art-link {
+  display: flex;
+  border-radius: 1.5rem;
+}
+a.np-episode-link {
+  display: inline; /* Beer makes links flex boxes, which breaks the clamp */
+  color: inherit;
+}
 a.np-show-link {
   color: inherit;
 }
@@ -1294,7 +1289,6 @@ button.sd-retry {
   .np-meta {
     padding-top: 0.75rem;
   }
-  .np-actions,
   .np-scrubber {
     padding-top: 0.625rem;
   }

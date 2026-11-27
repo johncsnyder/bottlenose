@@ -27,7 +27,7 @@ export function InboxScreen(
     onRefresh,
     onFilter,
     onShowOlder,
-    onPlay,
+    onOpenEpisode,
     onToggleDownload,
   }: {
     newCount: number;
@@ -48,7 +48,8 @@ export function InboxScreen(
     onFilter: (filter: Filter) => void;
     /** Asked for by the button, and by scrolling to the bottom. */
     onShowOlder: () => void;
-    onPlay: (e: Episode) => void;
+    /** Opens the episode in the player (without starting it). */
+    onOpenEpisode: (e: Episode) => void;
     onToggleDownload: (e: Episode) => void;
   },
 ) {
@@ -115,7 +116,7 @@ export function InboxScreen(
                 show={showOf(e)}
                 saved={savedIds.has(e.id)}
                 downloadProgress={downloading.get(e.id)}
-                onPlay={() => onPlay(e)}
+                onOpen={() => onOpenEpisode(e)}
                 onToggleDownload={() => onToggleDownload(e)}
               />
             ))}

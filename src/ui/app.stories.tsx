@@ -35,7 +35,7 @@ export const ScreenWithPlayer: StoryObj = {
         onRefresh={noop}
         onFilter={noop}
         onShowOlder={noop}
-        onPlay={noop}
+        onOpenEpisode={noop}
         onToggleDownload={noop}
       />
       <MiniPlayer
@@ -68,6 +68,7 @@ export const NowPlayingOpen: StoryObj = {
         onClose={noop}
         onToggleFavorite={noop}
         onOpenShow={noop}
+        onOpenEpisode={noop}
         onSeek={noop}
         onSkip={noop}
         onCycleSpeed={noop}
