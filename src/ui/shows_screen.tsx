@@ -2,13 +2,17 @@ import type { ComponentChildren } from "preact";
 import type { Show } from "../shows.ts";
 import { Chips } from "./chips.tsx";
 import { ShowArt } from "./show_art.tsx";
-import { ShowRow } from "./show_row.tsx";
+import { ShowRow, ShowRowSkeleton } from "./show_row.tsx";
 import { SubscribeButton } from "./subscribe_button.tsx";
 
-/** Where a podcast directory search stands. */
+/**
+ * Where a podcast directory search stands. While one loads, `results` are
+ * those of the search before it, if any: they stay listed, faded. With none,
+ * a skeleton row stands in for the results to come.
+ */
 export type SearchState =
   | { status: "idle" }
-  | { status: "loading" }
+  | { status: "loading"; results?: Show[] }
   | { status: "done"; results: Show[] }
   | { status: "error" };
 
@@ -39,8 +43,8 @@ export function CategoryChips(
 }
 
 /**
- * Shows tab: a search box, then either Explore (featured shows) or the
- * directory's results for the search, then the user's own shows.
+ * Shows tab: a search box, then Explore (featured shows) and the user's own
+ * shows, or, once something is typed, only the directory's results for it.
  */
 export function ShowsScreen(
   {
@@ -49,7 +53,6 @@ export function ShowsScreen(
     categories,
     category,
     explore,
-    subscribedCount,
     mine,
     newByShow,
     subscribedIds,
@@ -66,9 +69,7 @@ export function ShowsScreen(
     category: string;
     /** Featured shows in the chosen category. */
     explore: Show[];
-    /** How many shows the user subscribes to. */
-    subscribedCount: number;
-    /** The user's shows to list (those matching `query`). */
+    /** The shows the user subscribes to. */
     mine: Show[];
     /** Unplayed new episodes, by show id. */
     newByShow: ReadonlyMap<string, number>;
@@ -79,6 +80,9 @@ export function ShowsScreen(
   },
 ) {
   const searching = query.trim() !== "";
+  // A search is loading with the last search's results still listed.
+  const stale = searching && search.status === "loading" &&
+    !!search.results?.length;
   return (
     <>
       <header class="screen-header">
@@ -116,7 +120,7 @@ export function ShowsScreen(
         </div>
       </div>
 
-      <main class="shows-list">
+      <main class={stale ? "shows-list searching" : "shows-list"}>
         {searching
           ? (
             <SearchResults
@@ -172,12 +176,12 @@ export function ShowsScreen(
             </section>
           )}
 
-        {(!searching || mine.length > 0) && (
+        {!searching && (
           <section class="no-margin your-shows" aria-labelledby="mine-h">
             <div class="section-heading">
               <div class="heading-with-count">
                 <h2 id="mine-h">Your shows</h2>
-                <span>{subscribedCount}</span>
+                <span>{mine.length}</span>
               </div>
               <button type="button" class="transparent sort-button">
                 <i>sort</i>
@@ -206,7 +210,7 @@ export function ShowsScreen(
                 );
               })}
             </div>
-            {subscribedCount === 0 && (
+            {mine.length === 0 && (
               <p class="section-empty">
                 Search above to find podcasts and add them here.
               </p>
@@ -218,34 +222,40 @@ export function ShowsScreen(
   );
 }
 
-/** Directory results for the search box, in place of Explore. */
+/** Directory results for the search box, in place of everything else. */
 function SearchResults(
   { search, subscribedIds, onOpenShow, onToggleSubscribe }: ShowActions & {
     search: SearchState;
   },
 ) {
+  const results = search.status === "done" || search.status === "loading"
+    ? search.results ?? []
+    : [];
   return (
     <section
       class="no-margin"
-      aria-labelledby="results-h"
+      aria-label="Search results"
       aria-busy={search.status === "loading"}
     >
-      <div class="section-heading">
-        <h2 id="results-h">Podcasts</h2>
-      </div>
-      {search.status === "loading" && <p class="section-empty">Searching…</p>}
       {search.status === "error" && (
         <p class="section-empty">
           Couldn’t search right now. Check your connection and try again.
         </p>
       )}
-      {search.status === "done" && search.results.length === 0 && (
+      {search.status === "done" && results.length === 0 && (
         <p class="section-empty">No podcasts found.</p>
       )}
-      {search.status === "done" && search.results.length > 0 && (
+      {search.status === "loading" && results.length === 0 && (
         <div class="featured-list">
-          <ul aria-label="Search results">
-            {search.results.map((s) => (
+          <ul aria-label="Searching">
+            <ShowRowSkeleton />
+          </ul>
+        </div>
+      )}
+      {results.length > 0 && (
+        <div class="featured-list">
+          <ul aria-label="Podcasts">
+            {results.map((s) => (
               <ShowRow
                 key={s.id}
                 show={s}

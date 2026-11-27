@@ -17,7 +17,6 @@ const meta: Meta<typeof ShowsScreen> = {
     categories: CATEGORIES,
     category: "All",
     explore: [],
-    subscribedCount: SUBSCRIBED.length,
     mine: SUBSCRIBED,
     newByShow: new Map([["brief-hour", 1], ["night-shift", 3]]),
     subscribedIds: new Set(SUBSCRIBED.map((s) => s.id)),
@@ -71,36 +70,35 @@ export const ExploreCategory: Story = { args: { category: "Science" } };
 
 /** A new user: nothing subscribed yet. */
 export const NoSubscriptions: Story = {
-  args: { subscribedCount: 0, mine: [], subscribedIds: new Set() },
+  args: { mine: [], subscribedIds: new Set() },
 };
 
-/** Typing replaces Explore with directory results, once they arrive. */
+const results = FEATURED.slice(0, 5).map((s) => ({
+  ...s,
+  author: "Tidepool Audio",
+}));
+
+/**
+ * Typing replaces everything below the search box with directory results.
+ * Until the first ones arrive, a pulsing skeleton row stands in for them.
+ */
 export const Searching: Story = {
-  args: { query: "science", search: { status: "loading" }, mine: [] },
+  args: { query: "science", search: { status: "loading" } },
+};
+
+/** A new search while results are listed: they fade back until it finishes. */
+export const SearchingAgain: Story = {
+  args: { query: "science fic", search: { status: "loading", results } },
 };
 
 export const SearchResults: Story = {
-  args: {
-    query: "science",
-    search: {
-      status: "done",
-      results: FEATURED.slice(0, 5).map((s) => ({
-        ...s,
-        author: "Tidepool Audio",
-      })),
-    },
-    mine: SUBSCRIBED.filter((s) => s.id === "pocket-science"),
-  },
+  args: { query: "science", search: { status: "done", results } },
 };
 
 export const SearchNoResults: Story = {
-  args: {
-    query: "zzzz",
-    search: { status: "done", results: [] },
-    mine: [],
-  },
+  args: { query: "zzzz", search: { status: "done", results: [] } },
 };
 
 export const SearchError: Story = {
-  args: { query: "science", search: { status: "error" }, mine: [] },
+  args: { query: "science", search: { status: "error" } },
 };

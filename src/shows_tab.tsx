@@ -3,13 +3,7 @@ import { searchPodcasts } from "./directory.ts";
 import { toggleSubscription } from "./library.ts";
 import { back, pushView } from "./nav.ts";
 import { openShow } from "./show_detail.tsx";
-import {
-  CATEGORIES,
-  FEATURED,
-  inCategory,
-  matchesQuery,
-  type Show,
-} from "./shows.ts";
+import { CATEGORIES, FEATURED, inCategory, type Show } from "./shows.ts";
 import {
   exploreCategory,
   exploreOpen,
@@ -33,7 +27,13 @@ function useDirectorySearch(query: string): SearchState {
       setState({ status: "idle" });
       return;
     }
-    setState({ status: "loading" });
+    // Keep the last results on screen (faded) until the new ones arrive.
+    setState((prev) => ({
+      status: "loading",
+      results: prev.status === "done" || prev.status === "loading"
+        ? prev.results
+        : undefined,
+    }));
     const ctl = new AbortController();
     const timer = setTimeout(() => {
       searchPodcasts(term, { signal: ctl.signal }).then(
@@ -78,8 +78,7 @@ function Shows() {
       categories={CATEGORIES}
       category={exploreCategory.value}
       explore={FEATURED.filter((s) => inCategory(s, exploreCategory.value))}
-      subscribedCount={subscribed.length}
-      mine={subscribed.filter((s) => matchesQuery(s, query))}
+      mine={subscribed}
       newByShow={newByShow.value}
       subscribedIds={subscriptions.ids.value}
       onQuery={(q) => (showsQuery.value = q)}

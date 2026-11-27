@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/preact-vite";
 import { useArgs } from "storybook/preview-api";
 import { fn } from "storybook/test";
-import { ShowRow } from "./show_row.tsx";
+import { ShowRow, ShowRowSkeleton } from "./show_row.tsx";
 import { FEATURED } from "./stories_data.ts";
 
 type Props = Parameters<typeof ShowRow>[0];
@@ -58,3 +58,6 @@ export const SearchResult: Story = {
 };
 
 export const NoDescription: Story = { args: { desc: undefined } };
+
+/** The pulsing placeholder shown while shows load. */
+export const Skeleton: Story = { render: () => <ShowRowSkeleton /> };
