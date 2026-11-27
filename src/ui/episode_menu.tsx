@@ -13,6 +13,7 @@ export function EpisodeMenu(
     show,
     saved,
     downloadProgress,
+    downloadPending = false,
     archived,
     onClose,
     onPlay,
@@ -26,6 +27,8 @@ export function EpisodeMenu(
     saved: boolean;
     /** Fraction downloaded, 0..1, while a download is running. */
     downloadProgress?: number;
+    /** Waiting for other downloads to finish before its own starts. */
+    downloadPending?: boolean;
     archived: boolean;
     onClose: () => void;
     onPlay: () => void;
@@ -35,6 +38,7 @@ export function EpisodeMenu(
   },
 ) {
   const downloading = downloadProgress !== undefined;
+  const waiting = downloadPending && !downloading && !saved;
   return (
     <div class="sheet-scrim" onClick={onClose}>
       <div
@@ -73,18 +77,24 @@ export function EpisodeMenu(
         <button
           type="button"
           class="sheet-action"
-          aria-busy={downloading}
-          disabled={downloading}
+          aria-busy={downloading || waiting}
+          disabled={downloading || waiting}
           onClick={onToggleDownload}
         >
           <i>
-            {saved ? "download_done" : downloading ? "downloading" : "download"}
+            {saved
+              ? "download_done"
+              : downloading || waiting
+              ? "downloading"
+              : "download"}
           </i>
           <span>
             {saved
               ? "Remove download"
               : downloading
               ? `Saving… ${Math.round(downloadProgress * 100)}%`
+              : waiting
+              ? "Waiting to save…"
               : "Save for offline"}
           </span>
         </button>

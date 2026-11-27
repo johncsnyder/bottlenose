@@ -31,6 +31,7 @@ const inboxShell = (menu?: Episode) => (
       showOf={showOf}
       savedIds={new Set(["e3", "e6"])}
       downloading={new Map()}
+      pendingIds={new Set()}
       archivedIds={new Set()}
       menu={menu}
       onRefresh={noop}
@@ -43,6 +44,12 @@ const inboxShell = (menu?: Episode) => (
       onToggleDownload={noop}
       onShare={noop}
       onToggleArchive={noop}
+      onSelectStart={noop}
+      onToggleSelect={noop}
+      onClearSelection={noop}
+      onOpenSelectionMenu={noop}
+      onToggleDownloadSelected={noop}
+      onToggleArchiveSelected={noop}
     />
     <MiniPlayer
       episode={EPISODE}

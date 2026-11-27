@@ -9,13 +9,16 @@ import type { Show } from "../shows.ts";
 import { Chips } from "./chips.tsx";
 import { EpisodeMenu } from "./episode_menu.tsx";
 import { EpisodeRow } from "./episode_row.tsx";
+import { SelectionMenu } from "./selection_menu.tsx";
 
 /** Scrolling this close to the bottom (px) asks for older episodes. */
 const LOAD_MORE_WITHIN = 200;
 
 /**
  * Inbox screen: episodes from subscribed shows, grouped by recency. Each
- * row's "more" button opens that episode's menu of actions.
+ * row's "more" button opens that episode's menu of actions. Pressing and
+ * holding a row starts a selection: the header then counts the selected
+ * episodes and offers a menu of actions for all of them.
  */
 export function InboxScreen(
   {
@@ -28,8 +31,11 @@ export function InboxScreen(
     showOf,
     savedIds,
     downloading,
+    pendingIds,
     archivedIds,
     menu,
+    selectedIds,
+    selectionMenu = false,
     onRefresh,
     onFilter,
     onShowOlder,
@@ -40,6 +46,12 @@ export function InboxScreen(
     onToggleDownload,
     onShare,
     onToggleArchive,
+    onSelectStart,
+    onToggleSelect,
+    onClearSelection,
+    onOpenSelectionMenu,
+    onToggleDownloadSelected,
+    onToggleArchiveSelected,
   }: {
     newCount: number;
     refreshing: boolean;
@@ -55,10 +67,19 @@ export function InboxScreen(
     savedIds: ReadonlySet<string>;
     /** Fraction downloaded, 0..1, by episode id, for running downloads. */
     downloading: ReadonlyMap<string, number>;
+    /** Episodes waiting their turn to download. */
+    pendingIds: ReadonlySet<string>;
     /** Episodes the user has archived. */
     archivedIds: ReadonlySet<string>;
     /** The episode whose menu of actions is open, if any. */
     menu?: Episode;
+    /**
+     * The selected episodes, while rows are being selected (after a long
+     * press on one); unset otherwise.
+     */
+    selectedIds?: ReadonlySet<string>;
+    /** The menu of actions for the selected episodes is open. */
+    selectionMenu?: boolean;
     onRefresh: () => void;
     onFilter: (filter: Filter) => void;
     /** Asked for by the button, and by scrolling to the bottom. */
@@ -73,41 +94,80 @@ export function InboxScreen(
     onToggleDownload: (e: Episode) => void;
     onShare: (e: Episode) => void;
     onToggleArchive: (e: Episode) => void;
+    /** A row was pressed and held: start selecting, with that episode. */
+    onSelectStart: (e: Episode) => void;
+    /** A row was tapped while selecting. */
+    onToggleSelect: (e: Episode) => void;
+    onClearSelection: () => void;
+    onOpenSelectionMenu: () => void;
+    /** Saves the selected episodes, or removes them if all are saved. */
+    onToggleDownloadSelected: () => void;
+    /** Archives the selected episodes, or unarchives if all are archived. */
+    onToggleArchiveSelected: () => void;
   },
 ) {
   return (
     <>
-      <header class="screen-header">
-        <h1>Inbox</h1>
-        <span class="new-count">{newCount} new</span>
-        <span class="max" />
-        <button
-          type="button"
-          class="circle transparent"
-          aria-label={refreshing ? "Refreshing" : "Refresh episodes"}
-          aria-busy={refreshing}
-          onClick={onRefresh}
-        >
-          <i class={refreshing ? "spinning" : undefined}>refresh</i>
-        </button>
-        <button
-          type="button"
-          class="circle transparent"
-          aria-label="Search inbox"
-        >
-          <i>search</i>
-        </button>
-        <button type="button" class="circle transparent" aria-label="Sort">
-          <i>sort</i>
-        </button>
-        <button
-          type="button"
-          class="circle transparent"
-          aria-label="More options"
-        >
-          <i>more_vert</i>
-        </button>
-      </header>
+      {selectedIds
+        ? (
+          <header class="screen-header selecting">
+            <button
+              type="button"
+              class="circle transparent"
+              aria-label="Cancel selection"
+              onClick={onClearSelection}
+            >
+              <i>close</i>
+            </button>
+            {/* no-margin: Beer adds space above a heading that follows something. */}
+            <h1 class="no-margin" aria-live="polite">
+              {selectedIds.size} selected
+            </h1>
+            <span class="max" />
+            <button
+              type="button"
+              class="circle transparent"
+              aria-label="Actions for the selected episodes"
+              aria-haspopup="dialog"
+              onClick={onOpenSelectionMenu}
+            >
+              <i>more_vert</i>
+            </button>
+          </header>
+        )
+        : (
+          <header class="screen-header">
+            <h1>Inbox</h1>
+            <span class="new-count">{newCount} new</span>
+            <span class="max" />
+            <button
+              type="button"
+              class="circle transparent"
+              aria-label={refreshing ? "Refreshing" : "Refresh episodes"}
+              aria-busy={refreshing}
+              onClick={onRefresh}
+            >
+              <i class={refreshing ? "spinning" : undefined}>refresh</i>
+            </button>
+            <button
+              type="button"
+              class="circle transparent"
+              aria-label="Search inbox"
+            >
+              <i>search</i>
+            </button>
+            <button type="button" class="circle transparent" aria-label="Sort">
+              <i>sort</i>
+            </button>
+            <button
+              type="button"
+              class="circle transparent"
+              aria-label="More options"
+            >
+              <i>more_vert</i>
+            </button>
+          </header>
+        )}
 
       <Chips
         label="Filter episodes"
@@ -138,8 +198,12 @@ export function InboxScreen(
                 show={showOf(e)}
                 saved={savedIds.has(e.id)}
                 downloadProgress={downloading.get(e.id)}
+                downloadPending={pendingIds.has(e.id)}
                 onOpen={() => onOpenEpisode(e)}
+                selected={selectedIds?.has(e.id)}
                 onMore={() => onOpenMenu(e)}
+                onLongPress={() => onSelectStart(e)}
+                onToggleSelect={() => onToggleSelect(e)}
               />
             ))}
           </section>
@@ -165,12 +229,24 @@ export function InboxScreen(
           show={showOf(menu)}
           saved={savedIds.has(menu.id)}
           downloadProgress={downloading.get(menu.id)}
+          downloadPending={pendingIds.has(menu.id)}
           archived={archivedIds.has(menu.id)}
           onClose={onCloseMenu}
           onPlay={() => onPlay(menu)}
           onToggleDownload={() => onToggleDownload(menu)}
           onShare={() => onShare(menu)}
           onToggleArchive={() => onToggleArchive(menu)}
+        />
+      )}
+
+      {selectedIds && selectionMenu && (
+        <SelectionMenu
+          count={selectedIds.size}
+          allSaved={[...selectedIds].every((id) => savedIds.has(id))}
+          allArchived={[...selectedIds].every((id) => archivedIds.has(id))}
+          onClose={onCloseMenu}
+          onToggleDownload={onToggleDownloadSelected}
+          onToggleArchive={onToggleArchiveSelected}
         />
       )}
     </>

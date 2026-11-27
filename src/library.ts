@@ -15,7 +15,9 @@ import {
   downloading,
   downloads,
   feedKey,
+  pendingDownloads,
   savedAudio,
+  savedIds,
   savedShows,
   saveShow,
   setCatalog,
@@ -118,7 +120,7 @@ function setDownloading(id: string, fraction: number | undefined): void {
  */
 export async function toggleDownload(e: Episode): Promise<void> {
   if (!e.audioUrl) return downloads.toggle(e.id); // sample episode: a flag
-  if (downloading.value.has(e.id)) return;
+  if (downloading.value.has(e.id) || pendingDownloads.value.has(e.id)) return;
   if (savedAudio.value.has(e.id)) return dropEpisode(e.id);
   setDownloading(e.id, 0);
   try {
@@ -130,5 +132,28 @@ export async function toggleDownload(e: Episode): Promise<void> {
     console.warn("Download failed", e.audioUrl, err);
   } finally {
     setDownloading(e.id, undefined);
+  }
+}
+
+function setPending(id: string, waiting: boolean): void {
+  const next = new Set(pendingDownloads.value);
+  if (waiting) next.add(id);
+  else next.delete(id);
+  pendingDownloads.value = next;
+}
+
+/**
+ * Saves several episodes to the device, one after another. Those waiting
+ * their turn are in `pendingDownloads` until their download starts.
+ */
+export async function downloadAll(list: Episode[]): Promise<void> {
+  const wanted = list.filter((e) =>
+    !savedIds.value.has(e.id) && !downloading.value.has(e.id) &&
+    !pendingDownloads.value.has(e.id)
+  );
+  for (const e of wanted) setPending(e.id, true);
+  for (const e of wanted) {
+    setPending(e.id, false);
+    await toggleDownload(e);
   }
 }

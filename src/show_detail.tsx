@@ -11,6 +11,7 @@ import {
   downloading,
   episodesOfShow,
   notify,
+  pendingDownloads,
   rememberShow,
   savedIds,
   subscriptions,
@@ -84,7 +85,11 @@ export function ShowDetail({ show }: { show: Show }) {
       currentId={currentId}
       playing={playing.value}
       savedIds={savedIds.value}
-      downloadingIds={downloading.value}
+      // Ones waiting their turn count as downloading here.
+      downloadingIds={{
+        has: (id) =>
+          downloading.value.has(id) || pendingDownloads.value.has(id),
+      }}
       onBack={back}
       onToggleSubscribe={() => toggleSubscription(show)}
       onToggleNotify={() => notify.toggle(show.id)}

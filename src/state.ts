@@ -91,6 +91,8 @@ export const notify = persistedSet("notify");
 export const savedAudio = signal<ReadonlySet<string>>(new Set());
 /** Feed episodes being downloaded, with how far along (0..1). */
 export const downloading = signal<ReadonlyMap<string, number>>(new Map());
+/** Feed episodes waiting their turn to download (see `downloadAll`). */
+export const pendingDownloads = signal<ReadonlySet<string>>(new Set());
 /** Every episode shown as saved: cached feed audio and the sample flags. */
 export const savedIds = computed((): ReadonlySet<string> =>
   new Set([...downloads.ids.value, ...savedAudio.value])

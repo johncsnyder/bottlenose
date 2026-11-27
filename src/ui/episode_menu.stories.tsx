@@ -43,5 +43,8 @@ export const Saved: Story = {
 /** While it downloads, the action shows progress and can't be pressed. */
 export const Downloading: Story = { args: { downloadProgress: 0.4 } };
 
+/** Queued behind other downloads: the action waits, and can't be pressed. */
+export const DownloadPending: Story = { args: { downloadPending: true } };
+
 /** An archived episode: the last action brings it back. */
 export const Archived: Story = { args: { archived: true } };

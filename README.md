@@ -35,6 +35,8 @@ deno task test
     show's page
   - `episode_menu.tsx`: the sheet of actions behind an Inbox row's "more" button
     (play, save for offline, share, archive)
+  - `selection_menu.tsx`: the sheet of actions for several selected episodes
+  - `long_press.ts`: press-and-hold detection (starts a selection)
   - `show_row.tsx`: a show in a list (Explore, search results)
   - `mini_player.tsx`, `bottom_nav.tsx`: the bars pinned below a screen
   - `transport_controls.tsx`: Now Playing's row of playback controls (speed,

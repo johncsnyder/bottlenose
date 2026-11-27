@@ -13,6 +13,8 @@ const meta: Meta<typeof EpisodeRow> = {
     saved: false,
     onOpen: fn(),
     onMore: fn(),
+    onLongPress: fn(),
+    onToggleSelect: fn(),
   },
   argTypes: {
     show: { control: false },
@@ -40,9 +42,21 @@ export const Saved: Story = {
 
 export const Downloading: Story = { args: { downloadProgress: 0.4 } };
 
+/** Queued behind other downloads: the indicator greyed out at 0%. */
+export const DownloadPending: Story = { args: { downloadPending: true } };
+
 export const Played: Story = {
   args: { episode: { ...UNPLAYED, progress: 1 } },
 };
 
 /** Feeds that give no file size leave it out. */
 export const NoSize: Story = { args: { episode: { ...UNPLAYED, sizeMB: 0 } } };
+
+/**
+ * While rows are being selected: a check mark column on the left, and no
+ * "more" button. This row isn't selected.
+ */
+export const Selecting: Story = { args: { selected: false } };
+
+/** Selected: its check is filled and the row is tinted. */
+export const Selected: Story = { args: { selected: true } };

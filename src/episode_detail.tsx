@@ -9,6 +9,7 @@ import {
   downloading,
   favorites,
   findEpisode,
+  pendingDownloads,
   queue,
   savedIds,
   saveProgress,
@@ -36,7 +37,9 @@ export function EpisodeDetail() {
       current={current}
       playing={playing.value}
       saved={savedIds.value.has(e.id)}
-      downloadProgress={downloading.value.get(e.id)}
+      // One waiting its turn shows as a download at 0%.
+      downloadProgress={downloading.value.get(e.id) ??
+        (pendingDownloads.value.has(e.id) ? 0 : undefined)}
       queued={queue.ids.value.has(e.id)}
       favorite={favorites.ids.value.has(e.id)}
       onBack={back}

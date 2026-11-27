@@ -1,12 +1,13 @@
 import { useState } from "preact/hooks";
 import { groupByRecency, matchesFilter } from "./episodes.ts";
 import {
+  downloadAll,
   refreshing,
   refreshNote,
   refreshSubscriptions,
   toggleDownload,
 } from "./library.ts";
-import { back, pushView } from "./nav.ts";
+import { back, backThen, pushView } from "./nav.ts";
 import { cue, openPlayer, play } from "./player.ts";
 import { shareEpisode } from "./share.ts";
 import {
@@ -17,6 +18,7 @@ import {
   inboxAll,
   inboxWithin,
   newCount,
+  pendingDownloads,
   savedIds,
   showOf,
 } from "./state.ts";
@@ -31,6 +33,10 @@ export function Inbox() {
   // The episode whose menu is open. Android's back button closes the menu.
   const [menuId, setMenuId] = useState<string>();
   const closeMenu = () => back();
+  // The episodes being selected (after a long press), and whether the menu
+  // for them is open. The back button closes the menu, then the selection.
+  const [selected, setSelected] = useState<ReadonlySet<string>>();
+  const [selectionMenu, setSelectionMenu] = useState(false);
   const saved = savedIds.value;
   const shown = inboxWithin(days);
   const hasOlder = shown.length < inboxAll.value.length;
@@ -44,6 +50,11 @@ export function Inbox() {
     );
     setDays(next);
   };
+
+  const picked = shown.filter((e) => selected?.has(e.id));
+  /** Runs `action` once the selection menu and the selection have closed. */
+  const afterSelection = (action: () => void) =>
+    backThen(() => backThen(action));
 
   return (
     <InboxScreen
@@ -60,10 +71,17 @@ export function Inbox() {
       showOf={showOf}
       savedIds={saved}
       downloading={downloading.value}
+      pendingIds={pendingDownloads.value}
       archivedIds={archived.ids.value}
       menu={shown.find((e) => e.id === menuId)}
       onRefresh={() => void refreshSubscriptions()}
-      onFilter={(f) => (filter.value = f)}
+      selectedIds={selected}
+      selectionMenu={selectionMenu}
+      onFilter={(f) => {
+        // A selection is of rows in the list on screen: it ends with it.
+        if (selected) backThen(() => (filter.value = f));
+        else filter.value = f;
+      }}
       onShowOlder={showOlder}
       onOpenEpisode={(e) => {
         // Shows it in Now Playing; it starts when the user presses play.
@@ -90,6 +108,40 @@ export function Inbox() {
       onToggleArchive={(e) => {
         closeMenu();
         archived.toggle(e.id);
+      }}
+      onSelectStart={(e) => {
+        setSelected(new Set([e.id]));
+        pushView(() => setSelected(undefined));
+      }}
+      onToggleSelect={(e) => {
+        const next = new Set(selected);
+        if (!next.delete(e.id)) next.add(e.id);
+        // Deselecting the last one ends the selection.
+        if (next.size) setSelected(next);
+        else back();
+      }}
+      onClearSelection={() => back()}
+      onOpenSelectionMenu={() => {
+        setSelectionMenu(true);
+        pushView(() => setSelectionMenu(false));
+      }}
+      onToggleDownloadSelected={() => {
+        const allSaved = picked.every((e) => saved.has(e.id));
+        // Remove them all, or save the ones that aren't saved yet.
+        const targets = picked.filter((e) => allSaved || !saved.has(e.id));
+        afterSelection(async () => {
+          // Saving runs one at a time; the rest show as waiting meanwhile.
+          if (!allSaved) return void downloadAll(targets);
+          for (const e of targets) await toggleDownload(e);
+        });
+      }}
+      onToggleArchiveSelected={() => {
+        const ids = archived.ids.value;
+        const allArchived = picked.every((e) => ids.has(e.id));
+        const targets = picked.filter((e) => allArchived || !ids.has(e.id));
+        afterSelection(() => {
+          for (const e of targets) archived.toggle(e.id);
+        });
       }}
     />
   );

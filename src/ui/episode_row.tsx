@@ -1,38 +1,86 @@
 import { type Episode, timeLabel } from "../episodes.ts";
 import type { Show } from "../shows.ts";
+import { consumeLongPress, longPress } from "./long_press.ts";
 import { ProgressMini } from "./progress_mini.tsx";
 import { ShowArt } from "./show_art.tsx";
 
 /**
  * An Inbox row: artwork, show, title and length, with a "more" button that
- * opens the episode's menu. Tapping the row opens the episode in the player.
+ * opens the episode's menu. Tapping the row opens the episode in the player;
+ * pressing and holding it starts a selection.
+ *
+ * While rows are being selected (`selected` is set), a check mark column
+ * appears on the left, tapping the row selects or deselects it, and the
+ * "more" button is hidden.
  */
 export function EpisodeRow(
-  { episode: e, show, saved, downloadProgress, onOpen, onMore }: {
+  {
+    episode: e,
+    show,
+    saved,
+    downloadProgress,
+    downloadPending = false,
+    selected,
+    onOpen,
+    onMore,
+    onLongPress,
+    onToggleSelect,
+  }: {
     episode: Episode;
     show: Show;
     /** The audio is on the device. */
     saved: boolean;
     /** Fraction downloaded, 0..1, while a download is running. */
     downloadProgress?: number;
+    /** Waiting for other downloads to finish before its own starts. */
+    downloadPending?: boolean;
+    /**
+     * Whether this row is selected, while rows are being selected; leave
+     * unset otherwise.
+     */
+    selected?: boolean;
     /** Opens the episode in the player. */
     onOpen: () => void;
     /** Opens the episode's menu of actions. */
     onMore: () => void;
+    /** The row was pressed and held: start selecting, with this row. */
+    onLongPress: () => void;
+    /** The row was tapped while selecting. */
+    onToggleSelect: () => void;
   },
 ) {
   const isDownloading = downloadProgress !== undefined;
+  const selecting = selected !== undefined;
   return (
-    <article class="episode no-margin">
+    <article
+      class={`episode no-margin${selecting ? " selecting" : ""}${
+        selected ? " selected" : ""
+      }`}
+    >
       <a
         class="episode-main"
         href={`#play-${e.id}`}
-        aria-label={`Open in player: ${e.title}`}
+        {...(selecting
+          ? {
+            role: "checkbox",
+            "aria-checked": selected,
+            "aria-label": e.title,
+          }
+          : { "aria-label": `Open in player: ${e.title}` })}
+        {...longPress(() => !selecting && onLongPress())}
         onClick={(ev) => {
           ev.preventDefault();
-          onOpen();
+          // The click that ends a long press has already been acted on.
+          if (consumeLongPress(ev.currentTarget)) return;
+          if (selecting) onToggleSelect();
+          else onOpen();
         }}
       >
+        {selecting && (
+          <i class={selected ? "fill episode-check" : "episode-check"}>
+            {selected ? "check_circle" : "radio_button_unchecked"}
+          </i>
+        )}
         <ShowArt show={show} class="large" />
         <div class="episode-text">
           <div class="episode-show">{show.name}</div>
@@ -54,6 +102,19 @@ export function EpisodeRow(
                 </span>
               </>
             )}
+            {downloadPending && !isDownloading && !saved && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span
+                  class="saved downloading pending"
+                  role="img"
+                  aria-label="Waiting to download"
+                >
+                  <i aria-hidden="true">downloading</i>
+                  0%
+                </span>
+              </>
+            )}
             {isDownloading && (
               <>
                 <span aria-hidden="true">·</span>
@@ -72,15 +133,17 @@ export function EpisodeRow(
           </div>
         </div>
       </a>
-      <button
-        type="button"
-        class="circle transparent episode-more"
-        aria-label={`More options for ${e.title}`}
-        aria-haspopup="dialog"
-        onClick={onMore}
-      >
-        <i>more_vert</i>
-      </button>
+      {!selecting && (
+        <button
+          type="button"
+          class="circle transparent episode-more"
+          aria-label={`More options for ${e.title}`}
+          aria-haspopup="dialog"
+          onClick={onMore}
+        >
+          <i>more_vert</i>
+        </button>
+      )}
     </article>
   );
 }
