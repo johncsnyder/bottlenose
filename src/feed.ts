@@ -87,6 +87,7 @@ export function parseFeed(xml: string, showId: string): Feed {
       publishedAt: isNaN(pub.getTime()) ? new Date(0) : pub,
       progress: 0,
       audioUrl,
+      link: webLink(text(item, "link")),
     });
   }
 
@@ -130,6 +131,11 @@ const BLOCK_TAGS = new Set([
 ]);
 const HEADING_TAGS = new Set(["H1", "H2", "H3", "H4", "H5", "H6"]);
 const SKIPPED_TAGS = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "IMG"]);
+
+/** A feed item's `<link>`, if it's a web address. */
+function webLink(link: string | undefined): string | undefined {
+  return link && /^https?:\/\//i.test(link) ? link : undefined;
+}
 
 /** A link's address if it's safe to follow (web or email), else undefined. */
 function safeHref(href: string | null): string | undefined {

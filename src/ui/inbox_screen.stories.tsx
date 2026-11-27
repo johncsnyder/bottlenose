@@ -20,36 +20,76 @@ const meta: Meta<typeof InboxScreen> = {
     showOf,
     savedIds: new Set(["e3", "e6"]),
     downloading: new Map(),
+    archivedIds: new Set(["e5"]),
     onRefresh: fn(),
     onFilter: fn(),
     onShowOlder: fn(),
     onOpenEpisode: fn(),
+    onOpenMenu: fn(),
+    onCloseMenu: fn(),
+    onPlay: fn(),
     onToggleDownload: fn(),
+    onShare: fn(),
+    onToggleArchive: fn(),
   },
   argTypes: {
     groups: { control: false },
     savedIds: { control: false },
     downloading: { control: false },
+    archivedIds: { control: false },
+    menu: { control: false },
   },
   // Stands in for the app: lists the sample episodes that match the story's
-  // `filter`, which the chips change; download buttons change `savedIds`.
+  // `filter`, which the chips change. A row's "more" button opens its menu,
+  // whose actions change `savedIds` and `archivedIds`.
   render: (args) => {
     const [, update] = useArgs<Props>();
+    const toggled = (ids: ReadonlySet<string>, id: string) => {
+      const next = new Set(ids);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    };
     return (
       <InboxScreen
         {...args}
         groups={groupByRecency(
-          EPISODES.filter((e) => matchesFilter(e, args.filter, args.savedIds)),
+          EPISODES.filter((e) =>
+            matchesFilter(e, args.filter, args.savedIds, args.archivedIds)
+          ),
         )}
         onFilter={(filter) => {
           args.onFilter(filter);
           update({ filter });
         }}
+        onOpenMenu={(e) => {
+          args.onOpenMenu(e);
+          update({ menu: e });
+        }}
+        onCloseMenu={() => {
+          args.onCloseMenu();
+          update({ menu: undefined });
+        }}
+        onPlay={(e) => {
+          args.onPlay(e);
+          update({ menu: undefined });
+        }}
         onToggleDownload={(e) => {
           args.onToggleDownload(e);
-          const savedIds = new Set(args.savedIds);
-          if (!savedIds.delete(e.id)) savedIds.add(e.id);
-          update({ savedIds });
+          update({
+            menu: undefined,
+            savedIds: toggled(args.savedIds, e.id),
+          });
+        }}
+        onShare={(e) => {
+          args.onShare(e);
+          update({ menu: undefined });
+        }}
+        onToggleArchive={(e) => {
+          args.onToggleArchive(e);
+          update({
+            menu: undefined,
+            archivedIds: toggled(args.archivedIds, e.id),
+          });
         }}
       />
     );
@@ -81,3 +121,13 @@ export const HasOlder: Story = { args: { hasOlder: true } };
 export const Empty: Story = {
   args: { filter: "downloaded", savedIds: new Set() },
 };
+
+/** Only the archived episodes; every other filter leaves them out. */
+export const Archived: Story = { args: { filter: "archived" } };
+
+export const NothingArchived: Story = {
+  args: { filter: "archived", archivedIds: new Set() },
+};
+
+/** A row's "more" button opens that episode's menu over the screen. */
+export const MenuOpen: Story = { args: { menu: EPISODES[0] } };

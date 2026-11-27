@@ -35,8 +35,18 @@ Deno.test("matchesFilter", () => {
   assertEquals(matchesFilter(ep({ id: "a" }), "downloaded", dl), true);
   assertEquals(matchesFilter(ep({ id: "b" }), "downloaded", dl), false);
   assertEquals(matchesFilter(ep({ progress: 0.5 }), "unplayed", dl), false);
-  assertEquals(matchesFilter(ep({ minutes: 20 }), "short", dl), true);
-  assertEquals(matchesFilter(ep({ minutes: 21 }), "short", dl), false);
+});
+
+Deno.test("matchesFilter keeps archived episodes to the Archived filter", () => {
+  const dl = new Set(["a"]);
+  const archived = new Set(["a"]);
+  const a = ep({ id: "a" });
+  assertEquals(matchesFilter(a, "all", dl, archived), false);
+  assertEquals(matchesFilter(a, "unplayed", dl, archived), false);
+  assertEquals(matchesFilter(a, "downloaded", dl, archived), false);
+  assertEquals(matchesFilter(a, "archived", dl, archived), true);
+  assertEquals(matchesFilter(ep({ id: "b" }), "archived", dl, archived), false);
+  assertEquals(matchesFilter(ep({ id: "b" }), "all", dl, archived), true);
 });
 
 Deno.test("groupByRecency groups by calendar day, newest first", () => {

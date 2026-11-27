@@ -7,12 +7,16 @@ import {
 } from "../episodes.ts";
 import type { Show } from "../shows.ts";
 import { Chips } from "./chips.tsx";
+import { EpisodeMenu } from "./episode_menu.tsx";
 import { EpisodeRow } from "./episode_row.tsx";
 
 /** Scrolling this close to the bottom (px) asks for older episodes. */
 const LOAD_MORE_WITHIN = 200;
 
-/** Inbox screen: episodes from subscribed shows, grouped by recency. */
+/**
+ * Inbox screen: episodes from subscribed shows, grouped by recency. Each
+ * row's "more" button opens that episode's menu of actions.
+ */
 export function InboxScreen(
   {
     newCount,
@@ -24,11 +28,18 @@ export function InboxScreen(
     showOf,
     savedIds,
     downloading,
+    archivedIds,
+    menu,
     onRefresh,
     onFilter,
     onShowOlder,
     onOpenEpisode,
+    onOpenMenu,
+    onCloseMenu,
+    onPlay,
     onToggleDownload,
+    onShare,
+    onToggleArchive,
   }: {
     newCount: number;
     refreshing: boolean;
@@ -44,13 +55,24 @@ export function InboxScreen(
     savedIds: ReadonlySet<string>;
     /** Fraction downloaded, 0..1, by episode id, for running downloads. */
     downloading: ReadonlyMap<string, number>;
+    /** Episodes the user has archived. */
+    archivedIds: ReadonlySet<string>;
+    /** The episode whose menu of actions is open, if any. */
+    menu?: Episode;
     onRefresh: () => void;
     onFilter: (filter: Filter) => void;
     /** Asked for by the button, and by scrolling to the bottom. */
     onShowOlder: () => void;
     /** Opens the episode in the player (without starting it). */
     onOpenEpisode: (e: Episode) => void;
+    /** Opens an episode's menu (its "more" button). */
+    onOpenMenu: (e: Episode) => void;
+    onCloseMenu: () => void;
+    /** Starts playing the episode (from its menu). */
+    onPlay: (e: Episode) => void;
     onToggleDownload: (e: Episode) => void;
+    onShare: (e: Episode) => void;
+    onToggleArchive: (e: Episode) => void;
   },
 ) {
   return (
@@ -117,13 +139,17 @@ export function InboxScreen(
                 saved={savedIds.has(e.id)}
                 downloadProgress={downloading.get(e.id)}
                 onOpen={() => onOpenEpisode(e)}
-                onToggleDownload={() => onToggleDownload(e)}
+                onMore={() => onOpenMenu(e)}
               />
             ))}
           </section>
         ))}
         {groups.length === 0 && !hasOlder && (
-          <p class="empty">Nothing here. Try another filter.</p>
+          <p class="empty">
+            {filter === "archived"
+              ? "No archived episodes."
+              : "Nothing here. Try another filter."}
+          </p>
         )}
         {/* Also the way to older episodes when the list is too short to scroll. */}
         {hasOlder && (
@@ -132,6 +158,21 @@ export function InboxScreen(
           </button>
         )}
       </main>
+
+      {menu && (
+        <EpisodeMenu
+          episode={menu}
+          show={showOf(menu)}
+          saved={savedIds.has(menu.id)}
+          downloadProgress={downloading.get(menu.id)}
+          archived={archivedIds.has(menu.id)}
+          onClose={onCloseMenu}
+          onPlay={() => onPlay(menu)}
+          onToggleDownload={() => onToggleDownload(menu)}
+          onShare={() => onShare(menu)}
+          onToggleArchive={() => onToggleArchive(menu)}
+        />
+      )}
     </>
   );
 }

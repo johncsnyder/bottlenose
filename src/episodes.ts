@@ -40,18 +40,20 @@ export interface Episode {
   progress: number;
   /** Audio file, for episodes from a real feed. */
   audioUrl?: string;
+  /** The episode's web page, when the feed gives one. */
+  link?: string;
 }
 
 export const isPlayed = (e: Episode) => e.progress >= 1;
 export const isStarted = (e: Episode) => e.progress > 0 && e.progress < 1;
 
-export type Filter = "all" | "unplayed" | "downloaded" | "short";
+export type Filter = "all" | "unplayed" | "downloaded" | "archived";
 
 export const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "unplayed", label: "Unplayed" },
   { id: "downloaded", label: "Downloaded" },
-  { id: "short", label: "Under 20 min" },
+  { id: "archived", label: "Archived" },
 ];
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -229,18 +231,24 @@ export function timeLabel(e: Episode): string {
   return `${formatMinutes(Math.round(e.minutes * (1 - e.progress)))} left`;
 }
 
+/**
+ * Whether an episode belongs under an Inbox filter. Archived episodes are
+ * only listed under "archived"; every other filter leaves them out.
+ */
 export function matchesFilter(
   e: Episode,
   filter: Filter,
   downloaded: ReadonlySet<string>,
+  archived: ReadonlySet<string> = new Set(),
 ): boolean {
+  if (archived.has(e.id)) return filter === "archived";
   switch (filter) {
     case "unplayed":
       return e.progress === 0;
     case "downloaded":
       return downloaded.has(e.id);
-    case "short":
-      return e.minutes <= 20;
+    case "archived":
+      return false;
     case "all":
       return true;
   }

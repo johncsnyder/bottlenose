@@ -24,6 +24,7 @@ deno task test
   results wait for their artwork
 - `src/artwork_cache.ts`: keeps subscribed shows' covers on the device, so they
   show offline
+- `src/share.ts`: shares an episode through the system share sheet
 - `src/feed.ts`: loads a show's RSS feed in the browser (description, episodes)
 - `src/ui/`: everything that is drawn. Components here are plain functions of
   their props: no hooks, signals or app state (`ui_test.ts` checks their
@@ -32,6 +33,8 @@ deno task test
     episode's page, Now Playing, placeholder)
   - `episode_row.tsx`, `episode_item.tsx`: an episode in the Inbox and on a
     show's page
+  - `episode_menu.tsx`: the sheet of actions behind an Inbox row's "more" button
+    (play, save for offline, share, archive)
   - `show_row.tsx`: a show in a list (Explore, search results)
   - `mini_player.tsx`, `bottom_nav.tsx`: the bars pinned below a screen
   - `transport_controls.tsx`: Now Playing's row of playback controls (speed,

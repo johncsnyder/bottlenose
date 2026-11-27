@@ -46,9 +46,10 @@ export const catalog = signal<ReadonlyMap<string, Episode[]>>(
   Map.groupBy(SAMPLE_CATALOG, (e) => e.showId),
 );
 
-/** Inbox badge: episodes not yet started. */
+/** Inbox badge: episodes not yet started (and not archived). */
 export const newCount = computed(() =>
-  inbox.value.filter((e) => e.progress === 0).length
+  inbox.value.filter((e) => e.progress === 0 && !archived.ids.value.has(e.id))
+    .length
 );
 
 /**
@@ -75,6 +76,8 @@ function persistedSet(key: string, initial: string[] = []) {
 
 export const downloads = persistedSet("downloaded", SAMPLE_DOWNLOADED);
 export const favorites = persistedSet("favorites");
+/** Episodes put away: hidden from the Inbox except under "Archived". */
+export const archived = persistedSet("archived");
 /** Episodes lined up to play next, most recently added first. */
 export const queue = persistedSet("queue");
 export const subscriptions = persistedSet(
@@ -155,7 +158,8 @@ export const inbox = computed(() => inboxWithin(INBOX_DAYS));
 export const newByShow = computed(() => {
   const counts = new Map<string, number>();
   for (const e of inbox.value) {
-    if (e.progress === 0) counts.set(e.showId, (counts.get(e.showId) ?? 0) + 1);
+    if (e.progress > 0 || archived.ids.value.has(e.id)) continue;
+    counts.set(e.showId, (counts.get(e.showId) ?? 0) + 1);
   }
   return counts;
 });
@@ -238,6 +242,7 @@ export async function loadState(): Promise<void> {
     downloads.load(),
     favorites.load(),
     queue.load(),
+    archived.load(),
     subscriptions.load(),
     notify.load(),
     store.get<Show[]>(SHOWS_KEY).then((shows) => {

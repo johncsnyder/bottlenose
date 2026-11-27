@@ -6,8 +6,11 @@ import {
   refreshSubscriptions,
   toggleDownload,
 } from "./library.ts";
-import { cue, openPlayer } from "./player.ts";
+import { back, pushView } from "./nav.ts";
+import { cue, openPlayer, play } from "./player.ts";
+import { shareEpisode } from "./share.ts";
 import {
+  archived,
   downloading,
   filter,
   INBOX_DAYS,
@@ -25,6 +28,9 @@ import { InboxScreen } from "./ui/inbox_screen.tsx";
  */
 export function Inbox() {
   const [days, setDays] = useState(INBOX_DAYS);
+  // The episode whose menu is open. Android's back button closes the menu.
+  const [menuId, setMenuId] = useState<string>();
+  const closeMenu = () => back();
   const saved = savedIds.value;
   const shown = inboxWithin(days);
   const hasOlder = shown.length < inboxAll.value.length;
@@ -46,12 +52,16 @@ export function Inbox() {
       note={refreshNote.value}
       filter={filter.value}
       groups={groupByRecency(
-        shown.filter((e) => matchesFilter(e, filter.value, saved)),
+        shown.filter((e) =>
+          matchesFilter(e, filter.value, saved, archived.ids.value)
+        ),
       )}
       hasOlder={hasOlder}
       showOf={showOf}
       savedIds={saved}
       downloading={downloading.value}
+      archivedIds={archived.ids.value}
+      menu={shown.find((e) => e.id === menuId)}
       onRefresh={() => void refreshSubscriptions()}
       onFilter={(f) => (filter.value = f)}
       onShowOlder={showOlder}
@@ -60,7 +70,27 @@ export function Inbox() {
         cue(e);
         openPlayer();
       }}
-      onToggleDownload={(e) => void toggleDownload(e)}
+      onOpenMenu={(e) => {
+        setMenuId(e.id);
+        pushView(() => setMenuId(undefined));
+      }}
+      onCloseMenu={closeMenu}
+      onPlay={(e) => {
+        closeMenu();
+        play(e);
+      }}
+      onToggleDownload={(e) => {
+        closeMenu();
+        void toggleDownload(e);
+      }}
+      onShare={(e) => {
+        closeMenu();
+        void shareEpisode(e, showOf(e));
+      }}
+      onToggleArchive={(e) => {
+        closeMenu();
+        archived.toggle(e.id);
+      }}
     />
   );
 }

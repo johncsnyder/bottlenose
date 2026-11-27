@@ -4,11 +4,11 @@ import { ProgressMini } from "./progress_mini.tsx";
 import { ShowArt } from "./show_art.tsx";
 
 /**
- * An Inbox row: artwork, show, title and length, with a download button.
- * Tapping the row opens the episode in the player.
+ * An Inbox row: artwork, show, title and length, with a "more" button that
+ * opens the episode's menu. Tapping the row opens the episode in the player.
  */
 export function EpisodeRow(
-  { episode: e, show, saved, downloadProgress, onOpen, onToggleDownload }: {
+  { episode: e, show, saved, downloadProgress, onOpen, onMore }: {
     episode: Episode;
     show: Show;
     /** The audio is on the device. */
@@ -17,7 +17,8 @@ export function EpisodeRow(
     downloadProgress?: number;
     /** Opens the episode in the player. */
     onOpen: () => void;
-    onToggleDownload: () => void;
+    /** Opens the episode's menu of actions. */
+    onMore: () => void;
   },
 ) {
   const isDownloading = downloadProgress !== undefined;
@@ -56,15 +57,12 @@ export function EpisodeRow(
       </a>
       <button
         type="button"
-        class={saved ? "circle download" : "circle border download"}
-        aria-label={`${
-          saved ? "Remove download" : isDownloading ? "Downloading" : "Download"
-        }: ${e.title}`}
-        aria-pressed={saved}
-        aria-busy={isDownloading}
-        onClick={onToggleDownload}
+        class="circle transparent episode-more"
+        aria-label={`More options for ${e.title}`}
+        aria-haspopup="dialog"
+        onClick={onMore}
       >
-        <i>{saved ? "check" : isDownloading ? "downloading" : "download"}</i>
+        <i>more_vert</i>
       </button>
     </article>
   );

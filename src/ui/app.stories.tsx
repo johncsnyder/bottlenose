@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/preact-vite";
-import { groupByRecency } from "../episodes.ts";
+import { type Episode, groupByRecency } from "../episodes.ts";
 import { BottomNav } from "./bottom_nav.tsx";
 import { InboxScreen } from "./inbox_screen.tsx";
 import { MiniPlayer } from "./mini_player.tsx";
@@ -19,36 +19,52 @@ export default meta;
 
 const nav = <BottomNav tabs={TABS} active="inbox" onSelect={noop} />;
 
+/** The Inbox with the mini player and navigation below it. */
+const inboxShell = (menu?: Episode) => (
+  <>
+    <InboxScreen
+      newCount={5}
+      refreshing={false}
+      filter="all"
+      groups={groupByRecency(EPISODES)}
+      hasOlder={false}
+      showOf={showOf}
+      savedIds={new Set(["e3", "e6"])}
+      downloading={new Map()}
+      archivedIds={new Set()}
+      menu={menu}
+      onRefresh={noop}
+      onFilter={noop}
+      onShowOlder={noop}
+      onOpenEpisode={noop}
+      onOpenMenu={noop}
+      onCloseMenu={noop}
+      onPlay={noop}
+      onToggleDownload={noop}
+      onShare={noop}
+      onToggleArchive={noop}
+    />
+    <MiniPlayer
+      episode={EPISODE}
+      show={showOf(EPISODE)}
+      playing
+      buffering={false}
+      onOpen={noop}
+      onTogglePlay={noop}
+    />
+    {nav}
+  </>
+);
+
 /** A screen with the mini player and navigation below it. */
-export const ScreenWithPlayer: StoryObj = {
-  render: () => (
-    <>
-      <InboxScreen
-        newCount={5}
-        refreshing={false}
-        filter="all"
-        groups={groupByRecency(EPISODES)}
-        hasOlder={false}
-        showOf={showOf}
-        savedIds={new Set(["e3", "e6"])}
-        downloading={new Map()}
-        onRefresh={noop}
-        onFilter={noop}
-        onShowOlder={noop}
-        onOpenEpisode={noop}
-        onToggleDownload={noop}
-      />
-      <MiniPlayer
-        episode={EPISODE}
-        show={showOf(EPISODE)}
-        playing
-        buffering={false}
-        onOpen={noop}
-        onTogglePlay={noop}
-      />
-      {nav}
-    </>
-  ),
+export const ScreenWithPlayer: StoryObj = { render: () => inboxShell() };
+
+/**
+ * An episode's menu covers the whole app, mini player and navigation
+ * included: none of its actions may end up underneath them.
+ */
+export const EpisodeMenuOpen: StoryObj = {
+  render: () => inboxShell(EPISODES[0]),
 };
 
 /** Now Playing takes the place of the screen and mini player; the nav stays. */

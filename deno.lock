@@ -21,6 +21,7 @@
     "npm:@capacitor/cli@^8.6.0": "8.6.2",
     "npm:@capacitor/core@^8.6.0": "8.6.2",
     "npm:@capacitor/filesystem@^8.1.0": "8.1.5_@capacitor+core@8.6.2",
+    "npm:@capacitor/share@^8.0.3": "8.0.3_@capacitor+core@8.6.2",
     "npm:@fontsource-variable/inter@^5.3.0": "5.3.0",
     "npm:@fontsource-variable/space-grotesk@^5.3.0": "5.3.0",
     "npm:@preact/signals@^2.11.4": "2.11.4_preact@11.2.0",
@@ -152,6 +153,12 @@
       "dependencies": [
         "@capacitor/core",
         "@capacitor/synapse"
+      ]
+    },
+    "@capacitor/share@8.0.3_@capacitor+core@8.6.2": {
+      "integrity": "sha512-gnvZBV1NPu2B8vd1UKncR56G15ueHd0aZLqgDov++t3SmTBG9Q0VrAZ1VnHn5stxlmglVaTb4RwopMgbpLzroA==",
+      "dependencies": [
+        "@capacitor/core"
       ]
     },
     "@capacitor/synapse@1.0.4": {
@@ -1919,7 +1926,8 @@
         "npm:@capacitor/android@^8.6.0",
         "npm:@capacitor/cli@^8.6.0",
         "npm:@capacitor/core@^8.6.0",
-        "npm:@capacitor/filesystem@^8.1.0"
+        "npm:@capacitor/filesystem@^8.1.0",
+        "npm:@capacitor/share@^8.0.3"
       ]
     }
   }
