@@ -82,7 +82,7 @@ export const Buffering: Story = { args: { playing: true, buffering: true } };
 
 export const Favorite: Story = { args: { favorite: true } };
 
-/** While the audio downloads, a bar under the scrubber shows how much is in. */
+/** While the audio downloads, a faint fill on the scrubber shows how much is in. */
 export const Downloading: Story = { args: { downloaded: 0.6 } };
 
 export const FasterSpeed: Story = { args: { speed: 1.5 } };

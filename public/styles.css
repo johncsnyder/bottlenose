@@ -268,6 +268,9 @@ i.spinning {
 /* Mini player */
 .mini-player {
   display: block; /* Beer makes footers grids, which won't truncate the title */
+  /* Beer makes footers at least 5rem tall and centers what's inside, which
+     put 4px above the row and 4px below the progress bar. */
+  min-block-size: 0;
   flex-shrink: 0;
   background: var(--surface-container);
   border-top: 1px solid var(--surface-container-high);
@@ -483,29 +486,64 @@ nav.bottom .badge {
   gap: 0.25rem;
   padding: 1.125rem 1.5rem 0;
 }
+/*
+ * The scrubber: one bar showing how much has played (primary) and, while the
+ * audio is still downloading, how much is on the device (a faint neutral
+ * fill beyond the played part). `--played` and `--downloaded` are set by
+ * NowPlayingScreen as distances along the track.
+ */
 .np-scrubber > input {
+  --_track: 0.375rem;
+  --_thumb: 1.125rem;
+  appearance: none;
   width: 100%;
   height: 1.75rem;
   margin: 0;
-  accent-color: var(--primary);
+  background: none;
   cursor: pointer;
 }
-/* How far the episode has downloaded, as a thin line above the scrubber. */
-.np-scrubber {
-  position: relative;
+.np-scrubber > input::-webkit-slider-runnable-track {
+  height: var(--_track);
+  border-radius: var(--_track);
+  background: linear-gradient(
+    to right,
+    var(--primary) var(--played),
+    color-mix(in srgb, var(--on-surface) 30%, transparent) var(--played)
+    max(var(--played), var(--downloaded)),
+    var(--surface-container-highest) max(var(--played), var(--downloaded))
+  );
 }
-.np-downloaded {
-  position: absolute;
-  inset: 0.75rem 1.5rem auto;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--surface-container-highest);
-  overflow: hidden;
+.np-scrubber > input::-moz-range-track {
+  height: var(--_track);
+  border-radius: var(--_track);
+  background: linear-gradient(
+    to right,
+    var(--primary) var(--played),
+    color-mix(in srgb, var(--on-surface) 30%, transparent) var(--played)
+    max(var(--played), var(--downloaded)),
+    var(--surface-container-highest) max(var(--played), var(--downloaded))
+  );
 }
-.np-downloaded > span {
-  display: block;
-  height: 100%;
-  background: color-mix(in srgb, var(--primary) 55%, transparent);
+.np-scrubber > input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--_thumb);
+  height: var(--_thumb);
+  margin-top: calc((var(--_track) - var(--_thumb)) / 2);
+  border: none;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.np-scrubber > input::-moz-range-thumb {
+  width: var(--_thumb);
+  height: var(--_thumb);
+  border: none;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.np-scrubber > input:focus-visible {
+  outline: 0.125rem solid var(--primary);
+  outline-offset: 0.125rem;
+  border-radius: 0.5rem;
 }
 .np-times {
   display: flex;

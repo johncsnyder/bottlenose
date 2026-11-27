@@ -4,6 +4,17 @@ import { HeroArt } from "./hero_art.tsx";
 import { SleepIcon } from "./icons.tsx";
 import { TransportControls } from "./transport_controls.tsx";
 
+/**
+ * How far along the scrubber's track a fraction (0..1) is, as a CSS length.
+ * The thumb's center travels between half a thumb in from each end, so fills
+ * use the same span to meet it; a full fraction reaches the end of the track.
+ */
+function alongTrack(fraction: number): string {
+  if (fraction >= 1) return "100%";
+  const f = Math.max(0, fraction);
+  return `calc(${f} * (100% - var(--_thumb)) + var(--_thumb) / 2)`;
+}
+
 /** Now Playing: the full-screen player, shown in place of the current screen. */
 export function NowPlayingScreen(
   {
@@ -37,7 +48,10 @@ export function NowPlayingScreen(
     position: number;
     /** Episode length in seconds. */
     duration: number;
-    /** Fraction of the audio downloaded so far, 0..1; unset hides the bar. */
+    /**
+     * Fraction of the audio downloaded so far, 0..1, shown as a faint fill
+     * on the scrubber; unset when there is no download to show.
+     */
     downloaded?: number;
     /** There is an episode to play after this one. */
     hasNext: boolean;
@@ -139,15 +153,6 @@ export function NowPlayingScreen(
         </div>
 
         <div class="np-scrubber">
-          {downloaded !== undefined && (
-            <div
-              class="np-downloaded"
-              role="img"
-              aria-label={`${Math.round(downloaded * 100)}% downloaded`}
-            >
-              <span style={{ width: `${downloaded * 100}%` }} />
-            </div>
-          )}
           <input
             type="range"
             aria-label="Playback position"
@@ -155,6 +160,17 @@ export function NowPlayingScreen(
             max={duration}
             step={1}
             value={Math.round(position)}
+            aria-valuetext={`${formatClock(position)} of ${
+              formatClock(duration)
+            }${
+              downloaded === undefined
+                ? ""
+                : `, ${Math.round(downloaded * 100)}% downloaded`
+            }`}
+            style={{
+              "--played": alongTrack(duration ? position / duration : 0),
+              "--downloaded": alongTrack(downloaded ?? 0),
+            }}
             onInput={(ev) => onSeek(Number(ev.currentTarget.value))}
           />
           <div class="np-times">
