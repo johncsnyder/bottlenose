@@ -9,11 +9,14 @@ import { SubscribeButton } from "./subscribe_button.tsx";
  * Where a podcast directory search stands. While one loads, `results` are
  * those of the search before it, if any: they stay listed, faded. With none,
  * a skeleton row stands in for the results to come.
+ *
+ * `waiting` holds the ids of results whose artwork is still loading: each is
+ * drawn as a skeleton row until it's ready.
  */
 export type SearchState =
   | { status: "idle" }
-  | { status: "loading"; results?: Show[] }
-  | { status: "done"; results: Show[] }
+  | { status: "loading"; results?: Show[]; waiting?: ReadonlySet<string> }
+  | { status: "done"; results: Show[]; waiting?: ReadonlySet<string> }
   | { status: "error" };
 
 /** What the screens that list shows need to know and do about each one. */
@@ -228,9 +231,9 @@ function SearchResults(
     search: SearchState;
   },
 ) {
-  const results = search.status === "done" || search.status === "loading"
-    ? search.results ?? []
-    : [];
+  const listing = search.status === "done" || search.status === "loading";
+  const results = listing ? search.results ?? [] : [];
+  const waiting = listing ? search.waiting : undefined;
   return (
     <section
       class="no-margin"
@@ -255,17 +258,19 @@ function SearchResults(
       {results.length > 0 && (
         <div class="featured-list">
           <ul aria-label="Podcasts">
-            {results.map((s) => (
-              <ShowRow
-                key={s.id}
-                show={s}
-                meta={s.category}
-                desc={s.author}
-                subscribed={subscribedIds.has(s.id)}
-                onOpen={() => onOpenShow(s)}
-                onToggleSubscribe={() => onToggleSubscribe(s)}
-              />
-            ))}
+            {results.map((s) =>
+              waiting?.has(s.id) ? <ShowRowSkeleton key={s.id} /> : (
+                <ShowRow
+                  key={s.id}
+                  show={s}
+                  meta={s.category}
+                  desc={s.author}
+                  subscribed={subscribedIds.has(s.id)}
+                  onOpen={() => onOpenShow(s)}
+                  onToggleSubscribe={() => onToggleSubscribe(s)}
+                />
+              )
+            )}
           </ul>
         </div>
       )}

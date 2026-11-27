@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { artStatus, preloadArtwork, settleArtwork } from "./artwork.ts";
 import { searchPodcasts } from "./directory.ts";
 import { toggleSubscription } from "./library.ts";
 import { back, pushView } from "./nav.ts";
@@ -59,6 +60,21 @@ function openExplore(): void {
   pushView(() => (exploreOpen.value = false));
 }
 
+/**
+ * Holds each result back until its cover has loaded (or failed, or is taking
+ * too long), so rows don't appear with a monogram and then change.
+ */
+function useSettledArtwork(search: SearchState): SearchState {
+  const listing = search.status === "done" || search.status === "loading";
+  const results = listing ? search.results : undefined;
+  useEffect(() => {
+    if (results) preloadArtwork(results);
+  }, [results]);
+  if (!listing || !results) return search;
+  const { shows, waiting } = settleArtwork(results, artStatus.value);
+  return { ...search, results: shows, waiting };
+}
+
 /** The Shows tab, or its Explore screen when that's open. */
 export function ShowsTab() {
   return exploreOpen.value ? <Explore /> : <Shows />;
@@ -66,7 +82,7 @@ export function ShowsTab() {
 
 function Shows() {
   const query = showsQuery.value;
-  const search = useDirectorySearch(query);
+  const search = useSettledArtwork(useDirectorySearch(query));
   const subscribed = [...subscriptions.ids.value]
     .map(findShow)
     .filter((s): s is Show => !!s);

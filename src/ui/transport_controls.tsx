@@ -6,20 +6,11 @@ import {
   SpeedIcon,
 } from "./icons.tsx";
 import { PlayButton } from "./play_button.tsx";
+import { pulse } from "./pulse.ts";
 
-const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
-
-/**
- * Briefly shrinks a button's icon and lets it spring back: the feedback for
- * a tap, in place of a background highlight.
- */
-function pulseIcon(button: HTMLButtonElement): void {
-  if (reduceMotion.matches) return;
-  button.firstElementChild?.animate(
-    { transform: ["scale(1)", "scale(0.78)", "scale(1)"] },
-    { duration: 260, easing: "cubic-bezier(0.2, 0, 0, 1)" },
-  );
-}
+/** Pulses a button's icon (its first child) when it's tapped. */
+const pulseIcon = (button: HTMLButtonElement) =>
+  pulse(button.firstElementChild);
 
 /**
  * Now Playing's row of playback controls: speed, skip back 10 seconds,

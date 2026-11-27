@@ -95,6 +95,18 @@ export const SearchResults: Story = {
   args: { query: "science", search: { status: "done", results } },
 };
 
+/** Results whose artwork is still loading stay skeletons until it's ready. */
+export const SearchResultsArtLoading: Story = {
+  args: {
+    query: "science",
+    search: {
+      status: "done",
+      results,
+      waiting: new Set([results[1].id, results[3].id, results[4].id]),
+    },
+  },
+};
+
 export const SearchNoResults: Story = {
   args: { query: "zzzz", search: { status: "done", results: [] } },
 };

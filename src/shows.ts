@@ -18,8 +18,16 @@ export interface Show {
   author?: string;
   /** RSS feed, for shows found in the podcast directory. */
   feedUrl?: string;
-  /** Cover image; `art` is shown while it loads or if it fails. */
+  /** Cover image, full size (600px); `art` is shown while it loads or if it fails. */
   artworkUrl?: string;
+  /** The cover at thumbnail size (100px), for lists. */
+  artworkUrlSmall?: string;
+  /**
+   * Copies of the cover kept on the device (subscribed shows), as URLs that
+   * work offline. Filled in when a show is read (see artwork_cache.ts);
+   * never saved.
+   */
+  artworkLocal?: { small?: string; large?: string };
   /** Placeholder artwork: monogram on a solid color. */
   art: { bg: string; fg: string; mono: string };
 }
@@ -197,6 +205,37 @@ const BY_ID = new Map([...LIBRARY, ...FEATURED].map((s) => [s.id, s]));
 /** Looks up a built-in sample show. See `findShow` in state.ts for all. */
 export function getShow(id: string): Show | undefined {
   return BY_ID.get(id);
+}
+
+/**
+ * The 100px version of an Apple podcast cover URL (".../600x600bb.jpg"), for
+ * shows saved before `artworkUrlSmall` existed.
+ */
+function thumbnailOf(url: string | undefined): string | undefined {
+  const small = url?.replace(/\/\d+x\d+bb(\.\w+)$/, "/100x100bb$1");
+  return small === url ? undefined : small;
+}
+
+/** The remote URL of a show's cover at `size`, if it has one. */
+export function artworkUrlFor(
+  show: Show,
+  size: "small" | "large",
+): string | undefined {
+  if (size === "large") return show.artworkUrl ?? show.artworkUrlSmall;
+  return show.artworkUrlSmall ?? thumbnailOf(show.artworkUrl) ??
+    show.artworkUrl;
+}
+
+/**
+ * The cover to draw at `size`: the copy on the device if there is one, else
+ * the remote one. Lists use "small"; anything bigger than a row's thumbnail
+ * uses "large".
+ */
+export function artworkFor(
+  show: Show,
+  size: "small" | "large",
+): string | undefined {
+  return show.artworkLocal?.[size] ?? artworkUrlFor(show, size);
 }
 
 /** Case-insensitive match on name or category; empty query matches all. */

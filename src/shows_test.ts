@@ -9,6 +9,7 @@ import {
   subscriptions,
 } from "./state.ts";
 import {
+  artworkFor,
   CATEGORIES,
   FEATURED,
   getShow,
@@ -86,3 +87,28 @@ function saveShowForTest(show: Show, list: Episode[]): void {
   subscriptions.ids.value = new Set([show.id]);
   setCatalog(show.id, list);
 }
+
+Deno.test("artworkFor picks the thumbnail for lists and the full cover otherwise", () => {
+  const base = getShow("pocket-science")!;
+  const apple = "https://is1-ssl.mzstatic.com/image/thumb/x/mza_1.jpg";
+  const show = {
+    ...base,
+    artworkUrl: `${apple}/600x600bb.jpg`,
+    artworkUrlSmall: `${apple}/100x100bb.jpg`,
+  };
+  assertEquals(artworkFor(show, "small"), `${apple}/100x100bb.jpg`);
+  assertEquals(artworkFor(show, "large"), `${apple}/600x600bb.jpg`);
+
+  // Saved before thumbnails were recorded: derived from Apple's URL.
+  const old = { ...show, artworkUrlSmall: undefined };
+  assertEquals(artworkFor(old, "small"), `${apple}/100x100bb.jpg`);
+  // Any other host: the one image serves both sizes.
+  const other = { ...base, artworkUrl: "https://example.com/cover.png" };
+  assertEquals(artworkFor(other, "small"), "https://example.com/cover.png");
+  assertEquals(artworkFor(base, "small"), undefined);
+
+  // A copy on the device wins, per size.
+  const local = { ...show, artworkLocal: { small: "blob:s" } };
+  assertEquals(artworkFor(local, "small"), "blob:s");
+  assertEquals(artworkFor(local, "large"), `${apple}/600x600bb.jpg`);
+});

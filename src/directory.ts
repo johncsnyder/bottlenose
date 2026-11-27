@@ -31,6 +31,7 @@ export function fromItunes(r: ItunesPodcast): Show | undefined {
     author: r.artistName,
     feedUrl: r.feedUrl,
     artworkUrl: r.artworkUrl600 ?? r.artworkUrl100,
+    artworkUrlSmall: r.artworkUrl100,
     art: placeholderArt(r.collectionName),
   };
 }

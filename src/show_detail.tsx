@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import type { Feed } from "./feed.ts";
+import { withLocalArtwork } from "./artwork_cache.ts";
 import { loadShowFeed, toggleDownload, toggleSubscription } from "./library.ts";
 import { back, pushView } from "./nav.ts";
 import { nowPlaying, play, playing, togglePlay } from "./player.ts";
@@ -69,7 +70,7 @@ export function ShowDetail({ show }: { show: Show }) {
 
   return (
     <ShowScreen
-      show={show}
+      show={withLocalArtwork(show)}
       author={show.author ?? feed?.author}
       description={show.description ?? feed?.description ?? show.blurb}
       descriptionOpen={descriptionOpen}

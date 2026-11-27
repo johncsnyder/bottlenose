@@ -19,6 +19,7 @@ Deno.test("fromItunes maps a podcast result to a Show", () => {
   assertEquals(show.author, "WNYC Studios");
   assertEquals(show.feedUrl, RADIOLAB.feedUrl);
   assertEquals(show.artworkUrl, RADIOLAB.artworkUrl600);
+  assertEquals(show.artworkUrlSmall, RADIOLAB.artworkUrl100);
   assertEquals(show.art.mono, "R");
 });
 

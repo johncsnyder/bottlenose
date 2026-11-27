@@ -1,3 +1,5 @@
+import { pulse } from "./pulse.ts";
+
 /**
  * Text clamped to three lines, with a "Show more" toggle if it overflows.
  * The toggle is hidden by CSS until the text is measured as overflowing (see
@@ -27,7 +29,10 @@ export function ExpandableText(
         type="button"
         class="sd-desc-toggle"
         aria-expanded={open}
-        onClick={onToggle}
+        onClick={(ev) => {
+          pulse(ev.currentTarget);
+          onToggle();
+        }}
       >
         {open ? "Show less" : "Show more"}
       </button>

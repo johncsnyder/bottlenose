@@ -4,6 +4,7 @@
  */
 import { computed, type Signal, signal } from "@preact/signals";
 import { watchSaved } from "./audio_cache.ts";
+import { keepArtwork, withLocalArtwork } from "./artwork_cache.ts";
 import {
   type Episode,
   type Filter,
@@ -104,7 +105,8 @@ export function rememberShow(show: Show): void {
 }
 
 export function findShow(id: string): Show | undefined {
-  return savedShows.value.get(id) ?? seenShows.get(id) ?? getShow(id);
+  const show = savedShows.value.get(id) ?? seenShows.get(id) ?? getShow(id);
+  return show && withLocalArtwork(show);
 }
 
 /** The show an episode belongs to. */
@@ -117,8 +119,11 @@ export function showOf(e: Episode): Show {
 /** Adds, replaces or (with `undefined`) removes a saved directory show. */
 export function saveShow(id: string, show: Show | undefined): void {
   const next = new Map(savedShows.value);
-  if (show) next.set(id, show);
-  else next.delete(id);
+  if (show) {
+    // `artworkLocal` only means something this session: don't save it.
+    const { artworkLocal: _, ...saved } = show;
+    next.set(id, saved);
+  } else next.delete(id);
   savedShows.value = next;
   void store.set(SHOWS_KEY, [...next.values()]);
 }
@@ -248,4 +253,6 @@ export async function loadState(): Promise<void> {
     [...next].map(([id, list]) => [id, list.map(withProgress)]),
   );
   watchSaved((ids) => (savedAudio.value = ids));
+  // Subscribed shows' covers: read from the device, or fetched if missing.
+  for (const show of savedShows.value.values()) void keepArtwork(show);
 }

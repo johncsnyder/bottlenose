@@ -4,6 +4,7 @@
  * from their feeds, and downloading episodes.
  */
 import { signal } from "@preact/signals";
+import { dropArtwork, keepArtwork } from "./artwork_cache.ts";
 import { dropEpisode } from "./audio_cache.ts";
 import { ChunkStream } from "./audio_stream.ts";
 import type { Episode } from "./episodes.ts";
@@ -81,8 +82,8 @@ export async function refreshSubscriptions(): Promise<void> {
 
 /**
  * Subscribes to or unsubscribes from `show`. Directory shows are saved (or
- * forgotten) along with their episode list, so "Your shows" and the Inbox
- * can list them offline.
+ * forgotten) along with their episode list and cover images, so "Your shows"
+ * and the Inbox can list them offline.
  */
 export function toggleSubscription(show: Show): void {
   const adding = !isSubscribed(show.id);
@@ -91,9 +92,11 @@ export function toggleSubscription(show: Show): void {
   if (!adding) {
     saveShow(show.id, undefined);
     void store.del(feedKey(show.id));
+    void dropArtwork(show);
     return;
   }
   saveShow(show.id, show);
+  void keepArtwork(show);
   if (catalog.value.has(show.id)) persist(show);
   else {
     loadShowFeed(show).catch((err) =>

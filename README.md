@@ -20,6 +20,10 @@ deno task test
   `now_playing.tsx`: the app's side of each screen. They hold no markup: each
   reads app state (signals, plus local state such as the sort order), and passes
   it with callbacks to a component in `src/ui/`
+- `src/artwork.ts`: loads cover thumbnails ahead of showing them, so search
+  results wait for their artwork
+- `src/artwork_cache.ts`: keeps subscribed shows' covers on the device, so they
+  show offline
 - `src/feed.ts`: loads a show's RSS feed in the browser (description, episodes)
 - `src/ui/`: everything that is drawn. Components here are plain functions of
   their props: no hooks, signals or app state (`ui_test.ts` checks their

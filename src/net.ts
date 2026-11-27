@@ -34,6 +34,28 @@ export async function fetchText(url: string): Promise<string> {
   return res.text();
 }
 
+/** Fetches a whole (small) file, such as a cover image. */
+export async function fetchBytes(
+  url: string,
+): Promise<{ data: ArrayBuffer; type: string }> {
+  if (native) {
+    const res = await CapacitorHttp.get({ url, responseType: "arraybuffer" });
+    if (res.status < 200 || res.status >= 300) {
+      throw new Error(`Request failed (${res.status})`);
+    }
+    return {
+      data: decodeBase64(res.data as string),
+      type: header(res, "content-type") ?? "",
+    };
+  }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Request failed (${res.status})`);
+  return {
+    data: await res.arrayBuffer(),
+    type: res.headers.get("content-type") ?? "",
+  };
+}
+
 export interface RangeResult {
   data: ArrayBuffer;
   /** The URL after redirects. */
