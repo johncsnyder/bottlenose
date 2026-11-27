@@ -10,6 +10,7 @@ import {
   isPlayed,
   isStarted,
   matchesFilter,
+  notesFromText,
   SAMPLE_EPISODES,
   timeLabel,
 } from "./episodes.ts";
@@ -89,4 +90,25 @@ Deno.test("formatPublished adds the year only for other years", () => {
   const now = new Date(2026, 10, 25);
   assert(!formatPublished(new Date(2026, 10, 20), now).includes("2026"));
   assert(formatPublished(new Date(2024, 2, 4), now).includes("2024"));
+});
+
+Deno.test("notesFromText makes paragraphs, lists and links", () => {
+  const blocks = notesFromText(
+    "Intro line.\nSecond line.\n\nIn this episode:\n• One\n- Two\n\nMore at https://example.com/a, or www.example.org.",
+  );
+  assertEquals(blocks, [
+    { type: "p", spans: [{ text: "Intro line.\nSecond line." }] },
+    { type: "p", spans: [{ text: "In this episode:" }] },
+    { type: "ul", items: [[{ text: "One" }], [{ text: "Two" }]] },
+    {
+      type: "p",
+      spans: [
+        { text: "More at " },
+        { text: "https://example.com/a", href: "https://example.com/a" },
+        { text: ", or " },
+        { text: "www.example.org", href: "https://www.example.org" },
+        { text: "." },
+      ],
+    },
+  ]);
 });

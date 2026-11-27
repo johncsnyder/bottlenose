@@ -27,6 +27,8 @@ export const exploreOpen = signal(false);
 
 /** The show whose page is open (see openShow in show_detail.tsx). */
 export const detailShow = signal<Show | undefined>(undefined);
+/** The episode whose page is open (see openEpisode in episode_detail.tsx). */
+export const detailEpisodeId = signal<string | undefined>(undefined);
 
 /** The sample shows' Inbox episodes. */
 export const episodes = signal<Episode[]>(SAMPLE_EPISODES);
@@ -73,6 +75,8 @@ function persistedSet(key: string, initial: string[] = []) {
 
 export const downloads = persistedSet("downloaded", SAMPLE_DOWNLOADED);
 export const favorites = persistedSet("favorites");
+/** Episodes lined up to play next, most recently added first. */
+export const queue = persistedSet("queue");
 export const subscriptions = persistedSet(
   "subscriptions",
   SAMPLE_SUBSCRIPTIONS,
@@ -233,6 +237,7 @@ export async function loadState(): Promise<void> {
   await Promise.all([
     downloads.load(),
     favorites.load(),
+    queue.load(),
     subscriptions.load(),
     notify.load(),
     store.get<Show[]>(SHOWS_KEY).then((shows) => {

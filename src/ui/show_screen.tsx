@@ -28,6 +28,7 @@ export function ShowScreen(
     onToggleSort,
     onShowMore,
     onRetry,
+    onOpenEpisode,
     onPlay,
     onToggleDownload,
   }: {
@@ -62,6 +63,8 @@ export function ShowScreen(
     onShowMore: () => void;
     /** Loads the feed again after an error. */
     onRetry: () => void;
+    /** Opens the episode's own page. */
+    onOpenEpisode: (e: Episode) => void;
     /** Plays the episode, or toggles play/pause when it's the current one. */
     onPlay: (e: Episode) => void;
     onToggleDownload: (e: Episode) => void;
@@ -167,6 +170,7 @@ export function ShowScreen(
                 playing={playing}
                 saved={savedIds.has(e.id)}
                 downloading={downloadingIds.has(e.id)}
+                onOpen={() => onOpenEpisode(e)}
                 onPlay={() => onPlay(e)}
                 onToggleDownload={() => onToggleDownload(e)}
               />

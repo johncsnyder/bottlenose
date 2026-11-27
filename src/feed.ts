@@ -4,7 +4,13 @@
  * Transistor…) send `Access-Control-Allow-Origin: *`; feeds from hosts that
  * don't (e.g. Anchor) fail there, but load in the Android app (see net.ts).
  */
-import type { Episode } from "./episodes.ts";
+import {
+  type Episode,
+  linkify,
+  type NoteBlock,
+  notesFromText,
+  type NoteSpan,
+} from "./episodes.ts";
 import { fetchText } from "./net.ts";
 
 export interface Feed {
@@ -17,6 +23,8 @@ const cache = new Map<string, Promise<Feed>>();
 
 /** Episode summaries are cut to this length (lists show two lines). */
 const BLURB_CHARS = 300;
+/** Show notes are cut to this length (they're kept for every episode). */
+const NOTES_CHARS = 8000;
 
 /**
  * Fetches and parses a feed. Repeat calls share one request per session,
@@ -56,11 +64,21 @@ export function parseFeed(xml: string, showId: string): Feed {
     const bytes = Number(enclosure.getAttribute("length")) || 0;
     const summary = text(item, "itunes:summary") ?? text(item, "description") ??
       text(item, "content:encoded");
+    // The fullest version of the notes is usually content:encoded.
+    const notes = text(item, "content:encoded") ?? text(item, "description") ??
+      text(item, "itunes:summary");
+    const whole = (tag: string) => {
+      const n = Number(text(item, tag));
+      return Number.isInteger(n) && n > 0 ? n : undefined;
+    };
     episodes.push({
       id: `${showId}|${guid}`,
       showId,
       title,
       blurb: summary && htmlToText(summary).slice(0, BLURB_CHARS),
+      notes: notes ? htmlToNotes(notes, NOTES_CHARS) : undefined,
+      season: whole("itunes:season"),
+      number: whole("itunes:episode"),
       minutes: Math.max(
         1,
         Math.round(parseDuration(text(item, "itunes:duration")) / 60),
@@ -93,6 +111,130 @@ function childText(el: Element, tag: string): string | undefined {
 function htmlToText(html: string): string {
   const doc = new DOMParser().parseFromString(html, "text/html");
   return (doc.body.textContent ?? "").replace(/\s+/g, " ").trim();
+}
+
+const BLOCK_TAGS = new Set([
+  "P",
+  "DIV",
+  "SECTION",
+  "ARTICLE",
+  "BLOCKQUOTE",
+  "PRE",
+  "TABLE",
+  "TR",
+  "LI",
+  "DL",
+  "DT",
+  "DD",
+  "FIGURE",
+]);
+const HEADING_TAGS = new Set(["H1", "H2", "H3", "H4", "H5", "H6"]);
+const SKIPPED_TAGS = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "IMG"]);
+
+/** A link's address if it's safe to follow (web or email), else undefined. */
+function safeHref(href: string | null): string | undefined {
+  const url = href?.trim();
+  return url && /^(https?:|mailto:)/i.test(url) ? url : undefined;
+}
+
+/**
+ * Show notes from a feed's HTML (or plain text), as blocks of styled text.
+ * Only the structure is kept: paragraphs, headings, lists, bold, italics,
+ * line breaks and links. No markup from the feed reaches the page.
+ */
+function htmlToNotes(html: string, maxChars: number): NoteBlock[] {
+  // Plain text (no tags): its blank lines and bullets are the formatting.
+  if (!/<[a-z!/]/i.test(html)) return notesFromText(html.slice(0, maxChars));
+
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const blocks: NoteBlock[] = [];
+  let spans: NoteSpan[] = [];
+  let budget = maxChars;
+
+  const add = (text: string, style: Omit<NoteSpan, "text">) => {
+    if (!text || budget <= 0) return;
+    text = text.slice(0, budget);
+    budget -= text.length;
+    const pieces = style.href ? [{ ...style, text }] : linkify(text, style);
+    for (const piece of pieces) {
+      const last = spans.at(-1);
+      const same = last && last.bold === piece.bold &&
+        last.italic === piece.italic && last.href === piece.href;
+      if (same) last.text += piece.text;
+      else spans.push(piece);
+    }
+  };
+  /** Ends the block being collected, trimming the space around it. */
+  const take = (): NoteSpan[] => {
+    const taken = spans;
+    spans = [];
+    if (taken.length) {
+      taken[0].text = taken[0].text.replace(/^\s+/, "");
+      const end = taken.at(-1)!;
+      end.text = end.text.replace(/\s+$/, "");
+    }
+    return taken.filter((s) => s.text);
+  };
+  const flush = (type: "p" | "heading" = "p") => {
+    const taken = take();
+    if (taken.length) blocks.push({ type, spans: taken });
+  };
+
+  const walk = (node: Node, style: Omit<NoteSpan, "text">) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      let text = (node.textContent ?? "").replace(/\s+/g, " ");
+      // Collapse the space where two runs of whitespace meet.
+      if (/[\s]$/.test(spans.at(-1)?.text ?? " ")) {
+        text = text.replace(/^ /, "");
+      }
+      return add(text, style);
+    }
+    if (!(node instanceof Element) || SKIPPED_TAGS.has(node.tagName)) return;
+    const tag = node.tagName;
+    const children = (s = style) => node.childNodes.forEach((c) => walk(c, s));
+    if (tag === "BR") return add("\n", style);
+    if (tag === "UL" || tag === "OL") {
+      flush();
+      const items: NoteSpan[][] = [];
+      for (const li of node.querySelectorAll("li")) {
+        // Nested lists are flattened: each item keeps only its own text.
+        li.childNodes.forEach((c) => {
+          if (!(c instanceof Element && /^(UL|OL)$/.test(c.tagName))) {
+            walk(c, style);
+          }
+        });
+        const item = take();
+        if (item.length) items.push(item);
+      }
+      if (items.length) {
+        blocks.push({ type: tag === "UL" ? "ul" : "ol", items });
+      }
+      return;
+    }
+    if (HEADING_TAGS.has(tag)) {
+      flush();
+      children();
+      return flush("heading");
+    }
+    if (BLOCK_TAGS.has(tag)) {
+      flush();
+      children();
+      return flush();
+    }
+    if (tag === "A") {
+      return children({ ...style, href: safeHref(node.getAttribute("href")) });
+    }
+    if (tag === "B" || tag === "STRONG") {
+      return children({ ...style, bold: true });
+    }
+    if (tag === "I" || tag === "EM") {
+      return children({ ...style, italic: true });
+    }
+    children();
+  };
+  doc.body.childNodes.forEach((c) => walk(c, {}));
+  flush();
+  return blocks;
 }
 
 /** `itunes:duration` in seconds: "3600", "62:05", "1:02:05". 0 if unknown. */

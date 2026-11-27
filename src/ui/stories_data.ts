@@ -1,5 +1,5 @@
 /** Sample shows and episodes for stories. */
-import { type Episode, SAMPLE_EPISODES } from "../episodes.ts";
+import { type Episode, type NoteBlock, SAMPLE_EPISODES } from "../episodes.ts";
 import { FEATURED, getShow, type Show } from "../shows.ts";
 import type { NavTab } from "./bottom_nav.tsx";
 
@@ -52,6 +52,55 @@ export const TABS: NavTab<string>[] = [
 
 const DAY = 24 * 60 * 60 * 1000;
 
+const SHOW_EPISODE_COUNT = 5;
+
+/** Show notes with every kind of formatting a feed's notes can have. */
+export const NOTES: NoteBlock[] = [
+  {
+    type: "p",
+    spans: [{
+      text:
+        "This week: why cutting an onion sets off a chemical alarm, what that has to do with tear gas, and the surprisingly simple ways to stop it.",
+    }],
+  },
+  { type: "heading", spans: [{ text: "Additional reading:" }] },
+  {
+    type: "ul",
+    items: [
+      [{
+        text: "What happens inside a cut onion",
+        bold: true,
+        href: "https://example.com/onion",
+      }],
+      [{
+        text: "Why chilling it helps, and five other tricks that do nothing",
+        bold: true,
+        href: "https://example.com/chilling",
+      }],
+      [{ text: "The onion bred not to make you cry" }],
+    ],
+  },
+  {
+    type: "p",
+    spans: [
+      { text: "Food chemist " },
+      { text: "Dr. Ana Reyes", bold: true },
+      { text: " walks us through the reaction, " },
+      { text: "one enzyme at a time", italic: true },
+      { text: ". For more on today’s episode, visit " },
+      { text: "example.com/pocket", href: "https://example.com/pocket" },
+      { text: ".\nTranscripts are posted by the next workday." },
+    ],
+  },
+  {
+    type: "ol",
+    items: [
+      [{ text: "Chill the onion." }],
+      [{ text: "Use a sharp knife." }],
+    ],
+  },
+];
+
 /** Episodes of `SHOW` for its page: new, started, played and old ones. */
 export const SHOW_EPISODES: Episode[] = [
   ["Why onions make you cry", 14, 0, 1],
@@ -65,6 +114,9 @@ export const SHOW_EPISODES: Episode[] = [
   title: title as string,
   blurb:
     "One everyday question, answered in about fifteen minutes with the help of a scientist who studies it.",
+  notes: NOTES,
+  season: 4,
+  number: SHOW_EPISODE_COUNT - i,
   minutes: minutes as number,
   sizeMB: 12,
   publishedAt: new Date(Date.now() - (daysAgo as number) * DAY),

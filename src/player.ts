@@ -15,6 +15,7 @@ import {
   findEpisode,
   inbox,
   loadState,
+  queue,
   saveProgress,
   setProgress,
 } from "./state.ts";
@@ -64,8 +65,15 @@ export const position = computed(() =>
   (nowPlaying.value?.progress ?? 0) * duration.value
 );
 
-/** The episode after the current one in the feed, if any. */
+/**
+ * What plays next: the episode that has waited longest in the queue, else
+ * the one after the current episode in the Inbox.
+ */
 export const upNext = computed((): Episode | undefined => {
+  const queued = [...queue.ids.value].reverse().map(findEpisode).find((e) =>
+    e && e.id !== nowPlayingId.value && e.progress < 1
+  );
+  if (queued) return queued;
   const list = inbox.value;
   const i = list.findIndex((e) => e.id === nowPlayingId.value);
   return list.slice(i + 1).find((e) => e.progress < 1);
@@ -228,6 +236,7 @@ export function cycleSpeed(): void {
 /** Starts an episode from its saved position (or the start if finished). */
 export function play(e: Episode): void {
   void saveProgress();
+  if (queue.ids.value.has(e.id)) queue.toggle(e.id); // its turn has come
   nowPlayingId.value = e.id;
   if (e.progress >= 1) setProgress(e.id, 0);
   playing.value = true;

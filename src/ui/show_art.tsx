@@ -2,7 +2,7 @@ import type { ComponentChildren } from "preact";
 import { artworkFor, type Show } from "../shows.ts";
 
 /** Sizes (see `.artwork.*` in styles.css) small enough for the thumbnail. */
-const THUMBNAIL_SIZES = new Set(["small", "large", "featured"]);
+const THUMBNAIL_SIZES = new Set(["small", "large", "featured", "ed-art"]);
 
 /**
  * Show artwork: the cover image when the show has one, over its monogram on

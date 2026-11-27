@@ -1,3 +1,4 @@
+import { EpisodeDetail } from "./episode_detail.tsx";
 import { Inbox } from "./inbox.tsx";
 import { NowPlaying } from "./now_playing.tsx";
 import {
@@ -11,7 +12,14 @@ import {
 import { backToRoot } from "./nav.ts";
 import { ShowDetail } from "./show_detail.tsx";
 import { ShowsTab } from "./shows_tab.tsx";
-import { detailShow, newCount, showOf, type Tab, tab } from "./state.ts";
+import {
+  detailEpisodeId,
+  detailShow,
+  newCount,
+  showOf,
+  type Tab,
+  tab,
+} from "./state.ts";
 import { BottomNav, type NavTab } from "./ui/bottom_nav.tsx";
 import { MiniPlayer } from "./ui/mini_player.tsx";
 import { PlaceholderScreen } from "./ui/placeholder_screen.tsx";
@@ -48,6 +56,10 @@ export function App() {
 }
 
 function Screen() {
+  // An episode's page opens over whatever it was opened from.
+  if (detailEpisodeId.value) {
+    return <EpisodeDetail key={detailEpisodeId.value} />;
+  }
   const show = detailShow.value;
   if (show) return <ShowDetail key={show.id} show={show} />;
   switch (tab.value) {

@@ -17,9 +17,9 @@ deno task test
 
 - `src/main.tsx`: app entry (mounts the Preact app)
 - `src/app.tsx`, `inbox.tsx`, `shows_tab.tsx`, `show_detail.tsx`,
-  `now_playing.tsx`: the app's side of each screen. They hold no markup: each
-  reads app state (signals, plus local state such as the sort order), and passes
-  it with callbacks to a component in `src/ui/`
+  `episode_detail.tsx`, `now_playing.tsx`: the app's side of each screen. They
+  hold no markup: each reads app state (signals, plus local state such as the
+  sort order), and passes it with callbacks to a component in `src/ui/`
 - `src/artwork.ts`: loads cover thumbnails ahead of showing them, so search
   results wait for their artwork
 - `src/artwork_cache.ts`: keeps subscribed shows' covers on the device, so they
@@ -28,8 +28,8 @@ deno task test
 - `src/ui/`: everything that is drawn. Components here are plain functions of
   their props: no hooks, signals or app state (`ui_test.ts` checks their
   imports). Each has stories in `*.stories.tsx` (see "Storybook")
-  - `*_screen.tsx`: whole screens (Inbox, Shows, Explore, a show's page, Now
-    Playing, placeholder)
+  - `*_screen.tsx`: whole screens (Inbox, Shows, Explore, a show's page, an
+    episode's page, Now Playing, placeholder)
   - `episode_row.tsx`, `episode_item.tsx`: an episode in the Inbox and on a
     show's page
   - `show_row.tsx`: a show in a list (Explore, search results)

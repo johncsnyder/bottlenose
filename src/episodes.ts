@@ -4,12 +4,34 @@
  * podcast feeds are wired up.
  */
 
+/** A run of show-notes text with one style. "\n" in `text` is a line break. */
+export interface NoteSpan {
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+  /** A web or email address this text links to. */
+  href?: string;
+}
+
+/** A block of show notes: a paragraph, a heading, or a list of items. */
+export type NoteBlock =
+  | { type: "p" | "heading"; spans: NoteSpan[] }
+  | { type: "ul" | "ol"; items: NoteSpan[][] };
+
 export interface Episode {
   id: string;
   showId: string;
   title: string;
   /** Short summary (plain text). */
   blurb?: string;
+  /**
+   * The full show notes, with their formatting. (A string is plain text from
+   * an older save, with blank lines between paragraphs; see `notesFromText`.)
+   */
+  notes?: NoteBlock[] | string;
+  /** Season and episode number, when the feed gives them. */
+  season?: number;
+  number?: number;
   /** Duration in minutes. */
   minutes: number;
   sizeMB: number;
@@ -293,6 +315,95 @@ export function formatPublished(date: Date, now = new Date()): string {
 /** Unplayed and out within the last week. */
 export function isNew(e: Episode, now = new Date()): boolean {
   return e.progress === 0 && daysBefore(e.publishedAt, now) < 7;
+}
+
+const URL_PATTERN = /\b(?:https?:\/\/|www\.)[^\s<>()]+[^\s<>().,;:!?'"]/g;
+
+/** Splits text into spans, turning the web addresses in it into links. */
+export function linkify(text: string, style: Omit<NoteSpan, "text"> = {}) {
+  const spans: NoteSpan[] = [];
+  let last = 0;
+  for (const m of text.matchAll(URL_PATTERN)) {
+    if (m.index > last) {
+      spans.push({ ...style, text: text.slice(last, m.index) });
+    }
+    const url = m[0];
+    spans.push({
+      ...style,
+      text: url,
+      href: url.startsWith("www.") ? `https://${url}` : url,
+    });
+    last = m.index + url.length;
+  }
+  if (last < text.length) spans.push({ ...style, text: text.slice(last) });
+  return spans;
+}
+
+/**
+ * Show notes from plain text: blank lines separate paragraphs, lines that
+ * start with a bullet ("•", "-", "*") become a list, and web addresses
+ * become links.
+ */
+export function notesFromText(text: string): NoteBlock[] {
+  const bullet = /^\s*[•\-*]\s+/;
+  const blocks: NoteBlock[] = [];
+  for (const para of text.split(/\n\s*\n/)) {
+    let lines: string[] = [];
+    let items: NoteSpan[][] = [];
+    const flushLines = () => {
+      const joined = lines.join("\n").trim();
+      if (joined) blocks.push({ type: "p", spans: linkify(joined) });
+      lines = [];
+    };
+    const flushItems = () => {
+      if (items.length) blocks.push({ type: "ul", items });
+      items = [];
+    };
+    for (const line of para.split("\n")) {
+      if (bullet.test(line)) {
+        flushLines();
+        items.push(linkify(line.replace(bullet, "").trim()));
+      } else {
+        flushItems();
+        lines.push(line);
+      }
+    }
+    flushLines();
+    flushItems();
+  }
+  return blocks;
+}
+
+/** An episode's notes as blocks: its full notes, else its short summary. */
+export function notesOf(e: Episode): NoteBlock[] {
+  const notes = e.notes ?? e.blurb;
+  return typeof notes === "string" ? notesFromText(notes) : notes ?? [];
+}
+
+/** Publish date with its year: "Nov 20, 2026". */
+export function formatFullDate(date: Date): string {
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+/** "Season 3 · Episode 7", or whichever part the feed gave. */
+export function episodeNumberLabel(e: Episode): string | undefined {
+  const parts = [
+    e.season ? `Season ${e.season}` : undefined,
+    e.number ? `Episode ${e.number}` : undefined,
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : undefined;
+}
+
+/**
+ * The play button's word for an episode: "Play", "Resume" once started, or
+ * "Play again" once finished.
+ */
+export function playLabel(e: Episode): string {
+  return isPlayed(e) ? "Play again" : isStarted(e) ? "Resume" : "Play";
 }
 
 /** Short publish date: "Nov 23". */

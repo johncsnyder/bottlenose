@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { openEpisode } from "./episode_detail.tsx";
 import type { Feed } from "./feed.ts";
 import { withLocalArtwork } from "./artwork_cache.ts";
 import { loadShowFeed, toggleDownload, toggleSubscription } from "./library.ts";
@@ -91,6 +92,7 @@ export function ShowDetail({ show }: { show: Show }) {
       onToggleSort={() => setNewestFirst(!newestFirst)}
       onShowMore={() => setShown(shown + PAGE)}
       onRetry={retry}
+      onOpenEpisode={openEpisode}
       onPlay={(e) => (e.id === currentId ? togglePlay() : play(e))}
       onToggleDownload={(e) => void toggleDownload(e)}
     />

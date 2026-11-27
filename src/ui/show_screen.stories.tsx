@@ -31,6 +31,7 @@ const meta: Meta<typeof ShowScreen> = {
     onToggleSort: fn(),
     onShowMore: fn(),
     onRetry: fn(),
+    onOpenEpisode: fn(),
     onPlay: fn(),
     onToggleDownload: fn(),
   },

@@ -17,6 +17,7 @@ const meta: Meta<typeof EpisodeItem> = {
     playing: false,
     saved: false,
     downloading: false,
+    onOpen: fn(),
     onPlay: fn(),
     onToggleDownload: fn(),
   },

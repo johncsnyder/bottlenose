@@ -10,8 +10,8 @@ import {
 import { ProgressMini } from "./progress_mini.tsx";
 
 /**
- * An episode on a show's page: date, title and summary, with a play pill and
- * download button.
+ * An episode on a show's page: date, title and summary, which open the
+ * episode's own page, with a play pill and download button below.
  */
 export function EpisodeItem(
   {
@@ -20,6 +20,7 @@ export function EpisodeItem(
     playing,
     saved,
     downloading,
+    onOpen,
     onPlay,
     onToggleDownload,
   }: {
@@ -31,6 +32,8 @@ export function EpisodeItem(
     /** The audio is on the device. */
     saved: boolean;
     downloading: boolean;
+    /** Opens the episode's page. */
+    onOpen: () => void;
     /** Plays the episode, or toggles play/pause when it's the current one. */
     onPlay: () => void;
     onToggleDownload: () => void;
@@ -40,12 +43,21 @@ export function EpisodeItem(
   const played = isPlayed(e) && !current;
   return (
     <li class={played ? "sd-episode played" : "sd-episode"}>
-      <div class="sd-ep-date">
-        {formatPublished(e.publishedAt)} · {formatMinutes(e.minutes)}
-        {isNew(e) && <span class="sd-new">New</span>}
-      </div>
-      <div class="sd-ep-title">{e.title}</div>
-      {e.blurb && <div class="sd-ep-summary">{e.blurb}</div>}
+      <a
+        class="sd-ep-link"
+        href={`#episode-${encodeURIComponent(e.id)}`}
+        onClick={(ev) => {
+          ev.preventDefault();
+          onOpen();
+        }}
+      >
+        <div class="sd-ep-date">
+          {formatPublished(e.publishedAt)} · {formatMinutes(e.minutes)}
+          {isNew(e) && <span class="sd-new">New</span>}
+        </div>
+        <div class="sd-ep-title">{e.title}</div>
+        {e.blurb && <div class="sd-ep-summary">{e.blurb}</div>}
+      </a>
       <div class="sd-ep-actions">
         <button
           type="button"
