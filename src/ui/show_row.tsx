@@ -1,0 +1,46 @@
+import type { Show } from "../shows.ts";
+import { ShowArt } from "./show_art.tsx";
+import { SubscribeButton } from "./subscribe_button.tsx";
+
+/**
+ * A show in a list (Featured, search results): artwork and text that open
+ * the show's page, and a subscribe button.
+ */
+export function ShowRow(
+  { show, meta, desc, subscribed, onOpen, onToggleSubscribe }: {
+    show: Show;
+    /** Small line above the name ("Science · Weekly"). */
+    meta: string;
+    /** Line below the name (pitch or author). */
+    desc?: string;
+    subscribed: boolean;
+    onOpen: () => void;
+    onToggleSubscribe: () => void;
+  },
+) {
+  return (
+    <li>
+      <a
+        class="featured-main"
+        href={`#show-${encodeURIComponent(show.id)}`}
+        onClick={(ev) => {
+          ev.preventDefault();
+          onOpen();
+        }}
+      >
+        <ShowArt show={show} class="featured" />
+        <div class="featured-text">
+          <div class="featured-meta">{meta}</div>
+          <div class="featured-name">{show.name}</div>
+          {desc && <div class="featured-desc">{desc}</div>}
+        </div>
+      </a>
+      <SubscribeButton
+        name={show.name}
+        subscribed={subscribed}
+        class="row"
+        onToggle={onToggleSubscribe}
+      />
+    </li>
+  );
+}

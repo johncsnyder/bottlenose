@@ -1,8 +1,5 @@
 import { Inbox } from "./inbox.tsx";
-import { timeLabel } from "./episodes.ts";
-import { ShowArt } from "./ui/show_art.tsx";
 import { NowPlaying } from "./now_playing.tsx";
-import { PlayButton } from "./ui/play_button.tsx";
 import {
   buffering,
   nowPlaying,
@@ -14,10 +11,13 @@ import {
 } from "./player.ts";
 import { backToRoot } from "./nav.ts";
 import { ShowDetail } from "./show_detail.tsx";
-import { ShowsScreen } from "./shows_screen.tsx";
+import { ShowsTab } from "./shows_tab.tsx";
 import { detailShow, newCount, showOf, type Tab, tab } from "./state.ts";
+import { BottomNav, type NavTab } from "./ui/bottom_nav.tsx";
+import { MiniPlayer } from "./ui/mini_player.tsx";
+import { PlaceholderScreen } from "./ui/placeholder_screen.tsx";
 
-const TABS: { id: Tab; icon: string; label: string }[] = [
+const TABS: NavTab<Tab>[] = [
   { id: "home", icon: "home", label: "Home" },
   { id: "queue", icon: "queue_music", label: "Queue" },
   { id: "inbox", icon: "inbox", label: "Inbox" },
@@ -29,6 +29,10 @@ const TABS: { id: Tab; icon: string; label: string }[] = [
  * App shell: the current screen (its own header + scrolling `main`), then the
  * mini player and bottom navigation pinned below it. Now Playing takes the
  * place of the screen and mini player; the nav stays visible.
+ *
+ * The components here and in the files beside this one hold no markup of
+ * their own: each reads app state and passes it, with callbacks, to a
+ * component in ui/.
  */
 export function App() {
   return (
@@ -36,10 +40,10 @@ export function App() {
       {playerOpen.value ? <NowPlaying /> : (
         <>
           <Screen />
-          <MiniPlayer />
+          <Mini />
         </>
       )}
-      <BottomNav />
+      <Nav />
     </>
   );
 }
@@ -51,97 +55,44 @@ function Screen() {
     case "inbox":
       return <Inbox />;
     case "shows":
-      return <ShowsScreen />;
+      return <ShowsTab />;
     default:
-      return <Placeholder />;
+      return (
+        <PlaceholderScreen
+          title={TABS.find((t) => t.id === tab.value)!.label}
+        />
+      );
   }
 }
 
-function BottomNav() {
+function Nav() {
   return (
-    <nav class="bottom" aria-label="Main">
-      {TABS.map((t) => {
-        const active = tab.value === t.id;
-        return (
-          <a
-            key={t.id}
-            href={`#${t.id}`}
-            class={active ? "active" : undefined}
-            aria-current={active ? "page" : undefined}
-            onClick={(ev) => {
-              ev.preventDefault();
-              // Switching tabs closes Now Playing, show pages and "See all".
-              backToRoot();
-              tab.value = t.id;
-            }}
-          >
-            <i>
-              {t.icon}
-              {t.id === "inbox" && newCount.value > 0 && (
-                <span class="badge">{newCount.value}</span>
-              )}
-            </i>
-            <span>{t.label}</span>
-          </a>
-        );
-      })}
-    </nav>
+    <BottomNav
+      tabs={TABS.map((t) =>
+        t.id === "inbox" ? { ...t, badge: newCount.value } : t
+      )}
+      active={tab.value}
+      onSelect={(id) => {
+        // Switching tabs closes Now Playing, show pages and "See all".
+        backToRoot();
+        tab.value = id;
+      }}
+    />
   );
 }
 
-function MiniPlayer() {
+function Mini() {
   const e = nowPlaying.value;
   if (!e) return null;
   return (
-    <footer class="mini-player">
-      <div class="mini-player-row">
-        <a
-          class="mini-player-info"
-          href="#player"
-          aria-label={`Open player: ${e.title}`}
-          onClick={(ev) => {
-            ev.preventDefault();
-            openPlayer();
-          }}
-        >
-          <ShowArt show={showOf(e)} class="small" />
-          <div class="mini-player-text">
-            <div class="mini-player-title">{e.title}</div>
-            <div class="mini-player-sub">{showOf(e).name} · {timeLabel(e)}</div>
-          </div>
-        </a>
-        <button
-          type="button"
-          class="circle transparent"
-          aria-label="Skip back 15 seconds"
-          onClick={() => skip(-15)}
-        >
-          <i>replay</i>
-        </button>
-        <PlayButton
-          class="large"
-          playing={playing.value}
-          buffering={buffering.value}
-          onToggle={togglePlay}
-        />
-      </div>
-      <div class="mini-player-progress">
-        <span style={{ width: `${Math.round(e.progress * 100)}%` }} />
-      </div>
-    </footer>
-  );
-}
-
-function Placeholder() {
-  const t = TABS.find((t) => t.id === tab.value)!;
-  return (
-    <>
-      <header class="screen-header">
-        <h1>{t.label}</h1>
-      </header>
-      <main class="episode-list">
-        <p class="empty">Coming soon.</p>
-      </main>
-    </>
+    <MiniPlayer
+      episode={e}
+      show={showOf(e)}
+      playing={playing.value}
+      buffering={buffering.value}
+      onOpen={openPlayer}
+      onSkipBack={() => skip(-15)}
+      onTogglePlay={togglePlay}
+    />
   );
 }

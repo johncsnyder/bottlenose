@@ -1033,6 +1033,9 @@ button.sd-retry {
   background: none;
   box-shadow: none;
 }
+.sd-description:not([data-overflows]) > p:not(.open) + button.sd-desc-toggle {
+  display: none;
+}
 button.sd-desc-toggle {
   --_size: 2.25rem;
   --_padding: 0;
@@ -1219,7 +1222,7 @@ button.play-toggle.buffering {
     opacity: 0.45;
   }
 }
-button.play-toggle > .swap {
+button.play-toggle[data-tapped] > .swap {
   animation: play-icon-in 0.2s cubic-bezier(0.2, 0, 0, 1);
 }
 @keyframes play-icon-in {
@@ -1229,7 +1232,7 @@ button.play-toggle > .swap {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  button.play-toggle > .swap {
+  button.play-toggle[data-tapped] > .swap {
     animation: none;
   }
 }

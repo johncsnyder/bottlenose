@@ -1,4 +1,3 @@
-import { useRef } from "preact/hooks";
 import { PauseIcon, PlayIcon } from "./icons.tsx";
 
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -7,17 +6,11 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
  * Round play/pause toggle. Stays a circle when pressed (Beer squares pressed
  * buttons), swaps the icon with a short scale-in, and briefly brightens the
  * background on each tap. `class` sets the size (e.g. "large", "np-play").
- * `buffering` pulses the button while playing. `svgIcons` draws the
- * design's custom play/pause glyphs (Now Playing) instead of Material Symbols.
+ * `buffering` pulses the button while playing. `svgIcons` draws the design's
+ * custom play/pause glyphs (Now Playing) instead of Material Symbols.
  */
 export function PlayButton(
-  {
-    class: cls,
-    playing: isPlaying,
-    buffering = false,
-    svgIcons = false,
-    onToggle,
-  }: {
+  { class: cls, playing, buffering = false, svgIcons = false, onToggle }: {
     class: string;
     playing: boolean;
     buffering?: boolean;
@@ -25,18 +18,18 @@ export function PlayButton(
     onToggle: () => void;
   },
 ) {
-  // Only animate icon swaps caused by tapping this button, not first render.
-  const tapped = useRef(false);
   return (
     <button
       type="button"
       class={`circle no-wave play-toggle ${cls}${
-        isPlaying && buffering ? " buffering" : ""
+        playing && buffering ? " buffering" : ""
       }`}
-      aria-label={isPlaying ? "Pause" : "Play"}
-      aria-busy={isPlaying && buffering}
+      aria-label={playing ? "Pause" : "Play"}
+      aria-busy={playing && buffering}
       onClick={(ev) => {
-        tapped.current = true;
+        // Marks the button so only icon swaps caused by tapping it animate,
+        // not the first render (see `[data-tapped]` in styles.css).
+        ev.currentTarget.dataset.tapped = "";
         onToggle();
         if (!reduceMotion.matches) {
           ev.currentTarget.animate({ opacity: [0.22, 0] }, {
@@ -49,15 +42,12 @@ export function PlayButton(
     >
       {/* Keyed so the new icon remounts and plays its entrance animation. */}
       {svgIcons
-        ? (isPlaying
-          ? <PauseIcon key="pause" class={tapped.current ? "swap" : ""} />
-          : <PlayIcon key="play" class={tapped.current ? "swap" : ""} />)
+        ? (playing
+          ? <PauseIcon key="pause" class="swap" />
+          : <PlayIcon key="play" class="swap" />)
         : (
-          <i
-            key={isPlaying ? "pause" : "play"}
-            class={tapped.current ? "fill swap" : "fill"}
-          >
-            {isPlaying ? "pause" : "play_arrow"}
+          <i key={playing ? "pause" : "play"} class="fill swap">
+            {playing ? "pause" : "play_arrow"}
           </i>
         )}
     </button>

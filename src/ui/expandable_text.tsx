@@ -1,27 +1,36 @@
-import { useLayoutEffect, useRef, useState } from "preact/hooks";
-
-/** Text clamped to three lines, with "Show more" if it overflows. */
-export function ExpandableText({ text }: { text: string }) {
-  const [open, setOpen] = useState(false);
-  const [overflows, setOverflows] = useState(false);
-  const ref = useRef<HTMLParagraphElement>(null);
-  useLayoutEffect(() => {
-    const p = ref.current;
-    if (p && !open) setOverflows(p.scrollHeight > p.clientHeight + 1);
-  }, [text, open]);
+/**
+ * Text clamped to three lines, with a "Show more" toggle if it overflows.
+ * The toggle is hidden by CSS until the text is measured as overflowing (see
+ * `[data-overflows]` in styles.css).
+ */
+export function ExpandableText(
+  { text, open, onToggle }: {
+    text: string;
+    open: boolean;
+    onToggle: () => void;
+  },
+) {
   return (
     <div class="sd-description">
-      <p ref={ref} class={open ? "open" : undefined}>{text}</p>
-      {(overflows || open) && (
-        <button
-          type="button"
-          class="sd-desc-toggle"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          {open ? "Show less" : "Show more"}
-        </button>
-      )}
+      <p
+        class={open ? "open" : undefined}
+        // Runs after every render: while clamped, record whether text is cut.
+        ref={(p) => {
+          if (!p || open) return;
+          const cut = p.scrollHeight > p.clientHeight + 1;
+          p.parentElement?.toggleAttribute("data-overflows", cut);
+        }}
+      >
+        {text}
+      </p>
+      <button
+        type="button"
+        class="sd-desc-toggle"
+        aria-expanded={open}
+        onClick={onToggle}
+      >
+        {open ? "Show less" : "Show more"}
+      </button>
     </div>
   );
 }

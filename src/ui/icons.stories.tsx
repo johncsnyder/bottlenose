@@ -19,7 +19,7 @@ const ICONS = {
   SleepIcon,
 };
 
-const meta: Meta = { title: "Icons" };
+const meta: Meta = { title: "Components/Icons" };
 export default meta;
 
 /** Every custom icon. They draw in the text color. */

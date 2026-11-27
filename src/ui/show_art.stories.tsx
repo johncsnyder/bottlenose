@@ -9,7 +9,7 @@ import {
 const SIZES = ["small", "large", "featured", "tile", "explore", "sd-art"];
 
 const meta: Meta<typeof ShowArt> = {
-  title: "ShowArt",
+  title: "Components/ShowArt",
   component: ShowArt,
   args: { show: SHOW, class: "large" },
   argTypes: {

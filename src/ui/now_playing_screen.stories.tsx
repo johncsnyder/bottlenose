@@ -1,0 +1,106 @@
+import type { Meta, StoryObj } from "@storybook/preact-vite";
+import { useArgs } from "storybook/preview-api";
+import { fn } from "storybook/test";
+import { NowPlayingScreen } from "./now_playing_screen.tsx";
+import { EPISODE, showOf } from "./stories_data.ts";
+import { phone } from "./stories_frame.tsx";
+
+type Props = Parameters<typeof NowPlayingScreen>[0];
+const SPEEDS = [1, 1.25, 1.5, 1.75, 2, 0.8];
+
+const meta: Meta<typeof NowPlayingScreen> = {
+  title: "Screens/NowPlaying",
+  component: NowPlayingScreen,
+  args: {
+    episode: EPISODE,
+    show: showOf(EPISODE),
+    favorite: false,
+    playing: false,
+    buffering: false,
+    speed: 1,
+    position: 432,
+    duration: 960,
+    hasNext: true,
+    onClose: fn(),
+    onToggleFavorite: fn(),
+    onOpenShow: fn(),
+    onSeek: fn(),
+    onSkip: fn(),
+    onCycleSpeed: fn(),
+    onTogglePlay: fn(),
+    onNext: fn(),
+  },
+  argTypes: {
+    show: { control: false },
+    downloaded: { control: { type: "range", min: 0, max: 1, step: 0.01 } },
+  },
+  // Stands in for the player: the controls update the story's args (play,
+  // favorite, speed, and the position when scrubbing or skipping).
+  render: (args) => {
+    const [, update] = useArgs<Props>();
+    const seek = (s: number) =>
+      update({ position: Math.min(Math.max(s, 0), args.duration) });
+    return (
+      <NowPlayingScreen
+        {...args}
+        onToggleFavorite={() => {
+          args.onToggleFavorite();
+          update({ favorite: !args.favorite });
+        }}
+        onTogglePlay={() => {
+          args.onTogglePlay();
+          update({ playing: !args.playing });
+        }}
+        onCycleSpeed={() => {
+          args.onCycleSpeed();
+          const next = (SPEEDS.indexOf(args.speed) + 1) % SPEEDS.length;
+          update({ speed: SPEEDS[next] });
+        }}
+        onSeek={(s) => {
+          args.onSeek(s);
+          seek(s);
+        }}
+        onSkip={(s) => {
+          args.onSkip(s);
+          seek(args.position + s);
+        }}
+      />
+    );
+  },
+  decorators: [phone],
+};
+export default meta;
+
+type Story = StoryObj<typeof NowPlayingScreen>;
+
+export const Paused: Story = {};
+
+export const Playing: Story = { args: { playing: true } };
+
+/** The play button pulses while audio loads. */
+export const Buffering: Story = { args: { playing: true, buffering: true } };
+
+export const Favorite: Story = { args: { favorite: true } };
+
+/** While the audio downloads, a bar under the scrubber shows how much is in. */
+export const Downloading: Story = { args: { downloaded: 0.6 } };
+
+export const FasterSpeed: Story = { args: { speed: 1.5 } };
+
+/** Nothing queued after this episode: "Next" is disabled. */
+export const NoNext: Story = { args: { hasNext: false } };
+
+export const LongEpisode: Story = {
+  args: {
+    episode: {
+      ...EPISODE,
+      title:
+        "Market meltdowns, revisited: five crashes and what they taught us",
+    },
+    position: 3725,
+    duration: 7260,
+  },
+};
+
+/** On a short screen the artwork shrinks to leave room for the controls. */
+export const ShortScreen: Story = { parameters: { phoneHeight: "560px" } };

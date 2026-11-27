@@ -1,17 +1,39 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/preact-vite";
-import { useState } from "preact/hooks";
+import { useArgs } from "storybook/preview-api";
+import { fn } from "storybook/test";
 import { PlayButton } from "./play_button.tsx";
 
+type Props = Parameters<typeof PlayButton>[0];
+
 const meta: Meta<typeof PlayButton> = {
-  title: "PlayButton",
+  title: "Components/PlayButton",
   component: PlayButton,
-  args: { class: "large", playing: false, buffering: false, svgIcons: false },
+  args: {
+    class: "large",
+    playing: false,
+    buffering: false,
+    svgIcons: false,
+    onToggle: fn(),
+  },
   argTypes: {
     class: {
       control: "inline-radio",
       options: ["small", "medium", "large", "np-play"],
     },
-    onToggle: { action: "toggle" },
+  },
+  // Tapping toggles the story's `playing`: the icon swaps with a scale-in and
+  // the button flashes.
+  render: (args) => {
+    const [, update] = useArgs<Props>();
+    return (
+      <PlayButton
+        {...args}
+        onToggle={() => {
+          args.onToggle();
+          update({ playing: !args.playing });
+        }}
+      />
+    );
   },
 };
 export default meta;
@@ -42,18 +64,4 @@ export const NowPlaying: Story = {
 export const NowPlayingPlaying: Story = {
   args: { class: "np-play", svgIcons: true, playing: true },
   decorators: [inTransport],
-};
-
-/** Tap to toggle: the icon swaps with a scale-in and the button flashes. */
-export const Interactive: Story = {
-  render: (args) => {
-    const [playing, setPlaying] = useState(false);
-    return (
-      <PlayButton
-        {...args}
-        playing={playing}
-        onToggle={() => setPlaying(!playing)}
-      />
-    );
-  },
 };

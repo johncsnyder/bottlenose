@@ -1,0 +1,200 @@
+import { type Episode, pluralize } from "../episodes.ts";
+import type { Show } from "../shows.ts";
+import { EpisodeItem } from "./episode_item.tsx";
+import { ExpandableText } from "./expandable_text.tsx";
+import { ShowArt } from "./show_art.tsx";
+
+/** A show's page: header, subscribe, description and the episode list. */
+export function ShowScreen(
+  {
+    show,
+    author,
+    description,
+    descriptionOpen,
+    subscribed,
+    notifying,
+    episodes,
+    total,
+    newestFirst,
+    feed,
+    currentId,
+    playing,
+    savedIds,
+    downloadingIds,
+    onBack,
+    onToggleSubscribe,
+    onToggleNotify,
+    onToggleDescription,
+    onToggleSort,
+    onShowMore,
+    onRetry,
+    onPlay,
+    onToggleDownload,
+  }: {
+    show: Show;
+    author?: string;
+    description?: string;
+    /** The description is expanded past three lines. */
+    descriptionOpen: boolean;
+    subscribed: boolean;
+    /** New-episode notifications are on. */
+    notifying: boolean;
+    /** The episodes to list, in order. */
+    episodes: Episode[];
+    /** How many episodes the show has; more than listed adds "Show more". */
+    total: number;
+    newestFirst: boolean;
+    /** Where loading the show's feed stands ("none" if it has no feed). */
+    feed: "none" | "loading" | "error" | "done";
+    /** The episode loaded in the player. */
+    currentId?: string;
+    /** The player is playing. */
+    playing: boolean;
+    /** Episodes whose audio is on the device. */
+    savedIds: ReadonlySet<string>;
+    /** Episodes being downloaded. */
+    downloadingIds: { has(id: string): boolean };
+    onBack: () => void;
+    onToggleSubscribe: () => void;
+    onToggleNotify: () => void;
+    onToggleDescription: () => void;
+    onToggleSort: () => void;
+    onShowMore: () => void;
+    /** Loads the feed again after an error. */
+    onRetry: () => void;
+    /** Plays the episode, or toggles play/pause when it's the current one. */
+    onPlay: (e: Episode) => void;
+    onToggleDownload: (e: Episode) => void;
+  },
+) {
+  return (
+    <>
+      <header class="sub-header">
+        <button
+          type="button"
+          class="circle transparent"
+          aria-label="Back"
+          onClick={onBack}
+        >
+          <i>chevron_left</i>
+        </button>
+        <span class="max" />
+        <button
+          type="button"
+          class="circle transparent"
+          aria-label="Share show"
+        >
+          <i>share</i>
+        </button>
+        <button
+          type="button"
+          class="circle transparent"
+          aria-label="More options"
+        >
+          <i>more_vert</i>
+        </button>
+      </header>
+
+      <main class="show-detail">
+        <div class="sd-header">
+          <ShowArt show={show} class="sd-art" />
+          <div class="sd-titles">
+            <h1>{show.name}</h1>
+            {author && <div class="sd-author">{author}</div>}
+            <div class="sd-meta">
+              {show.cadence
+                ? `${show.category} · ${show.cadence}`
+                : show.category}
+            </div>
+          </div>
+        </div>
+
+        <div class="sd-actions">
+          <button
+            type="button"
+            class={subscribed ? "sd-subscribe on" : "sd-subscribe"}
+            aria-pressed={subscribed}
+            onClick={onToggleSubscribe}
+          >
+            <i>{subscribed ? "check" : "add"}</i>
+            <span>{subscribed ? "Subscribed" : "Subscribe"}</span>
+          </button>
+          <button
+            type="button"
+            class={notifying ? "circle sd-bell on" : "circle sd-bell"}
+            aria-label={notifying
+              ? "Turn off new episode notifications"
+              : "Notify me about new episodes"}
+            aria-pressed={notifying}
+            onClick={onToggleNotify}
+          >
+            <i class={notifying ? "fill" : undefined}>notifications</i>
+          </button>
+        </div>
+
+        {description && (
+          <ExpandableText
+            text={description}
+            open={descriptionOpen}
+            onToggle={onToggleDescription}
+          />
+        )}
+
+        <section class="sd-episodes" aria-labelledby="sd-eps-h">
+          <div class="sd-episodes-heading">
+            <div class="heading-with-count">
+              <h2 id="sd-eps-h">Episodes</h2>
+              <span>{pluralize(total, "episode")}</span>
+            </div>
+            <button
+              type="button"
+              class="transparent sort-button"
+              aria-label={`Sorted ${
+                newestFirst ? "newest" : "oldest"
+              } first. Tap to reverse.`}
+              onClick={onToggleSort}
+            >
+              <i>sort</i>
+              <span>{newestFirst ? "Newest first" : "Oldest first"}</span>
+            </button>
+          </div>
+          <ul>
+            {episodes.map((e) => (
+              <EpisodeItem
+                key={e.id}
+                episode={e}
+                current={currentId === e.id}
+                playing={playing}
+                saved={savedIds.has(e.id)}
+                downloading={downloadingIds.has(e.id)}
+                onPlay={() => onPlay(e)}
+                onToggleDownload={() => onToggleDownload(e)}
+              />
+            ))}
+          </ul>
+          {total > episodes.length && (
+            <button type="button" class="border sd-more" onClick={onShowMore}>
+              Show more episodes
+            </button>
+          )}
+          {feed === "loading" && total === 0 && (
+            <p class="section-empty">Loading episodes…</p>
+          )}
+          {feed === "error" && (
+            <p class="section-empty">
+              {total
+                ? "Couldn’t check for new episodes."
+                : "Couldn’t load this show’s episodes."}{" "}
+              <button type="button" class="sd-retry" onClick={onRetry}>
+                Try again
+              </button>
+            </p>
+          )}
+          {feed !== "loading" && feed !== "error" && total === 0 && (
+            <p class="section-empty">No episodes yet.</p>
+          )}
+        </section>
+      </main>
+    </>
+  );
+}

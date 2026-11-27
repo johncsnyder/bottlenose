@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/preact-vite";
 import { ProgressMini } from "./progress_mini.tsx";
 
 const meta: Meta<typeof ProgressMini> = {
-  title: "ProgressMini",
+  title: "Components/ProgressMini",
   component: ProgressMini,
   args: { progress: 0.4 },
   argTypes: {

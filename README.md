@@ -16,13 +16,20 @@ deno task test
 ```
 
 - `src/main.tsx`: app entry (mounts the Preact app)
-- `src/app.tsx`: app shell (current screen, mini player, bottom nav)
-- `src/inbox.tsx`: Inbox screen
-- `src/shows_screen.tsx`: Shows tab and its "Featured" page
-- `src/show_detail.tsx`: show page (description, subscribe, episode list)
+- `src/app.tsx`, `inbox.tsx`, `shows_tab.tsx`, `show_detail.tsx`,
+  `now_playing.tsx`: the app's side of each screen. They hold no markup: each
+  reads app state (signals, plus local state such as the sort order), and passes
+  it with callbacks to a component in `src/ui/`
 - `src/feed.ts`: loads a show's RSS feed in the browser (description, episodes)
-- `src/ui/`: basic components, which take props and know nothing of app state,
-  each with stories in `*.stories.tsx` (see "Storybook")
+- `src/ui/`: everything that is drawn. Components here are plain functions of
+  their props: no hooks, signals or app state (`ui_test.ts` checks their
+  imports). Each has stories in `*.stories.tsx` (see "Storybook")
+  - `*_screen.tsx`: whole screens (Inbox, Shows, Featured, a show's page, Now
+    Playing, placeholder)
+  - `episode_row.tsx`, `episode_item.tsx`: an episode in the Inbox and on a
+    show's page
+  - `show_row.tsx`: a show in a list (Featured, search results)
+  - `mini_player.tsx`, `bottom_nav.tsx`: the bars pinned below a screen
   - `show_art.tsx`: show artwork (cover image over a monogram placeholder)
   - `hero_art.tsx`: the large Now Playing cover
   - `icons.tsx`: custom SVG icons from the design (Now Playing transport)
@@ -32,7 +39,6 @@ deno task test
   - `expandable_text.tsx`: text clamped to three lines with "Show more"
   - `progress_mini.tsx`: small played-progress bar
 - `src/nav.ts`: history entries so Android back closes in-app views
-- `src/now_playing.tsx`: full-screen Now Playing view
 - `src/player.ts`: playback state and controls, driving one `<audio>` element
   (sample episodes have no audio, so theirs is simulated)
 - `src/audio_stream.ts`: plays MP3s from the on-device cache (Media Source
@@ -91,24 +97,32 @@ Inter and Space Grotesk are self-hosted from `@fontsource-variable`.
 
 ## Storybook
 
-[Storybook](https://storybook.js.org) shows the components in `src/ui/` on their
-own, in each of their states.
+[Storybook](https://storybook.js.org) shows the components and screens in
+`src/ui/` on their own, in each of their states.
 
 ```sh
 deno task storybook        # http://localhost:6006
 deno task storybook:build  # static site in storybook-static/
 ```
 
-Stories sit beside their component (`src/ui/play_button.stories.tsx`). They use
-the app's real stylesheets (Beer CSS, `theme.css`, `styles.css`), which
-`.storybook/main.ts` serves and `.storybook/preview-head.html` links, so a
-component looks as it does in the app. The toolbar's theme menu switches between
-light and dark. Some styles only apply inside a parent from the app
-(`.np-transport`, `.episode-meta`); those stories wrap the component in it.
+Stories sit beside their component (`src/ui/play_button.stories.tsx`), grouped
+as Components, Screens and App. They use the app's real stylesheets (Beer CSS,
+`theme.css`, `styles.css`), which `.storybook/main.ts` serves and
+`.storybook/preview-head.html` links, so a component looks as it does in the
+app. The toolbar's theme menu switches between light and dark.
+
+A story stands in for the app: its args are the component's props, and where a
+control should respond (a chip, the play button, a subscribe toggle), the
+story's `render` updates the args with Storybook's `useArgs`, so the Controls
+panel follows along. Other callbacks are logged in the Actions panel. Sample
+data is in `stories_data.ts`. Some styles only apply inside a parent from the
+app; `stories_frame.tsx` has decorators for those, including a phone-sized
+`#app` for screens.
 
 Storybook runs on Vite, which is used for nothing else: the app is still bundled
 by `deno bundle`. Deno warns at startup that `@storybook/preact` wants Preact
-10; it works with Preact 11.
+10; it works with Preact 11. `.storybook/preview.tsx` replaces that package's
+render function, which rebuilt a story's DOM on every change of its args.
 
 ## Testing on a phone
 

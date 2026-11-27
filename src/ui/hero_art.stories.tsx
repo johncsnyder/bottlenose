@@ -10,7 +10,7 @@ const slot = (width: string, height: string): Decorator => (Story) => (
 );
 
 const meta: Meta<typeof HeroArt> = {
-  title: "HeroArt",
+  title: "Components/HeroArt",
   component: HeroArt,
   args: { show: SHOW },
   argTypes: { show: { control: false } },

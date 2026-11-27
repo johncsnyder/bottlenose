@@ -1,0 +1,81 @@
+import type { Meta, StoryObj } from "@storybook/preact-vite";
+import { groupByRecency } from "../episodes.ts";
+import { BottomNav } from "./bottom_nav.tsx";
+import { InboxScreen } from "./inbox_screen.tsx";
+import { MiniPlayer } from "./mini_player.tsx";
+import { NowPlayingScreen } from "./now_playing_screen.tsx";
+import { EPISODE, EPISODES, showOf, TABS } from "./stories_data.ts";
+import { phone } from "./stories_frame.tsx";
+
+const noop = () => {};
+
+/**
+ * How the app shell stacks the pieces: a screen, then the mini player and
+ * bottom navigation pinned below it. These are fixed pictures; the pieces'
+ * own stories are the interactive ones.
+ */
+const meta: Meta = { title: "App/Shell", decorators: [phone] };
+export default meta;
+
+const nav = <BottomNav tabs={TABS} active="inbox" onSelect={noop} />;
+
+/** A screen with the mini player and navigation below it. */
+export const ScreenWithPlayer: StoryObj = {
+  render: () => (
+    <>
+      <InboxScreen
+        newCount={5}
+        refreshing={false}
+        filter="all"
+        groups={groupByRecency(EPISODES)}
+        hasOlder={false}
+        showOf={showOf}
+        savedIds={new Set(["e3", "e6"])}
+        downloading={new Map()}
+        onRefresh={noop}
+        onFilter={noop}
+        onShowOlder={noop}
+        onPlay={noop}
+        onToggleDownload={noop}
+      />
+      <MiniPlayer
+        episode={EPISODE}
+        show={showOf(EPISODE)}
+        playing
+        buffering={false}
+        onOpen={noop}
+        onSkipBack={noop}
+        onTogglePlay={noop}
+      />
+      {nav}
+    </>
+  ),
+};
+
+/** Now Playing takes the place of the screen and mini player; the nav stays. */
+export const NowPlayingOpen: StoryObj = {
+  render: () => (
+    <>
+      <NowPlayingScreen
+        episode={EPISODE}
+        show={showOf(EPISODE)}
+        favorite={false}
+        playing
+        buffering={false}
+        speed={1}
+        position={432}
+        duration={960}
+        hasNext
+        onClose={noop}
+        onToggleFavorite={noop}
+        onOpenShow={noop}
+        onSeek={noop}
+        onSkip={noop}
+        onCycleSpeed={noop}
+        onTogglePlay={noop}
+        onNext={noop}
+      />
+      {nav}
+    </>
+  ),
+};

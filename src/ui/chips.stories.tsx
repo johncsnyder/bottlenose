@@ -1,49 +1,57 @@
 import type { Meta, StoryObj } from "@storybook/preact-vite";
-import { useState } from "preact/hooks";
+import { useArgs } from "storybook/preview-api";
+import { fn } from "storybook/test";
 import { FILTERS } from "../episodes.ts";
 import { CATEGORIES } from "../shows.ts";
 import { Chips } from "./chips.tsx";
 
-type Option = { id: string; label: string };
-const categories: Option[] = CATEGORIES.map((c) => ({ id: c, label: c }));
+type Props = Parameters<typeof Chips<string>>[0];
 
-/** Holds the selection so the chips can be clicked. */
-function Stateful(
-  { label, options, width }: {
-    label: string;
-    options: Option[];
-    width?: string;
+const categories = CATEGORIES.map((c) => ({ id: c, label: c }));
+
+const meta: Meta<Props> = {
+  title: "Components/Chips",
+  component: Chips,
+  args: {
+    label: "Filter episodes",
+    options: FILTERS,
+    value: "all",
+    onChange: fn(),
   },
-) {
-  const [value, setValue] = useState(options[0].id);
-  return (
-    <div style={{ width }}>
+  // Clicking a chip selects it by updating the story's `value`.
+  render: (args) => {
+    const [, update] = useArgs<Props>();
+    return (
       <Chips
-        label={label}
-        options={options}
-        value={value}
-        onChange={setValue}
+        {...args}
+        onChange={(value) => {
+          args.onChange(value);
+          update({ value });
+        }}
       />
-    </div>
-  );
-}
-
-const meta: Meta = { title: "Chips" };
+    );
+  },
+};
 export default meta;
 
+type Story = StoryObj<Props>;
+
 /** The Inbox filters. */
-export const Filters: StoryObj = {
-  render: () => <Stateful label="Filter episodes" options={FILTERS} />,
-};
+export const Filters: Story = {};
 
 /** Explore's categories. */
-export const Categories: StoryObj = {
-  render: () => <Stateful label="Categories" options={categories} />,
+export const Categories: Story = {
+  args: { label: "Categories", options: categories, value: "All" },
 };
 
 /** In a narrow space the row scrolls sideways. */
-export const Scrolling: StoryObj = {
-  render: () => (
-    <Stateful label="Categories" options={categories} width="18rem" />
-  ),
+export const Scrolling: Story = {
+  args: { label: "Categories", options: categories, value: "All" },
+  decorators: [
+    (Story) => (
+      <div style={{ width: "18rem" }}>
+        <Story />
+      </div>
+    ),
+  ],
 };
