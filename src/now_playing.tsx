@@ -5,11 +5,12 @@ import {
   cycleSpeed,
   downloaded,
   duration,
+  endScrub,
   nowPlaying,
   playing,
   playNext,
   position,
-  seek,
+  scrubTo,
   skip,
   speed,
   togglePlay,
@@ -42,7 +43,8 @@ export function NowPlaying() {
       // Close the player, then open the page beneath it.
       onOpenShow={() => backThen(() => openShow(show))}
       onOpenEpisode={() => backThen(() => openEpisode(e))}
-      onSeek={seek}
+      onScrub={scrubTo}
+      onScrubEnd={endScrub}
       onSkip={skip}
       onCycleSpeed={cycleSpeed}
       onTogglePlay={togglePlay}

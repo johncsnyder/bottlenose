@@ -25,7 +25,8 @@ const meta: Meta<typeof NowPlayingScreen> = {
     onToggleFavorite: fn(),
     onOpenShow: fn(),
     onOpenEpisode: fn(),
-    onSeek: fn(),
+    onScrub: fn(),
+    onScrubEnd: fn(),
     onSkip: fn(),
     onCycleSpeed: fn(),
     onTogglePlay: fn(),
@@ -57,8 +58,8 @@ const meta: Meta<typeof NowPlayingScreen> = {
           const next = (SPEEDS.indexOf(args.speed) + 1) % SPEEDS.length;
           update({ speed: SPEEDS[next] });
         }}
-        onSeek={(s) => {
-          args.onSeek(s);
+        onScrub={(s) => {
+          args.onScrub(s);
           seek(s);
         }}
         onSkip={(s) => {

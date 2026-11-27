@@ -32,7 +32,8 @@ export function NowPlayingScreen(
     onToggleFavorite,
     onOpenShow,
     onOpenEpisode,
-    onSeek,
+    onScrub,
+    onScrubEnd,
     onSkip,
     onCycleSpeed,
     onTogglePlay,
@@ -62,8 +63,10 @@ export function NowPlayingScreen(
     onOpenShow: () => void;
     /** Opens the episode's page (from its title). */
     onOpenEpisode: () => void;
-    /** Moves to a position in seconds. */
-    onSeek: (seconds: number) => void;
+    /** The scrubber is being dragged to a position, in seconds. */
+    onScrub: (seconds: number) => void;
+    /** The user let go of the scrubber, at the last `onScrub` position. */
+    onScrubEnd: () => void;
     /** Moves by a number of seconds (negative goes back). */
     onSkip: (seconds: number) => void;
     onCycleSpeed: () => void;
@@ -185,7 +188,9 @@ export function NowPlayingScreen(
               "--played": alongTrack(duration ? position / duration : 0),
               "--downloaded": alongTrack(downloaded ?? 0),
             }}
-            onInput={(ev) => onSeek(Number(ev.currentTarget.value))}
+            // "input" fires all through a drag, "change" once on release.
+            onInput={(ev) => onScrub(Number(ev.currentTarget.value))}
+            onChange={onScrubEnd}
           />
           <div class="np-times">
             <span>{formatClock(position)}</span>

@@ -60,9 +60,20 @@ const mediaDuration = signal<number | undefined>(undefined);
 export const duration = computed(() =>
   mediaDuration.value ?? (nowPlaying.value?.minutes ?? 0) * 60
 );
-/** Playback position in seconds, derived from the episode's progress. */
+/**
+ * Where the user is dragging the scrubber to, in seconds, while they drag.
+ * Nothing is sought or loaded until they let go (see `scrubTo`).
+ */
+const scrub = signal<number | undefined>(undefined);
+/** Playback was on when the drag began, and should pick up after it. */
+let resumeAfterScrub = false;
+
+/**
+ * Position shown in seconds: where the scrubber is being dragged, else the
+ * episode's progress.
+ */
 export const position = computed(() =>
-  (nowPlaying.value?.progress ?? 0) * duration.value
+  scrub.value ?? (nowPlaying.value?.progress ?? 0) * duration.value
 );
 
 /**
@@ -178,6 +189,8 @@ on("ended", () => {
 // Keep our state in step when something else pauses or resumes the audio
 // (headphones unplugged, a call, media keys).
 on("pause", () => {
+  // Not while scrubbing: that pause is ours, and playback resumes after.
+  if (scrub.value !== undefined) return;
   if (loaded?.ready && !audio.ended) playing.value = false;
 });
 on("play", () => {
@@ -210,6 +223,33 @@ export function seek(seconds: number): void {
 }
 
 export const skip = (seconds: number) => seek(position.value + seconds);
+
+/**
+ * Follows the scrubber while the user drags it. The audio is paused for the
+ * length of the drag and nothing is sought or fetched, so it doesn't stutter
+ * through every position on the way; `endScrub` does the one real seek.
+ */
+export function scrubTo(seconds: number): void {
+  if (!nowPlaying.value || duration.value === 0) return;
+  if (scrub.value === undefined) {
+    resumeAfterScrub = playing.value;
+    scrub.value = seconds; // set first: the pause handler checks it
+    audio.pause();
+  }
+  scrub.value = Math.min(duration.value, Math.max(0, seconds));
+}
+
+/** The user let go of the scrubber: seek there, and resume if it was playing. */
+export function endScrub(): void {
+  const target = scrub.value;
+  if (target === undefined) return;
+  scrub.value = undefined;
+  const resume = resumeAfterScrub;
+  resumeAfterScrub = false;
+  seek(target);
+  // `playing` stayed on through the drag unless the seek ran off the end.
+  if (resume && playing.value && loaded?.ready) startPlayback();
+}
 
 export function togglePlay(): void {
   const e = nowPlaying.value;
@@ -279,7 +319,7 @@ export const closePlayer = back;
 
 // Simulated playback clock, for episodes without audio.
 setInterval(() => {
-  if (playing.value && !loaded) skip(speed.value);
+  if (playing.value && !loaded && scrub.value === undefined) skip(speed.value);
 }, 1000);
 // Persist position periodically and when the app is backgrounded.
 setInterval(() => playing.value && void saveProgress(), 15_000);
