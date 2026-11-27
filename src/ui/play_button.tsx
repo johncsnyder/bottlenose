@@ -1,20 +1,16 @@
-import { PauseIcon, PlayIcon } from "./icons.tsx";
-
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 /**
  * Round play/pause toggle. Stays a circle when pressed (Beer squares pressed
  * buttons), swaps the icon with a short scale-in, and briefly brightens the
  * background on each tap. `class` sets the size (e.g. "large", "np-play").
- * `buffering` pulses the button while playing. `svgIcons` draws the design's
- * custom play/pause glyphs (Now Playing) instead of Material Symbols.
+ * `buffering` pulses the button while playing.
  */
 export function PlayButton(
-  { class: cls, playing, buffering = false, svgIcons = false, onToggle }: {
+  { class: cls, playing, buffering = false, onToggle }: {
     class: string;
     playing: boolean;
     buffering?: boolean;
-    svgIcons?: boolean;
     onToggle: () => void;
   },
 ) {
@@ -41,15 +37,9 @@ export function PlayButton(
       }}
     >
       {/* Keyed so the new icon remounts and plays its entrance animation. */}
-      {svgIcons
-        ? (playing
-          ? <PauseIcon key="pause" class="swap" />
-          : <PlayIcon key="play" class="swap" />)
-        : (
-          <i key={playing ? "pause" : "play"} class="fill swap">
-            {playing ? "pause" : "play_arrow"}
-          </i>
-        )}
+      <i key={playing ? "pause" : "play"} class="fill swap">
+        {playing ? "pause" : "play_arrow"}
+      </i>
     </button>
   );
 }

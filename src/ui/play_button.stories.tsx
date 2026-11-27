@@ -12,7 +12,6 @@ const meta: Meta<typeof PlayButton> = {
     class: "large",
     playing: false,
     buffering: false,
-    svgIcons: false,
     onToggle: fn(),
   },
   argTypes: {
@@ -48,20 +47,20 @@ export const Playing: Story = { args: { playing: true } };
 /** Pulses while audio loads. */
 export const Buffering: Story = { args: { playing: true, buffering: true } };
 
-/** "np-play" takes its outlined look from Now Playing's transport row. */
+/** "np-play" takes its size from Now Playing's transport row. */
 const inTransport: Decorator = (Story) => (
   <div class="np-transport">
     <Story />
   </div>
 );
 
-/** The outlined Now Playing button, with the design's own play/pause glyphs. */
+/** The larger button in Now Playing's transport row. */
 export const NowPlaying: Story = {
-  args: { class: "np-play", svgIcons: true },
+  args: { class: "np-play" },
   decorators: [inTransport],
 };
 
 export const NowPlayingPlaying: Story = {
-  args: { class: "np-play", svgIcons: true, playing: true },
+  args: { class: "np-play", playing: true },
   decorators: [inTransport],
 };

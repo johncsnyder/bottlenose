@@ -59,35 +59,6 @@ export const SkipNextIcon = () => (
   </svg>
 );
 
-/** Play triangle; nudged right so it looks centered in a circle. */
-export const PlayIcon = ({ class: cls }: { class?: string }) => (
-  <svg
-    aria-hidden="true"
-    class={cls}
-    width="22"
-    height="22"
-    viewBox="0 0 24 24"
-    fill="currentColor"
-    style={{ marginLeft: "3px" }}
-  >
-    <path d="M5 3v18l15-9z" />
-  </svg>
-);
-
-export const PauseIcon = ({ class: cls }: { class?: string }) => (
-  <svg
-    aria-hidden="true"
-    class={cls}
-    width="20"
-    height="20"
-    viewBox="0 0 24 24"
-    fill="currentColor"
-  >
-    <rect x="5.5" y="4" width="4.5" height="16" rx="1" />
-    <rect x="14" y="4" width="4.5" height="16" rx="1" />
-  </svg>
-);
-
 /** "Zzz", for the sleep timer. */
 export const SleepIcon = () => (
   <svg

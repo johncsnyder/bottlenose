@@ -10,9 +10,9 @@ type Props = Parameters<typeof SubscribeButton>[0];
 const meta: Meta<typeof SubscribeButton> = {
   title: "Components/SubscribeButton",
   component: SubscribeButton,
-  args: { name: SHOW.name, subscribed: false, class: "row", onToggle: fn() },
+  args: { name: SHOW.name, subscribed: false, class: "in-row", onToggle: fn() },
   argTypes: {
-    class: { control: "inline-radio", options: ["row", "on-art"] },
+    class: { control: "inline-radio", options: ["in-row", "on-art"] },
   },
   // Clicking toggles the story's `subscribed`.
   render: (args) => {

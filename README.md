@@ -30,6 +30,8 @@ deno task test
     show's page
   - `show_row.tsx`: a show in a list (Featured, search results)
   - `mini_player.tsx`, `bottom_nav.tsx`: the bars pinned below a screen
+  - `transport_controls.tsx`: Now Playing's row of playback controls (speed,
+    skips, play/pause, next)
   - `show_art.tsx`: show artwork (cover image over a monogram placeholder)
   - `hero_art.tsx`: the large Now Playing cover
   - `icons.tsx`: custom SVG icons from the design (Now Playing transport)

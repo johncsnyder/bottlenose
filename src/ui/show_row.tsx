@@ -38,7 +38,7 @@ export function ShowRow(
       <SubscribeButton
         name={show.name}
         subscribed={subscribed}
-        class="row"
+        class="in-row"
         onToggle={onToggleSubscribe}
       />
     </li>

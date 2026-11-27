@@ -1,19 +1,8 @@
-import {
-  type Episode,
-  formatClock,
-  formatDate,
-  formatSpeed,
-} from "../episodes.ts";
+import { type Episode, formatClock, formatDate } from "../episodes.ts";
 import type { Show } from "../shows.ts";
 import { HeroArt } from "./hero_art.tsx";
-import {
-  FastForwardIcon,
-  RewindIcon,
-  SkipNextIcon,
-  SleepIcon,
-  SpeedIcon,
-} from "./icons.tsx";
-import { PlayButton } from "./play_button.tsx";
+import { SleepIcon } from "./icons.tsx";
+import { TransportControls } from "./transport_controls.tsx";
 
 /** Now Playing: the full-screen player, shown in place of the current screen. */
 export function NowPlayingScreen(
@@ -174,53 +163,16 @@ export function NowPlayingScreen(
           </div>
         </div>
 
-        <div class="np-transport">
-          <button
-            type="button"
-            class="transparent np-ctl np-speed"
-            aria-label={`Playback speed ${formatSpeed(speed)}, tap to change`}
-            onClick={onCycleSpeed}
-          >
-            <SpeedIcon />
-            <span class="np-ctl-label">{speed.toFixed(2)}</span>
-          </button>
-          <button
-            type="button"
-            class="transparent np-ctl np-skip"
-            aria-label="Skip back 10 seconds"
-            onClick={() => onSkip(-10)}
-          >
-            <RewindIcon />
-            <span class="np-ctl-label" aria-hidden="true">10</span>
-          </button>
-          <PlayButton
-            class="np-play"
-            svgIcons
-            playing={playing}
-            buffering={buffering}
-            onToggle={onTogglePlay}
-          />
-          <button
-            type="button"
-            class="transparent np-ctl np-skip"
-            aria-label="Skip forward 30 seconds"
-            onClick={() => onSkip(30)}
-          >
-            <FastForwardIcon />
-            <span class="np-ctl-label" aria-hidden="true">30</span>
-          </button>
-          <button
-            type="button"
-            class="transparent np-ctl np-next"
-            aria-label="Next episode"
-            disabled={!hasNext}
-            onClick={onNext}
-          >
-            <SkipNextIcon />
-            {/* Empty label keeps the icon level with the others. */}
-            <span class="np-ctl-label" aria-hidden="true" />
-          </button>
-        </div>
+        <TransportControls
+          playing={playing}
+          buffering={buffering}
+          speed={speed}
+          hasNext={hasNext}
+          onCycleSpeed={onCycleSpeed}
+          onSkip={onSkip}
+          onTogglePlay={onTogglePlay}
+          onNext={onNext}
+        />
       </div>
     </div>
   );

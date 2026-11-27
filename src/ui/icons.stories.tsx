@@ -1,8 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/preact-vite";
 import {
   FastForwardIcon,
-  PauseIcon,
-  PlayIcon,
   RewindIcon,
   SkipNextIcon,
   SleepIcon,
@@ -12,8 +10,6 @@ import {
 const ICONS = {
   SpeedIcon,
   RewindIcon,
-  PlayIcon,
-  PauseIcon,
   FastForwardIcon,
   SkipNextIcon,
   SleepIcon,

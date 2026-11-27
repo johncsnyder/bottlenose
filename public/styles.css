@@ -524,26 +524,25 @@ nav.bottom .badge {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.625rem;
+  gap: 0.25rem;
   padding: 0.75rem 1.25rem 0;
 }
-/* Speed, skips and next: icon over a small label. */
+/*
+ * Speed, skips and next: icon over a small label. All four are the same
+ * size, so the row is symmetric about the play button and each has the same
+ * hover and press shape.
+ */
 .np-transport > button.np-ctl {
   --_size: 3.75rem;
   --_padding: 0;
   inline-size: 3.5rem;
   min-inline-size: 0;
+  margin: 0;
   padding: 0;
   flex-direction: column;
   gap: 0.3125rem;
   border-radius: 0.875rem;
   color: var(--on-surface-strong);
-}
-.np-transport > button.np-speed {
-  inline-size: 2.8125rem;
-}
-.np-transport > button.np-next {
-  inline-size: 1.6875rem;
 }
 .np-ctl-label {
   min-block-size: 0.75rem;
@@ -553,15 +552,17 @@ nav.bottom .badge {
   color: color-mix(in srgb, var(--on-surface) 60%, var(--on-surface-variant));
   font-variant-numeric: tabular-nums;
 }
-/* Outlined play/pause, raised to line up with the icons, not the labels. */
+/*
+ * Play/pause: filled like the mini player's, but larger, and raised to line
+ * up with the icons, not the labels.
+ */
 .np-transport > button.np-play {
-  --_size: 2.625rem;
-  box-sizing: border-box;
-  margin: 0 0.25rem 1.0625rem;
+  --_size: 3.5rem;
+  margin: 0 0.5rem 1.0625rem;
   padding: 0;
-  border: 2.5px solid var(--on-surface-strong);
-  background: transparent;
-  color: var(--on-surface-strong);
+}
+.np-transport > button.np-play > i {
+  --_size: 1.75rem;
 }
 
 /* Shared */
@@ -630,7 +631,7 @@ button.subscribe.on-art:not(.on) {
   background: var(--surface);
   color: var(--on-surface-strong);
 }
-button.subscribe.row:not(.on) {
+button.subscribe.in-row:not(.on) {
   background: transparent;
   border: 1.5px solid var(--outline);
   color: var(--on-surface);
