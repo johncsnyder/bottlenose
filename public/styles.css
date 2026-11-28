@@ -212,6 +212,11 @@ body {
 .episode-meta > span {
   white-space: nowrap;
 }
+/* Marked new */
+.episode-meta .episode-new {
+  color: var(--primary);
+  font-weight: 700;
+}
 /* On the device: a filled check. Downloading: an icon and the percentage. */
 .episode-meta .saved {
   display: inline-flex;

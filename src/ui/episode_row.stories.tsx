@@ -10,6 +10,7 @@ const meta: Meta<typeof EpisodeRow> = {
   args: {
     episode: UNPLAYED,
     show: showOf(UNPLAYED),
+    isNew: false,
     saved: false,
     onOpen: fn(),
     onMore: fn(),
@@ -60,3 +61,6 @@ export const Selecting: Story = { args: { selected: false } };
 
 /** Selected: its check is filled and the row is tinted. */
 export const Selected: Story = { args: { selected: true } };
+
+/** Came into the Inbox and hasn't been played or archived since. */
+export const New: Story = { args: { isNew: true } };

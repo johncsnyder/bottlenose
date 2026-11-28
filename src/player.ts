@@ -15,6 +15,7 @@ import {
   findEpisode,
   inbox,
   loadState,
+  markSeen,
   queue,
   saveProgress,
   setProgress,
@@ -264,6 +265,7 @@ export function togglePlay(): void {
   playing.value = !playing.value;
   if (playing.value && e) {
     // Starting an episode that was only cued: as `play` would.
+    markSeen(e.id);
     if (e.progress >= 1) setProgress(e.id, 0);
     if (queue.ids.value.has(e.id)) queue.toggle(e.id);
   }
@@ -290,6 +292,7 @@ export function cycleSpeed(): void {
 export function play(e: Episode): void {
   void saveProgress();
   previewId.value = undefined;
+  markSeen(e.id);
   if (queue.ids.value.has(e.id)) queue.toggle(e.id); // its turn has come
   nowPlayingId.value = e.id;
   if (e.progress >= 1) setProgress(e.id, 0);

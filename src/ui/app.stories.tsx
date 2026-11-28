@@ -29,6 +29,7 @@ const inboxShell = (menu?: Episode) => (
       groups={groupByRecency(EPISODES)}
       hasOlder={false}
       showOf={showOf}
+      newIds={new Set(["e1", "e2"])}
       savedIds={new Set(["e3", "e6"])}
       downloading={new Map()}
       pendingIds={new Set()}

@@ -2,7 +2,6 @@ import {
   type Episode,
   formatMinutes,
   formatPublished,
-  isNew,
   isPlayed,
   isStarted,
   timeLabel,
@@ -16,6 +15,7 @@ import { ProgressMini } from "./progress_mini.tsx";
 export function EpisodeItem(
   {
     episode: e,
+    isNew,
     current,
     playing,
     saved,
@@ -25,6 +25,8 @@ export function EpisodeItem(
     onToggleDownload,
   }: {
     episode: Episode;
+    /** Marked new: it came into the Inbox and hasn't been played since. */
+    isNew: boolean;
     /** This is the episode loaded in the player. */
     current: boolean;
     /** The player is playing (only matters when `current`). */
@@ -53,7 +55,7 @@ export function EpisodeItem(
       >
         <div class="sd-ep-date">
           {formatPublished(e.publishedAt)} · {formatMinutes(e.minutes)}
-          {isNew(e) && <span class="sd-new">New</span>}
+          {isNew && <span class="sd-new">New</span>}
         </div>
         <div class="sd-ep-title">{e.title}</div>
         {e.blurb && <div class="sd-ep-summary">{e.blurb}</div>}

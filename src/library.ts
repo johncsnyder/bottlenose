@@ -7,17 +7,19 @@ import { signal } from "@preact/signals";
 import { dropArtwork, keepArtwork } from "./artwork_cache.ts";
 import { dropEpisode } from "./audio_cache.ts";
 import { ChunkStream } from "./audio_stream.ts";
-import type { Episode } from "./episodes.ts";
+import { type Episode, notYetKept, releasedRecently } from "./episodes.ts";
 import { type Feed, loadFeed } from "./feed.ts";
 import { isNative } from "./net.ts";
 import type { Show } from "./shows.ts";
 import {
+  addToInbox,
   catalog,
   downloading,
   downloads,
   feedKey,
   isSampleShow,
   pendingDownloads,
+  removeFromInbox,
   savedAudio,
   savedIds,
   savedShows,
@@ -74,6 +76,9 @@ function persist(show: Show, feed?: Feed): void {
 /**
  * Loads a show's feed into the episode catalog (and onto the device, if
  * subscribed). `fresh` skips this session's copy to get the latest.
+ *
+ * For a subscribed show, episodes that weren't in the copy on the device
+ * have come out since it was made: they go in the Inbox, marked new.
  */
 export async function loadShowFeed(
   show: Show,
@@ -81,10 +86,17 @@ export async function loadShowFeed(
 ): Promise<Feed> {
   if (!show.feedUrl) throw new Error(`${show.name} has no feed`);
   const feed = await loadFeed(show.feedUrl, show.id, { fresh });
+  const kept = catalog.value.get(show.id);
   setCatalog(show.id, feed.episodes);
-  if (isSubscribed(show.id)) persist(show, feed);
+  if (isSubscribed(show.id)) {
+    if (kept) addToInbox(notYetKept(kept, listOf(show.id)));
+    persist(show, feed);
+  }
   return feed;
 }
+
+/** A show's episodes as the catalog has them (with any progress made). */
+const listOf = (showId: string) => catalog.value.get(showId) ?? [];
 
 /** Fetches the latest episodes of every subscribed show. */
 export async function refreshSubscriptions(): Promise<void> {
@@ -111,12 +123,16 @@ export async function refreshSubscriptions(): Promise<void> {
  * Subscribes to or unsubscribes from `show`. Directory shows are saved (or
  * forgotten) along with their episode list and cover images, so "Your shows"
  * and the Inbox can list them offline.
+ *
+ * Subscribing puts only the show's recent episodes in the Inbox (see
+ * `releasedRecently`); unsubscribing takes the show's episodes out.
  */
 export function toggleSubscription(show: Show): void {
   const adding = !isSubscribed(show.id);
   subscriptions.toggle(show.id);
   if (isSampleShow(show.id)) return; // made up: nothing to keep
   if (!adding) {
+    removeFromInbox(listOf(show.id));
     saveShow(show.id, undefined);
     void store.del(feedKey(show.id));
     void dropArtwork(show);
@@ -124,9 +140,17 @@ export function toggleSubscription(show: Show): void {
   }
   saveShow(show.id, show);
   void keepArtwork(show);
-  if (catalog.value.has(show.id)) persist(show);
-  else {
-    loadShowFeed(show).catch((err) =>
+  const subscribedAt = Date.now();
+  const bringIn = () => {
+    // Unless unsubscribed again while the feed was loading.
+    if (!isSubscribed(show.id)) return;
+    addToInbox(releasedRecently(listOf(show.id), subscribedAt));
+  };
+  if (catalog.value.has(show.id)) {
+    persist(show);
+    bringIn();
+  } else {
+    loadShowFeed(show).then(bringIn).catch((err) =>
       console.warn("Feed failed to load", show.feedUrl, err)
     );
   }

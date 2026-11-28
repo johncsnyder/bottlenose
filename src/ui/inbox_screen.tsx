@@ -30,6 +30,7 @@ export function InboxScreen(
     groups,
     hasOlder,
     showOf,
+    newIds,
     savedIds,
     downloading,
     pendingIds,
@@ -64,6 +65,8 @@ export function InboxScreen(
     /** Older episodes exist beyond those listed. */
     hasOlder: boolean;
     showOf: (e: Episode) => Show;
+    /** Episodes marked new. */
+    newIds: ReadonlySet<string>;
     /** Episodes whose audio is on the device. */
     savedIds: ReadonlySet<string>;
     /** Fraction downloaded, 0..1, by episode id, for running downloads. */
@@ -197,6 +200,7 @@ export function InboxScreen(
                 key={e.id}
                 episode={e}
                 show={showOf(e)}
+                isNew={newIds.has(e.id)}
                 saved={savedIds.has(e.id)}
                 downloadProgress={downloading.get(e.id)}
                 downloadPending={pendingIds.has(e.id)}

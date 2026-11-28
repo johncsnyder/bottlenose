@@ -11,7 +11,10 @@ import {
 } from "./sample_data.ts";
 import {
   episodesOfShow,
+  inboxIds,
   inboxWithin,
+  newCount,
+  newIds,
   savedShows,
   setCatalog,
   showOf,
@@ -75,7 +78,14 @@ Deno.test("the Inbox lists subscribed feeds' episodes within the window", () => 
     audioUrl: "https://example.com/a.mp3",
   });
   const show = { ...getShow("tidepool")!, id: "itunes:1", feedUrl: "x" };
-  saveShowForTest(show, [ep("new", 3), ep("old", 20), ep("started", 90, 0.5)]);
+  saveShowForTest(show, [
+    ep("new", 3),
+    ep("old", 20),
+    ep("started", 90, 0.5),
+    ep("page-only", 1),
+  ]);
+  // Only what was put in the Inbox is listed; the rest is on the show's page.
+  inboxIds.ids.value = new Set(["new", "old", "started"]);
 
   const ids = (days: number) =>
     inboxWithin(days, now).filter((e) => e.showId === "itunes:1").map((e) =>
@@ -83,6 +93,11 @@ Deno.test("the Inbox lists subscribed feeds' episodes within the window", () => 
     );
   assertEquals(ids(14), ["new", "started"]);
   assertEquals(ids(28), ["new", "old", "started"]);
+  // One marked new is listed however old it is.
+  newIds.ids.value = new Set(["old"]);
+  assertEquals(ids(14), ["new", "old", "started"]);
+  assertEquals(newCount.value, 1);
+  newIds.ids.value = new Set();
   // Not subscribed: nothing from that show.
   subscriptions.ids.value = new Set();
   assertEquals(ids(28), []);

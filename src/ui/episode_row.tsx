@@ -17,6 +17,7 @@ export function EpisodeRow(
   {
     episode: e,
     show,
+    isNew,
     saved,
     downloadProgress,
     downloadPending = false,
@@ -28,6 +29,8 @@ export function EpisodeRow(
   }: {
     episode: Episode;
     show: Show;
+    /** Marked new: it came into the Inbox and hasn't been played since. */
+    isNew: boolean;
     /** The audio is on the device. */
     saved: boolean;
     /** Fraction downloaded, 0..1, while a download is running. */
@@ -92,6 +95,12 @@ export function EpisodeRow(
               <>
                 <span aria-hidden="true">·</span>
                 <span>{e.sizeMB} MB</span>
+              </>
+            )}
+            {isNew && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span class="episode-new">New</span>
               </>
             )}
             {saved && (

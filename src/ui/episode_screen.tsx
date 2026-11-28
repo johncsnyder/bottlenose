@@ -3,7 +3,6 @@ import {
   episodeNumberLabel,
   formatFullDate,
   formatMinutes,
-  isNew,
   isPlayed,
   notesOf,
   playLabel,
@@ -21,6 +20,7 @@ export function EpisodeScreen(
   {
     episode: e,
     show,
+    isNew,
     current,
     playing,
     saved,
@@ -37,6 +37,8 @@ export function EpisodeScreen(
   }: {
     episode: Episode;
     show: Show;
+    /** Marked new: it came into the Inbox and hasn't been played since. */
+    isNew: boolean;
     /** This is the episode loaded in the player. */
     current: boolean;
     /** The player is playing (only matters when `current`). */
@@ -120,7 +122,7 @@ export function EpisodeScreen(
                 <span>{e.sizeMB} MB</span>
               </>
             )}
-            {isNew(e) && !current && <span class="ed-new">New</span>}
+            {isNew && !current && <span class="ed-new">New</span>}
           </div>
         </div>
 

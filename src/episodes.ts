@@ -155,9 +155,25 @@ export function formatPublished(date: Date, now = new Date()): string {
   });
 }
 
-/** Unplayed and out within the last week. */
-export function isNew(e: Episode, now = new Date()): boolean {
-  return e.progress === 0 && daysBefore(e.publishedAt, now) < 7;
+/** Subscribing brings in the episodes released this recently. */
+export const NEW_DAYS = 7;
+
+/**
+ * The episodes a new subscription puts in the Inbox: those released in the
+ * `NEW_DAYS` days before `now` (the moment of subscribing).
+ */
+export function releasedRecently(list: Episode[], now = Date.now()): Episode[] {
+  const cutoff = now - NEW_DAYS * DAY;
+  return list.filter((e) => e.publishedAt.getTime() >= cutoff);
+}
+
+/**
+ * The episodes a refresh adds to the Inbox: those in the feed now (`fresh`)
+ * that weren't in the copy of it kept on the device (`kept`).
+ */
+export function notYetKept(kept: Episode[], fresh: Episode[]): Episode[] {
+  const have = new Set(kept.map((e) => e.id));
+  return fresh.filter((e) => !have.has(e.id));
 }
 
 const URL_PATTERN = /\b(?:https?:\/\/|www\.)[^\s<>()]+[^\s<>().,;:!?'"]/g;

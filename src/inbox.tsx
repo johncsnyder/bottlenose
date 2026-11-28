@@ -18,9 +18,11 @@ import {
   inboxAll,
   inboxWithin,
   newCount,
+  newIds,
   pendingDownloads,
   savedIds,
   showOf,
+  toggleArchived,
 } from "./state.ts";
 import { InboxScreen } from "./ui/inbox_screen.tsx";
 
@@ -69,6 +71,7 @@ export function Inbox() {
       )}
       hasOlder={hasOlder}
       showOf={showOf}
+      newIds={newIds.ids.value}
       savedIds={saved}
       downloading={downloading.value}
       pendingIds={pendingDownloads.value}
@@ -107,7 +110,7 @@ export function Inbox() {
       }}
       onToggleArchive={(e) => {
         closeMenu();
-        archived.toggle(e.id);
+        toggleArchived(e.id);
       }}
       onSelectStart={(e) => {
         setSelected(new Set([e.id]));
@@ -140,7 +143,7 @@ export function Inbox() {
         const allArchived = picked.every((e) => ids.has(e.id));
         const targets = picked.filter((e) => allArchived || !ids.has(e.id));
         afterSelection(() => {
-          for (const e of targets) archived.toggle(e.id);
+          for (const e of targets) toggleArchived(e.id);
         });
       }}
     />

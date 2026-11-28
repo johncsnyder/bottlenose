@@ -19,6 +19,7 @@ export function ShowScreen(
     feed,
     currentId,
     playing,
+    newIds,
     savedIds,
     downloadingIds,
     onBack,
@@ -51,6 +52,8 @@ export function ShowScreen(
     currentId?: string;
     /** The player is playing. */
     playing: boolean;
+    /** Episodes marked new. */
+    newIds: ReadonlySet<string>;
     /** Episodes whose audio is on the device. */
     savedIds: ReadonlySet<string>;
     /** Episodes being downloaded. */
@@ -166,6 +169,7 @@ export function ShowScreen(
               <EpisodeItem
                 key={e.id}
                 episode={e}
+                isNew={newIds.has(e.id)}
                 current={currentId === e.id}
                 playing={playing}
                 saved={savedIds.has(e.id)}

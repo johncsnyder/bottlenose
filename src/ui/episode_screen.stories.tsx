@@ -14,6 +14,7 @@ const meta: Meta<typeof EpisodeScreen> = {
   args: {
     episode: fresh,
     show: SHOW,
+    isNew: true,
     current: false,
     playing: false,
     saved: false,

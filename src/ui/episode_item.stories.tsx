@@ -13,6 +13,7 @@ const meta: Meta<typeof EpisodeItem> = {
   component: EpisodeItem,
   args: {
     episode: fresh,
+    isNew: true,
     current: false,
     playing: false,
     saved: false,

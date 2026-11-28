@@ -6,11 +6,12 @@ import {
   formatPublished,
   formatSpeed,
   groupByRecency,
-  isNew,
   isPlayed,
   isStarted,
   matchesFilter,
   notesFromText,
+  notYetKept,
+  releasedRecently,
   timeLabel,
 } from "./episodes.ts";
 import { SAMPLE_EPISODES } from "./sample_data.ts";
@@ -88,12 +89,25 @@ Deno.test("timeLabel says Played once finished", () => {
   assert(!isStarted(e));
 });
 
-Deno.test("isNew: unplayed and out within a week", () => {
-  const now = new Date(2026, 10, 25, 12);
-  const e = { ...SAMPLE_EPISODES[0], progress: 0 };
-  assert(isNew({ ...e, publishedAt: new Date(2026, 10, 19) }, now));
-  assert(!isNew({ ...e, publishedAt: new Date(2026, 10, 18) }, now));
-  assert(!isNew({ ...e, publishedAt: now, progress: 0.1 }, now));
+Deno.test("subscribing brings in the last week's episodes", () => {
+  const now = new Date(2026, 10, 25, 12).getTime();
+  const day = 24 * 60 * 60 * 1000;
+  const out = (id: string, daysAgo: number) =>
+    ep({ id, publishedAt: new Date(now - daysAgo * day) });
+  const list = [out("today", 0), out("six", 6.9), out("eight", 8)];
+  assertEquals(releasedRecently(list, now).map((e) => e.id), ["today", "six"]);
+});
+
+Deno.test("a refresh adds the episodes not yet kept on the device", () => {
+  const kept = [ep({ id: "a" }), ep({ id: "b" })];
+  // Old or not: what matters is that it wasn't there before.
+  const fresh = [
+    ep({ id: "c" }),
+    ep({ id: "a" }),
+    ep({ id: "old", publishedAt: new Date(2001, 0, 1) }),
+  ];
+  assertEquals(notYetKept(kept, fresh).map((e) => e.id), ["c", "old"]);
+  assertEquals(notYetKept(kept, kept), []);
 });
 
 Deno.test("formatPublished adds the year only for other years", () => {

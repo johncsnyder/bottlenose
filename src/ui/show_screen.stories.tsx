@@ -22,6 +22,7 @@ const meta: Meta<typeof ShowScreen> = {
     newestFirst: true,
     feed: "none",
     playing: false,
+    newIds: new Set([SHOW_EPISODES[0].id]),
     savedIds: new Set([SHOW_EPISODES[1].id]),
     downloadingIds: new Set<string>(),
     onBack: fn(),

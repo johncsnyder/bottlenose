@@ -10,6 +10,7 @@ import {
   detailShow,
   downloading,
   episodesOfShow,
+  newIds,
   notify,
   pendingDownloads,
   rememberShow,
@@ -84,6 +85,7 @@ export function ShowDetail({ show }: { show: Show }) {
       feed={feedState.status}
       currentId={currentId}
       playing={playing.value}
+      newIds={newIds.ids.value}
       savedIds={savedIds.value}
       // Ones waiting their turn count as downloading here.
       downloadingIds={{
