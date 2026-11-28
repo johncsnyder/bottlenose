@@ -25,6 +25,8 @@ const SHELL = [
   "icon.svg",
   "icon-192.png",
   "icon-512.png",
+  "sad-dolphin.png",
+  "sad-dolphin-dark.png",
 ];
 
 self.addEventListener("install", (event) => {

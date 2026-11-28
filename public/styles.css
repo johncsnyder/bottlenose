@@ -428,6 +428,27 @@ i.spinning {
   color: var(--on-surface-variant);
   font-size: 0.9375rem;
 }
+/*
+ * The sad dolphin from the design, sitting on the line like an emoji
+ * (ui/sad_dolphin.tsx). It has two drawings: a plain one for light
+ * backgrounds and, for dark ones, one with a white sticker border that keeps
+ * its dark outline visible. They switch as theme.css switches colors.
+ */
+.sad-dolphin {
+  display: inline-block;
+  width: 2em;
+  height: 2em;
+  vertical-align: -0.625em;
+  background: url("sad-dolphin.png") center / contain no-repeat;
+}
+body.dark .sad-dolphin {
+  background-image: url("sad-dolphin-dark.png");
+}
+@media (prefers-color-scheme: dark) {
+  body:not(.light) .sad-dolphin {
+    background-image: url("sad-dolphin-dark.png");
+  }
+}
 
 /* Mini player */
 .mini-player {

@@ -9,6 +9,7 @@ import type { Show } from "../shows.ts";
 import { Chips } from "./chips.tsx";
 import { EpisodeMenu } from "./episode_menu.tsx";
 import { EpisodeRow } from "./episode_row.tsx";
+import { SadDolphin } from "./sad_dolphin.tsx";
 import { SelectionMenu } from "./selection_menu.tsx";
 
 /** Scrolling this close to the bottom (px) asks for older episodes. */
@@ -210,10 +211,12 @@ export function InboxScreen(
         ))}
         {groups.length === 0 && !hasOlder && (
           <p class="empty">
-            {filter === "archived"
-              ? "No archived episodes."
-              : filter === "all"
-              ? "No episodes yet. Subscribe to shows in the Shows tab."
+            {filter === "archived" ? "No archived episodes." : filter === "all"
+              ? (
+                <>
+                  No episodes yet. <SadDolphin />
+                </>
+              )
               : "Nothing here. Try another filter."}
           </p>
         )}

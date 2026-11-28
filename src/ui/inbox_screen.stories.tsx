@@ -177,6 +177,12 @@ export const DownloadsQueued: Story = {
 /** Older episodes exist: a button (and scrolling to the bottom) asks for them. */
 export const HasOlder: Story = { args: { hasOlder: true } };
 
+/** Nothing to list at all: no subscriptions, or none with episodes. */
+export const NoEpisodes: Story = {
+  args: { newCount: 0 },
+  render: (args) => <InboxScreen {...args} groups={[]} />,
+};
+
 /** A filter that matches nothing. */
 export const Empty: Story = {
   args: { filter: "downloaded", savedIds: new Set() },
