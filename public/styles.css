@@ -934,6 +934,9 @@ button.sort-button > i {
 .show-tile {
   display: flex;
   flex-direction: column;
+  /* Beer centres links both ways, which sinks tiles with one-line names */
+  justify-content: flex-start;
+  align-items: stretch;
   gap: 0.4375rem;
 }
 .artwork.tile {
