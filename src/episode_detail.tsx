@@ -1,6 +1,12 @@
 import { toggleDownload } from "./library.ts";
 import { back, backThen, pushView } from "./nav.ts";
-import { nowPlaying, play, playing, togglePlay } from "./player.ts";
+import {
+  nowPlaying,
+  play,
+  playing,
+  togglePlay,
+  togglePlayed,
+} from "./player.ts";
 import { openShow } from "./show_detail.tsx";
 import type { Episode } from "./episodes.ts";
 import {
@@ -13,8 +19,6 @@ import {
   pendingDownloads,
   queue,
   savedIds,
-  saveProgress,
-  setProgress,
   showOf,
 } from "./state.ts";
 import { EpisodeScreen } from "./ui/episode_screen.tsx";
@@ -53,12 +57,7 @@ export function EpisodeDetail() {
       onPlay={() => (current ? togglePlay() : play(e))}
       onToggleDownload={() => void toggleDownload(e)}
       onToggleQueue={() => queue.toggle(e.id)}
-      onTogglePlayed={() => {
-        // Marking the playing episode as played stops it first.
-        if (current && playing.value) togglePlay();
-        setProgress(e.id, e.progress >= 1 ? 0 : 1);
-        void saveProgress();
-      }}
+      onTogglePlayed={() => togglePlayed(e)}
       onToggleFavorite={() => favorites.toggle(e.id)}
     />
   );

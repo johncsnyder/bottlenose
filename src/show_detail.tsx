@@ -4,18 +4,27 @@ import type { Feed } from "./feed.ts";
 import { withLocalArtwork } from "./artwork_cache.ts";
 import { loadShowFeed, toggleDownload, toggleSubscription } from "./library.ts";
 import { back, pushView } from "./nav.ts";
-import { nowPlaying, play, playing, togglePlay } from "./player.ts";
+import {
+  nowPlaying,
+  play,
+  playing,
+  togglePlay,
+  togglePlayed,
+} from "./player.ts";
+import { shareEpisode } from "./share.ts";
 import type { Show } from "./shows.ts";
 import {
   addToInbox,
   detailShow,
   downloading,
   episodesOfShow,
+  favorites,
   inboxIds,
   isSampleShow,
   newIds,
   notify,
   pendingDownloads,
+  queue,
   rememberShow,
   removeFromInbox,
   savedIds,
@@ -74,6 +83,8 @@ export function ShowDetail({ show }: { show: Show }) {
     (newestFirst ? 1 : -1)
   );
   const currentId = nowPlaying.value?.id;
+  // The episode whose menu is open. Android's back button closes the menu.
+  const [menuId, setMenuId] = useState<string>();
 
   return (
     <ShowScreen
@@ -112,6 +123,19 @@ export function ShowDetail({ show }: { show: Show }) {
       onToggleDownload={(e) => void toggleDownload(e)}
       onToggleInbox={(e) =>
         inboxIds.ids.value.has(e.id) ? removeFromInbox([e]) : addToInbox([e])}
+      queuedIds={queue.ids.value}
+      favoriteIds={favorites.ids.value}
+      downloading={downloading.value}
+      menu={all.find((e) => e.id === menuId)}
+      onOpenMenu={(e) => {
+        setMenuId(e.id);
+        pushView(() => setMenuId(undefined));
+      }}
+      onCloseMenu={() => back()}
+      onShare={(e) => void shareEpisode(e, show)}
+      onToggleQueue={(e) => queue.toggle(e.id)}
+      onTogglePlayed={togglePlayed}
+      onToggleFavorite={(e) => favorites.toggle(e.id)}
     />
   );
 }

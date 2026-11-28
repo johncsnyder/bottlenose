@@ -572,6 +572,14 @@ nav.bottom .badge {
 .np-top > .max {
   flex: 1;
 }
+/* No tint behind an icon after a press, as in the screen headers: the icon
+   pulses instead (pulseTappedIcon in ui/pulse.ts). */
+.np-top > button::after {
+  display: none;
+}
+.np-top > button:is(:active, .active) {
+  border-radius: 50% !important;
+}
 .np-top > button.favorite {
   color: var(--primary);
 }
@@ -1141,8 +1149,25 @@ button.sort-button > i {
  * ShowRowSkeleton: grey shapes where a row's artwork, text and button go.
  * (Names are prefixed: bare ones like "button" are Beer CSS classes.)
  */
-.show-row-skeleton {
+.show-row-skeleton,
+.sd-episode-skeleton {
   animation: skeleton-pulse 0.9s ease-in-out infinite alternate;
+}
+/* EpisodeItemSkeleton: lines for the date, title and summary, then the play
+   button's circle with the details beside it. */
+.sd-episode-skeleton {
+  padding-bottom: 0.75rem;
+}
+/* The (still empty) episode list above the placeholders takes no room. */
+.sd-episodes > ul:empty {
+  display: none;
+}
+.sd-episode-skeleton .sd-ep-actions {
+  gap: 0.75rem;
+}
+.sd-episode-skeleton .skeleton-dot {
+  width: 2.25rem;
+  height: 2.25rem;
 }
 .skeleton-art,
 .skeleton-line,
@@ -1182,7 +1207,8 @@ button.sort-button > i {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .show-row-skeleton {
+  .show-row-skeleton,
+  .sd-episode-skeleton {
     animation: none;
   }
 }
@@ -1440,6 +1466,7 @@ button.sd-play > i {
   --_size: 1.25rem;
 }
 button.sd-inbox,
+button.sd-queue,
 button.sd-download,
 button.sd-ep-more {
   --_size: 2.75rem;
@@ -1447,11 +1474,13 @@ button.sd-ep-more {
   flex-shrink: 0;
 }
 button.sd-inbox,
+button.sd-queue,
 button.sd-download {
   color: var(--on-surface);
 }
-/* In the Inbox: the icon fills and takes the accent colour. */
-button.sd-inbox.on {
+/* In the Inbox or the queue: the icon takes the accent colour. */
+button.sd-inbox.on,
+button.sd-queue.on {
   color: var(--primary) !important; /* over Beer's .transparent */
 }
 button.sd-download.on {
@@ -1463,16 +1492,19 @@ button.sd-download.on {
 /* No tint behind these icons after a press, as in the screen headers: the
    icon pulses instead (pulseTappedIcon in ui/pulse.ts). */
 button.sd-inbox::after,
+button.sd-queue::after,
 button.sd-download::after,
 button.sd-ep-more::after {
   display: none;
 }
 button.sd-inbox:is(:active, .active),
+button.sd-queue:is(:active, .active),
 button.sd-download:is(:active, .active),
 button.sd-ep-more:is(:active, .active) {
   border-radius: 50% !important;
 }
 button.sd-inbox > i,
+button.sd-queue > i,
 button.sd-download > i,
 button.sd-ep-more > i {
   --_size: 1.25rem;
@@ -1482,7 +1514,9 @@ button.sd-ep-more {
   color: var(--on-surface-variant);
 }
 button.sd-more {
-  margin: 0.25rem 1.25rem 1rem;
+  display: flex;
+  width: fit-content;
+  margin: 0.25rem auto 1rem; /* centred */
   border: 1.5px solid var(--outline);
   color: var(--on-surface);
 }

@@ -23,6 +23,9 @@ const meta: Meta<typeof EpisodeItem> = {
     inInbox: false,
     onToggleDownload: fn(),
     onToggleInbox: fn(),
+    queued: false,
+    onToggleQueue: fn(),
+    onMore: fn(),
   },
   // The play button makes the episode current and toggles `playing`; the
   // download button toggles `saved`.

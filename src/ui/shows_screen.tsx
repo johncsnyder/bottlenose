@@ -6,10 +6,13 @@ import { ShowArt } from "./show_art.tsx";
 import { ShowRow, ShowRowSkeleton } from "./show_row.tsx";
 import { SubscribeButton } from "./subscribe_button.tsx";
 
+/** Placeholder rows shown while a search has no results yet. */
+const SEARCH_SKELETONS = 5;
+
 /**
  * Where a podcast directory search stands. While one loads, `results` are
  * those of the search before it, if any: they stay listed, faded. With none,
- * a skeleton row stands in for the results to come.
+ * skeleton rows stand in for the results to come.
  *
  * `waiting` holds the ids of results whose artwork is still loading: each is
  * drawn as a skeleton row until it's ready.
@@ -252,7 +255,10 @@ function SearchResults(
       {search.status === "loading" && results.length === 0 && (
         <div class="featured-list">
           <ul aria-label="Searching">
-            <ShowRowSkeleton />
+            {Array.from(
+              { length: SEARCH_SKELETONS },
+              (_, i) => <ShowRowSkeleton key={i} />,
+            )}
           </ul>
         </div>
       )}

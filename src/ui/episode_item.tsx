@@ -11,7 +11,7 @@ import { pulseTappedIcon } from "./pulse.ts";
  * An episode on a show's page: date and size, title and summary, which open
  * the episode's own page. Below them, the play button with how far in the
  * episode is and the time left (as on an Inbox row), and at the end the
- * Inbox, download and "more" buttons.
+ * Inbox, queue, download and "more" buttons.
  */
 export function EpisodeItem(
   {
@@ -22,10 +22,13 @@ export function EpisodeItem(
     saved,
     downloading,
     inInbox,
+    queued,
     onOpen,
     onPlay,
     onToggleDownload,
     onToggleInbox,
+    onToggleQueue,
+    onMore,
   }: {
     episode: Episode;
     /** Marked new: it came into the Inbox and hasn't been played since. */
@@ -42,6 +45,8 @@ export function EpisodeItem(
      * there (the show isn't subscribed to): the button is left out.
      */
     inInbox?: boolean;
+    /** The episode is in the queue. */
+    queued: boolean;
     /** Opens the episode's page. */
     onOpen: () => void;
     /** Plays the episode, or toggles play/pause when it's the current one. */
@@ -49,6 +54,10 @@ export function EpisodeItem(
     onToggleDownload: () => void;
     /** Adds the episode to the Inbox, or takes it out. */
     onToggleInbox: () => void;
+    /** Adds the episode to the queue, or takes it out. */
+    onToggleQueue: () => void;
+    /** Opens the episode's menu of actions. */
+    onMore: () => void;
   },
 ) {
   const isPlaying = current && playing;
@@ -73,7 +82,7 @@ export function EpisodeItem(
       </a>
       <div
         class="sd-ep-actions"
-        // The Inbox, download and "more" icons pulse when tapped.
+        // The Inbox, queue, download and "more" icons pulse when tapped.
         onClick={(ev) => {
           if (!(ev.target as Element).closest(".sd-play")) pulseTappedIcon(ev);
         }}
@@ -109,6 +118,19 @@ export function EpisodeItem(
         )}
         <button
           type="button"
+          class={queued
+            ? "circle transparent sd-queue on"
+            : "circle transparent sd-queue"}
+          aria-label={`${
+            queued ? "Remove from queue" : "Add to queue"
+          }: ${e.title}`}
+          aria-pressed={queued}
+          onClick={onToggleQueue}
+        >
+          <i>{queued ? "playlist_add_check" : "playlist_add"}</i>
+        </button>
+        <button
+          type="button"
           class={saved
             ? "circle sd-download on"
             : "circle transparent sd-download"}
@@ -123,9 +145,30 @@ export function EpisodeItem(
           type="button"
           class="circle sd-ep-more"
           aria-label={`More options for ${e.title}`}
+          aria-haspopup="dialog"
+          onClick={onMore}
         >
           <i>more_vert</i>
         </button>
+      </div>
+    </li>
+  );
+}
+
+/**
+ * A pulsing placeholder in the shape of an `EpisodeItem`, shown while a
+ * show's episodes load. The shapes themselves are hidden from screen readers.
+ */
+export function EpisodeItemSkeleton() {
+  return (
+    <li class="sd-episode sd-episode-skeleton" aria-hidden="true">
+      <span class="skeleton-line short" />
+      <span class="skeleton-line medium" />
+      <span class="skeleton-line long" />
+      <span class="skeleton-line long" />
+      <div class="sd-ep-actions">
+        <span class="skeleton-dot" />
+        <span class="skeleton-line short" />
       </div>
     </li>
   );

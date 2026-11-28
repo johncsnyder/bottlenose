@@ -80,7 +80,7 @@ const results = FEATURED.slice(0, 5).map((s) => ({
 
 /**
  * Typing replaces everything below the search box with directory results.
- * Until the first ones arrive, a pulsing skeleton row stands in for them.
+ * Until the first ones arrive, pulsing skeleton rows stand in for them.
  */
 export const Searching: Story = {
   args: { query: "science", search: { status: "loading" } },

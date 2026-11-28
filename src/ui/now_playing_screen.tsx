@@ -3,6 +3,7 @@ import type { Show } from "../shows.ts";
 import { HeroArt } from "./hero_art.tsx";
 import { SleepIcon } from "./icons.tsx";
 import { TransportControls } from "./transport_controls.tsx";
+import { pulseTappedIcon } from "./pulse.ts";
 
 /**
  * How far along the scrubber's track a fraction (0..1) is, as a CSS length.
@@ -76,7 +77,7 @@ export function NowPlayingScreen(
 ) {
   return (
     <div class="now-playing" role="dialog" aria-label="Now playing">
-      <div class="np-top">
+      <div class="np-top" onClick={pulseTappedIcon}>
         <button
           type="button"
           class="circle transparent"

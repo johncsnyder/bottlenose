@@ -273,6 +273,14 @@ export function togglePlay(): void {
   }
 }
 
+/** Marks an episode played, or unplayed if it already is. */
+export function togglePlayed(e: Episode): void {
+  // Marking the playing episode as played stops it first.
+  if (nowPlayingId.value === e.id && playing.value) togglePlay();
+  setProgress(e.id, e.progress >= 1 ? 0 : 1);
+  void saveProgress();
+}
+
 export function cycleSpeed(): void {
   speed.value = SPEEDS[(SPEEDS.indexOf(speed.value) + 1) % SPEEDS.length];
   audio.playbackRate = speed.value;

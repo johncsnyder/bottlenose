@@ -4,8 +4,10 @@ import { ShowArt } from "./show_art.tsx";
 
 /**
  * An episode's menu of actions, as a sheet that slides up over the screen:
- * play, save for offline (or remove), share, and archive (or unarchive).
- * Tapping outside it, or pressing Escape, closes it.
+ * play, save for offline (or remove) and share, then whichever of the rest
+ * the screen offers: the Inbox, the queue, played, favorite, archive. Each
+ * of those is left out when its handler isn't given. Tapping outside the
+ * sheet, or pressing Escape, closes it.
  */
 export function EpisodeMenu(
   {
@@ -14,11 +16,19 @@ export function EpisodeMenu(
     saved,
     downloadProgress,
     downloadPending = false,
-    archived,
+    inInbox = false,
+    queued = false,
+    played = false,
+    favorite = false,
+    archived = false,
     onClose,
     onPlay,
     onToggleDownload,
     onShare,
+    onToggleInbox,
+    onToggleQueue,
+    onTogglePlayed,
+    onToggleFavorite,
     onToggleArchive,
   }: {
     episode: Episode;
@@ -29,12 +39,22 @@ export function EpisodeMenu(
     downloadProgress?: number;
     /** Waiting for other downloads to finish before its own starts. */
     downloadPending?: boolean;
-    archived: boolean;
+    inInbox?: boolean;
+    queued?: boolean;
+    played?: boolean;
+    favorite?: boolean;
+    archived?: boolean;
     onClose: () => void;
     onPlay: () => void;
     onToggleDownload: () => void;
     onShare: () => void;
-    onToggleArchive: () => void;
+    /** Adds the episode to the Inbox, or takes it out. */
+    onToggleInbox?: () => void;
+    onToggleQueue?: () => void;
+    /** Marks the episode played, or unplayed if it already is. */
+    onTogglePlayed?: () => void;
+    onToggleFavorite?: () => void;
+    onToggleArchive?: () => void;
   },
 ) {
   const downloading = downloadProgress !== undefined;
@@ -102,10 +122,40 @@ export function EpisodeMenu(
           <i>share</i>
           <span>Share</span>
         </button>
-        <button type="button" class="sheet-action" onClick={onToggleArchive}>
-          <i>{archived ? "unarchive" : "archive"}</i>
-          <span>{archived ? "Unarchive" : "Archive"}</span>
-        </button>
+        {onToggleInbox && (
+          <button type="button" class="sheet-action" onClick={onToggleInbox}>
+            <i class={inInbox ? "fill" : undefined}>
+              {inInbox ? "inbox" : "move_to_inbox"}
+            </i>
+            <span>{inInbox ? "Remove from Inbox" : "Add to Inbox"}</span>
+          </button>
+        )}
+        {onToggleQueue && (
+          <button type="button" class="sheet-action" onClick={onToggleQueue}>
+            <i>{queued ? "playlist_add_check" : "playlist_add"}</i>
+            <span>{queued ? "Remove from queue" : "Add to queue"}</span>
+          </button>
+        )}
+        {onTogglePlayed && (
+          <button type="button" class="sheet-action" onClick={onTogglePlayed}>
+            <i>{played ? "remove_done" : "done_all"}</i>
+            <span>{played ? "Mark unplayed" : "Mark played"}</span>
+          </button>
+        )}
+        {onToggleFavorite && (
+          <button type="button" class="sheet-action" onClick={onToggleFavorite}>
+            <i class={favorite ? "fill" : undefined}>star</i>
+            <span>
+              {favorite ? "Remove from favorites" : "Add to favorites"}
+            </span>
+          </button>
+        )}
+        {onToggleArchive && (
+          <button type="button" class="sheet-action" onClick={onToggleArchive}>
+            <i>{archived ? "unarchive" : "archive"}</i>
+            <span>{archived ? "Unarchive" : "Archive"}</span>
+          </button>
+        )}
       </div>
     </div>
   );

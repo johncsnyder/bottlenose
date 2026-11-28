@@ -1,10 +1,15 @@
 import { type Episode, pluralize } from "../episodes.ts";
 import type { Show } from "../shows.ts";
-import { EpisodeItem } from "./episode_item.tsx";
+import { isPlayed } from "../episodes.ts";
+import { EpisodeItem, EpisodeItemSkeleton } from "./episode_item.tsx";
+import { EpisodeMenu } from "./episode_menu.tsx";
 import { ExpandableText } from "./expandable_text.tsx";
 import { ShowArt } from "./show_art.tsx";
 
-/** A show's page: header, subscribe, description and the episode list. */
+/**
+ * A show's page: header, subscribe, description and the episode list. An
+ * episode's "more" button opens its menu of actions over the screen.
+ */
 export function ShowScreen(
   {
     show,
@@ -21,6 +26,10 @@ export function ShowScreen(
     playing,
     newIds,
     inboxIds,
+    queuedIds,
+    favoriteIds,
+    downloading,
+    menu,
     savedIds,
     downloadingIds,
     onBack,
@@ -34,6 +43,12 @@ export function ShowScreen(
     onPlay,
     onToggleDownload,
     onToggleInbox,
+    onOpenMenu,
+    onCloseMenu,
+    onShare,
+    onToggleQueue,
+    onTogglePlayed,
+    onToggleFavorite,
   }: {
     show: Show;
     author?: string;
@@ -61,6 +76,13 @@ export function ShowScreen(
      * put there (it isn't subscribed to): the rows then have no Inbox button.
      */
     inboxIds?: ReadonlySet<string>;
+    /** Episodes in the queue. */
+    queuedIds: ReadonlySet<string>;
+    favoriteIds: ReadonlySet<string>;
+    /** Fraction downloaded, 0..1, by episode id, for running downloads. */
+    downloading: ReadonlyMap<string, number>;
+    /** The episode whose menu of actions is open, if any. */
+    menu?: Episode;
     /** Episodes whose audio is on the device. */
     savedIds: ReadonlySet<string>;
     /** Episodes being downloaded. */
@@ -80,8 +102,21 @@ export function ShowScreen(
     onToggleDownload: (e: Episode) => void;
     /** Adds the episode to the Inbox, or takes it out. */
     onToggleInbox: (e: Episode) => void;
+    onOpenMenu: (e: Episode) => void;
+    onCloseMenu: () => void;
+    onShare: (e: Episode) => void;
+    onToggleQueue: (e: Episode) => void;
+    /** Marks the episode played, or unplayed if it already is. */
+    onTogglePlayed: (e: Episode) => void;
+    onToggleFavorite: (e: Episode) => void;
   },
 ) {
+  /** For the menu's actions: closes it, then acts on its episode. */
+  const fromMenu = (action: (e: Episode) => void) => () => {
+    if (!menu) return;
+    onCloseMenu();
+    action(menu);
+  };
   return (
     <>
       <header class="sub-header">
@@ -188,16 +223,24 @@ export function ShowScreen(
                 onToggleDownload={() => onToggleDownload(e)}
                 inInbox={inboxIds?.has(e.id)}
                 onToggleInbox={() => onToggleInbox(e)}
+                queued={queuedIds.has(e.id)}
+                onToggleQueue={() => onToggleQueue(e)}
+                onMore={() => onOpenMenu(e)}
               />
             ))}
           </ul>
           {total > episodes.length && (
             <button type="button" class="border sd-more" onClick={onShowMore}>
-              Show more episodes
+              Show more
             </button>
           )}
           {feed === "loading" && total === 0 && (
-            <p class="section-empty">Loading episodes…</p>
+            // Pulsing placeholders stand in for the episodes to come.
+            <ul role="status" aria-label="Loading episodes">
+              <EpisodeItemSkeleton />
+              <EpisodeItemSkeleton />
+              <EpisodeItemSkeleton />
+            </ul>
           )}
           {feed === "error" && (
             <p class="section-empty">
@@ -214,6 +257,28 @@ export function ShowScreen(
           )}
         </section>
       </main>
+
+      {menu && (
+        <EpisodeMenu
+          episode={menu}
+          show={show}
+          saved={savedIds.has(menu.id)}
+          downloadProgress={downloading.get(menu.id)}
+          downloadPending={downloadingIds.has(menu.id)}
+          inInbox={inboxIds?.has(menu.id)}
+          queued={queuedIds.has(menu.id)}
+          played={isPlayed(menu)}
+          favorite={favoriteIds.has(menu.id)}
+          onClose={onCloseMenu}
+          onPlay={fromMenu(onPlay)}
+          onToggleDownload={fromMenu(onToggleDownload)}
+          onShare={fromMenu(onShare)}
+          onToggleInbox={inboxIds && fromMenu(onToggleInbox)}
+          onToggleQueue={fromMenu(onToggleQueue)}
+          onTogglePlayed={fromMenu(onTogglePlayed)}
+          onToggleFavorite={fromMenu(onToggleFavorite)}
+        />
+      )}
     </>
   );
 }

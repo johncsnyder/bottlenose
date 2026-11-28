@@ -37,6 +37,15 @@ const meta: Meta<typeof ShowScreen> = {
     onPlay: fn(),
     onToggleDownload: fn(),
     onToggleInbox: fn(),
+    queuedIds: new Set(),
+    favoriteIds: new Set(),
+    downloading: new Map(),
+    onOpenMenu: fn(),
+    onCloseMenu: fn(),
+    onShare: fn(),
+    onToggleQueue: fn(),
+    onTogglePlayed: fn(),
+    onToggleFavorite: fn(),
   },
   argTypes: {
     show: { control: false },
@@ -49,7 +58,8 @@ const meta: Meta<typeof ShowScreen> = {
     },
   },
   // Stands in for the app: the buttons update the story's args (subscribe,
-  // bell, description, sort order, the episode playing, downloads, Inbox).
+  // bell, description, sort order, the episode playing, downloads, Inbox,
+  // and an episode's menu with its queue and favorite actions).
   render: (args) => {
     const [, update] = useArgs<Props>();
     return (
@@ -87,6 +97,26 @@ const meta: Meta<typeof ShowScreen> = {
           if (!savedIds.delete(e.id)) savedIds.add(e.id);
           update({ savedIds });
         }}
+        onOpenMenu={(e) => {
+          args.onOpenMenu(e);
+          update({ menu: e });
+        }}
+        onCloseMenu={() => {
+          args.onCloseMenu();
+          update({ menu: undefined });
+        }}
+        onToggleQueue={(e) => {
+          args.onToggleQueue(e);
+          const queuedIds = new Set(args.queuedIds);
+          if (!queuedIds.delete(e.id)) queuedIds.add(e.id);
+          update({ queuedIds });
+        }}
+        onToggleFavorite={(e) => {
+          args.onToggleFavorite(e);
+          const favoriteIds = new Set(args.favoriteIds);
+          if (!favoriteIds.delete(e.id)) favoriteIds.add(e.id);
+          update({ favoriteIds });
+        }}
         onToggleInbox={(e) => {
           args.onToggleInbox(e);
           const inboxIds = new Set(args.inboxIds);
@@ -121,7 +151,7 @@ export const Playing: Story = {
 
 export const DescriptionOpen: Story = { args: { descriptionOpen: true } };
 
-/** More episodes than are listed: "Show more episodes" at the end. */
+/** More episodes than are listed: "Show more" at the end. */
 export const MoreEpisodes: Story = {
   args: { episodes: SHOW_EPISODES.slice(0, 2), total: 120 },
 };
@@ -149,3 +179,6 @@ export const RefreshError: Story = { args: { feed: "error" } };
 export const NoEpisodes: Story = {
   args: { episodes: [], total: 0, feed: "done" },
 };
+
+/** An episode's "more" button opens its menu of actions over the screen. */
+export const MenuOpen: Story = { args: { menu: SHOW_EPISODES[0] } };
