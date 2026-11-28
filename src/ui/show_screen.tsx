@@ -4,11 +4,14 @@ import { isPlayed } from "../episodes.ts";
 import { EpisodeItem, EpisodeItemSkeleton } from "./episode_item.tsx";
 import { EpisodeMenu } from "./episode_menu.tsx";
 import { ExpandableText } from "./expandable_text.tsx";
+import { pulseTappedIcon } from "./pulse.ts";
 import { ShowArt } from "./show_art.tsx";
+import { ShowMenu } from "./show_menu.tsx";
 
 /**
  * A show's page: header, subscribe, description and the episode list. An
- * episode's "more" button opens its menu of actions over the screen.
+ * episode's "more" button opens its menu of actions over the screen, and
+ * the header's opens the show's.
  */
 export function ShowScreen(
   {
@@ -30,6 +33,7 @@ export function ShowScreen(
     favoriteIds,
     downloading,
     menu,
+    showMenu = false,
     savedIds,
     downloadingIds,
     onBack,
@@ -45,6 +49,9 @@ export function ShowScreen(
     onToggleInbox,
     onOpenMenu,
     onCloseMenu,
+    onShareShow,
+    onOpenShowMenu,
+    onCloseShowMenu,
     onShare,
     onToggleQueue,
     onTogglePlayed,
@@ -83,6 +90,8 @@ export function ShowScreen(
     downloading: ReadonlyMap<string, number>;
     /** The episode whose menu of actions is open, if any. */
     menu?: Episode;
+    /** The show's own menu of actions is open. */
+    showMenu?: boolean;
     /** Episodes whose audio is on the device. */
     savedIds: ReadonlySet<string>;
     /** Episodes being downloaded. */
@@ -104,6 +113,9 @@ export function ShowScreen(
     onToggleInbox: (e: Episode) => void;
     onOpenMenu: (e: Episode) => void;
     onCloseMenu: () => void;
+    onShareShow: () => void;
+    onOpenShowMenu: () => void;
+    onCloseShowMenu: () => void;
     onShare: (e: Episode) => void;
     onToggleQueue: (e: Episode) => void;
     /** Marks the episode played, or unplayed if it already is. */
@@ -119,7 +131,7 @@ export function ShowScreen(
   };
   return (
     <>
-      <header class="sub-header">
+      <header class="sub-header" onClick={pulseTappedIcon}>
         <button
           type="button"
           class="circle transparent"
@@ -133,6 +145,7 @@ export function ShowScreen(
           type="button"
           class="circle transparent"
           aria-label="Share show"
+          onClick={onShareShow}
         >
           <i>share</i>
         </button>
@@ -140,6 +153,8 @@ export function ShowScreen(
           type="button"
           class="circle transparent"
           aria-label="More options"
+          aria-haspopup="dialog"
+          onClick={onOpenShowMenu}
         >
           <i>more_vert</i>
         </button>
@@ -257,6 +272,28 @@ export function ShowScreen(
           )}
         </section>
       </main>
+
+      {showMenu && (
+        <ShowMenu
+          show={show}
+          author={author}
+          subscribed={subscribed}
+          notifying={notifying}
+          onClose={onCloseShowMenu}
+          onToggleSubscribe={() => {
+            onCloseShowMenu();
+            onToggleSubscribe();
+          }}
+          onToggleNotify={() => {
+            onCloseShowMenu();
+            onToggleNotify();
+          }}
+          onShare={() => {
+            onCloseShowMenu();
+            onShareShow();
+          }}
+        />
+      )}
 
       {menu && (
         <EpisodeMenu

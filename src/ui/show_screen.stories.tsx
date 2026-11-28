@@ -41,6 +41,9 @@ const meta: Meta<typeof ShowScreen> = {
     favoriteIds: new Set(),
     downloading: new Map(),
     onOpenMenu: fn(),
+    onShareShow: fn(),
+    onOpenShowMenu: fn(),
+    onCloseShowMenu: fn(),
     onCloseMenu: fn(),
     onShare: fn(),
     onToggleQueue: fn(),
@@ -96,6 +99,14 @@ const meta: Meta<typeof ShowScreen> = {
           const savedIds = new Set(args.savedIds);
           if (!savedIds.delete(e.id)) savedIds.add(e.id);
           update({ savedIds });
+        }}
+        onOpenShowMenu={() => {
+          args.onOpenShowMenu();
+          update({ showMenu: true });
+        }}
+        onCloseShowMenu={() => {
+          args.onCloseShowMenu();
+          update({ showMenu: false });
         }}
         onOpenMenu={(e) => {
           args.onOpenMenu(e);
@@ -182,3 +193,6 @@ export const NoEpisodes: Story = {
 
 /** An episode's "more" button opens its menu of actions over the screen. */
 export const MenuOpen: Story = { args: { menu: SHOW_EPISODES[0] } };
+
+/** The header's "more" button opens the show's own menu. */
+export const ShowMenuOpen: Story = { args: { showMenu: true } };

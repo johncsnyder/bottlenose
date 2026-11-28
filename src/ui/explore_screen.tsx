@@ -1,6 +1,7 @@
 import type { Show } from "../shows.ts";
 import { ShowRow } from "./show_row.tsx";
 import { CategoryChips, type ShowActions } from "./shows_screen.tsx";
+import { pulseTappedIcon } from "./pulse.ts";
 
 /** Explore, opened by "See all": every show to explore in the chosen category. */
 export function ExploreScreen(
@@ -24,7 +25,7 @@ export function ExploreScreen(
 ) {
   return (
     <>
-      <header class="sub-header">
+      <header class="sub-header" onClick={pulseTappedIcon}>
         <button
           type="button"
           class="circle transparent"

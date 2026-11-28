@@ -11,7 +11,7 @@ import {
   togglePlay,
   togglePlayed,
 } from "./player.ts";
-import { shareEpisode } from "./share.ts";
+import { shareEpisode, shareShow } from "./share.ts";
 import type { Show } from "./shows.ts";
 import {
   addToInbox,
@@ -85,6 +85,8 @@ export function ShowDetail({ show }: { show: Show }) {
   const currentId = nowPlaying.value?.id;
   // The episode whose menu is open. Android's back button closes the menu.
   const [menuId, setMenuId] = useState<string>();
+  // The show's own menu, which the back button also closes.
+  const [showMenu, setShowMenu] = useState(false);
 
   return (
     <ShowScreen
@@ -132,6 +134,13 @@ export function ShowDetail({ show }: { show: Show }) {
         pushView(() => setMenuId(undefined));
       }}
       onCloseMenu={() => back()}
+      showMenu={showMenu}
+      onShareShow={() => void shareShow(show)}
+      onOpenShowMenu={() => {
+        setShowMenu(true);
+        pushView(() => setShowMenu(false));
+      }}
+      onCloseShowMenu={() => back()}
       onShare={(e) => void shareEpisode(e, show)}
       onToggleQueue={(e) => queue.toggle(e.id)}
       onTogglePlayed={togglePlayed}

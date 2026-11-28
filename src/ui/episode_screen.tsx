@@ -11,6 +11,7 @@ import type { Show } from "../shows.ts";
 import { Notes } from "./notes.tsx";
 import { pulse } from "./pulse.ts";
 import { ShowArt } from "./show_art.tsx";
+import { pulseTappedIcon } from "./pulse.ts";
 
 /**
  * An episode's page: its show, title and details, a play button, a row of
@@ -68,7 +69,7 @@ export function EpisodeScreen(
   const notes = notesOf(e);
   return (
     <>
-      <header class="sub-header">
+      <header class="sub-header" onClick={pulseTappedIcon}>
         <button
           type="button"
           class="circle transparent"

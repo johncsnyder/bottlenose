@@ -1074,6 +1074,14 @@ button.sort-button > i {
   margin: 0;
   color: var(--on-surface);
 }
+/* No tint behind an icon after a press, as in the screen headers: the icon
+   pulses instead (pulseTappedIcon in ui/pulse.ts). */
+.sub-header > button::after {
+  display: none;
+}
+.sub-header > button:is(:active, .active) {
+  border-radius: 50% !important;
+}
 .sub-title {
   display: flex;
   flex-direction: column;
