@@ -1,4 +1,5 @@
 /** Show (podcast) model and pure helpers. */
+import type { NoteBlock } from "./episodes.ts";
 
 export interface Show {
   id: string;
@@ -10,6 +11,11 @@ export interface Show {
   blurb?: string;
   /** Full description, for the show page (falls back to `blurb`). */
   description?: string;
+  /**
+   * The description with its formatting (paragraphs, lists, links), from the
+   * show's feed. The show page prefers it to `description`.
+   */
+  descriptionNotes?: NoteBlock[];
   /** Host or publisher. */
   author?: string;
   /** RSS feed, for shows found in the podcast directory. */

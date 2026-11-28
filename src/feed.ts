@@ -15,6 +15,8 @@ import { fetchText } from "./net.ts";
 
 export interface Feed {
   description?: string;
+  /** The description with its formatting, as an episode's notes have. */
+  descriptionNotes?: NoteBlock[];
   author?: string;
   episodes: Episode[];
 }
@@ -95,6 +97,9 @@ export function parseFeed(xml: string, showId: string): Feed {
     text(channel, "itunes:summary");
   return {
     description: description && htmlToText(description),
+    descriptionNotes: description
+      ? htmlToNotes(description, NOTES_CHARS)
+      : undefined,
     author: text(channel, "itunes:author"),
     episodes,
   };

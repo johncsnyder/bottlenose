@@ -68,6 +68,7 @@ function persist(show: Show, feed?: Feed): void {
     saveShow(show.id, {
       ...saved,
       description: saved.description ?? feed.description,
+      descriptionNotes: feed.descriptionNotes ?? saved.descriptionNotes,
       author: saved.author ?? feed.author,
     });
   }

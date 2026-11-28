@@ -4,6 +4,7 @@ import { fn } from "storybook/test";
 import { ShowScreen } from "./show_screen.tsx";
 import { SHOW, SHOW_EPISODES, SHOW_WITH_COVER } from "./stories_data.ts";
 import { phone } from "./stories_frame.tsx";
+import { notesFromText } from "../episodes.ts";
 
 type Props = Parameters<typeof ShowScreen>[0];
 
@@ -13,7 +14,7 @@ const meta: Meta<typeof ShowScreen> = {
   args: {
     show: SHOW,
     author: "Tidepool Audio",
-    description: SHOW.description,
+    description: notesFromText(SHOW.description ?? ""),
     descriptionOpen: false,
     subscribed: true,
     notifying: false,

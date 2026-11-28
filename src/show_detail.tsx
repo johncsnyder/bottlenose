@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { openEpisode } from "./episode_detail.tsx";
+import { notesFromText } from "./episodes.ts";
 import type { Feed } from "./feed.ts";
 import { withLocalArtwork } from "./artwork_cache.ts";
 import { loadShowFeed, toggleDownload, toggleSubscription } from "./library.ts";
@@ -92,7 +93,11 @@ export function ShowDetail({ show }: { show: Show }) {
     <ShowScreen
       show={withLocalArtwork(show)}
       author={show.author ?? feed?.author}
-      description={show.description ?? feed?.description ?? show.blurb}
+      // With the feed's formatting where there is any; else as plain text.
+      description={feed?.descriptionNotes ?? show.descriptionNotes ??
+        notesFromText(
+          show.description ?? feed?.description ?? show.blurb ?? "",
+        )}
       descriptionOpen={descriptionOpen}
       subscribed={subscriptions.ids.value.has(show.id)}
       notifying={notify.ids.value.has(show.id)}

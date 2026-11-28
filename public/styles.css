@@ -1341,18 +1341,27 @@ button.sd-bell.on {
 .sd-description {
   padding: 1rem 1.25rem 0;
 }
-.sd-description > p {
-  margin: 0;
-  font-size: 0.90625rem;
-  line-height: 1.5;
-  color: color-mix(in srgb, var(--on-surface) 60%, var(--on-surface-variant));
+/* The description, formatted as notes (ui/notes.tsx), cut to three lines. */
+.sd-desc-text {
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.sd-description > p.open {
+.sd-desc-text.open {
   display: block;
+}
+.sd-desc-text > .notes {
+  font-size: 0.90625rem;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--on-surface) 60%, var(--on-surface-variant));
+}
+/* Clamped: plain blocks, so the three lines are counted across them. */
+.sd-desc-text:not(.open) > .notes {
+  display: block;
+}
+.sd-desc-text:not(.open) > .notes > * + * {
+  margin-top: 0.75rem !important; /* the gap the flex column gives when open */
 }
 /* Text buttons. Not Beer's .transparent: it forces color: inherit. */
 button.sd-desc-toggle,
@@ -1365,7 +1374,7 @@ button.sd-desc-toggle::after,
 button.sd-retry::after {
   display: none;
 }
-.sd-description:not([data-overflows]) > p:not(.open) + button.sd-desc-toggle {
+.sd-description:not([data-overflows]) > .sd-desc-text:not(.open) + button.sd-desc-toggle {
   display: none;
 }
 button.sd-desc-toggle {

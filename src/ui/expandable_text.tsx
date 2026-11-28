@@ -1,28 +1,32 @@
+import type { NoteBlock } from "../episodes.ts";
+import { Notes } from "./notes.tsx";
+
 /**
- * Text clamped to three lines, with a "Show more" toggle if it overflows.
- * The toggle is hidden by CSS until the text is measured as overflowing (see
- * `[data-overflows]` in styles.css).
+ * Formatted text (paragraphs, lists, links: see `Notes`) clamped to three
+ * lines, with a "Show more" toggle if it overflows. The toggle is hidden by
+ * CSS until the text is measured as overflowing (see `[data-overflows]` in
+ * styles.css).
  */
 export function ExpandableText(
-  { text, open, onToggle }: {
-    text: string;
+  { blocks, open, onToggle }: {
+    blocks: NoteBlock[];
     open: boolean;
     onToggle: () => void;
   },
 ) {
   return (
     <div class="sd-description">
-      <p
-        class={open ? "open" : undefined}
+      <div
+        class={open ? "sd-desc-text open" : "sd-desc-text"}
         // Runs after every render: while clamped, record whether text is cut.
-        ref={(p) => {
-          if (!p || open) return;
-          const cut = p.scrollHeight > p.clientHeight + 1;
-          p.parentElement?.toggleAttribute("data-overflows", cut);
+        ref={(el) => {
+          if (!el || open) return;
+          const cut = el.scrollHeight > el.clientHeight + 1;
+          el.parentElement?.toggleAttribute("data-overflows", cut);
         }}
       >
-        {text}
-      </p>
+        <Notes blocks={blocks} />
+      </div>
       <button
         type="button"
         class="sd-desc-toggle"

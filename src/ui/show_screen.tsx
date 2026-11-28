@@ -1,4 +1,4 @@
-import { type Episode, pluralize } from "../episodes.ts";
+import { type Episode, type NoteBlock, pluralize } from "../episodes.ts";
 import type { Show } from "../shows.ts";
 import { isPlayed } from "../episodes.ts";
 import { EpisodeItem, EpisodeItemSkeleton } from "./episode_item.tsx";
@@ -59,7 +59,8 @@ export function ShowScreen(
   }: {
     show: Show;
     author?: string;
-    description?: string;
+    /** The show's description, formatted like an episode's notes. */
+    description?: NoteBlock[];
     /** The description is expanded past three lines. */
     descriptionOpen: boolean;
     subscribed: boolean;
@@ -197,9 +198,9 @@ export function ShowScreen(
           </button>
         </div>
 
-        {description && (
+        {!!description?.length && (
           <ExpandableText
-            text={description}
+            blocks={description}
             open={descriptionOpen}
             onToggle={onToggleDescription}
           />
