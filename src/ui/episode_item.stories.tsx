@@ -20,9 +20,11 @@ const meta: Meta<typeof EpisodeItem> = {
     downloading: false,
     onOpen: fn(),
     onPlay: fn(),
+    inInbox: false,
     onToggleDownload: fn(),
+    onToggleInbox: fn(),
   },
-  // The play pill makes the episode current and toggles `playing`; the
+  // The play button makes the episode current and toggles `playing`; the
   // download button toggles `saved`.
   render: (args) => {
     const [, update] = useArgs<Props>();

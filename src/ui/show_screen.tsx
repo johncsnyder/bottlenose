@@ -20,6 +20,7 @@ export function ShowScreen(
     currentId,
     playing,
     newIds,
+    inboxIds,
     savedIds,
     downloadingIds,
     onBack,
@@ -32,6 +33,7 @@ export function ShowScreen(
     onOpenEpisode,
     onPlay,
     onToggleDownload,
+    onToggleInbox,
   }: {
     show: Show;
     author?: string;
@@ -54,6 +56,11 @@ export function ShowScreen(
     playing: boolean;
     /** Episodes marked new. */
     newIds: ReadonlySet<string>;
+    /**
+     * Episodes in the Inbox. Leave unset when this show's episodes can't be
+     * put there (it isn't subscribed to): the rows then have no Inbox button.
+     */
+    inboxIds?: ReadonlySet<string>;
     /** Episodes whose audio is on the device. */
     savedIds: ReadonlySet<string>;
     /** Episodes being downloaded. */
@@ -71,6 +78,8 @@ export function ShowScreen(
     /** Plays the episode, or toggles play/pause when it's the current one. */
     onPlay: (e: Episode) => void;
     onToggleDownload: (e: Episode) => void;
+    /** Adds the episode to the Inbox, or takes it out. */
+    onToggleInbox: (e: Episode) => void;
   },
 ) {
   return (
@@ -177,6 +186,8 @@ export function ShowScreen(
                 onOpen={() => onOpenEpisode(e)}
                 onPlay={() => onPlay(e)}
                 onToggleDownload={() => onToggleDownload(e)}
+                inInbox={inboxIds?.has(e.id)}
+                onToggleInbox={() => onToggleInbox(e)}
               />
             ))}
           </ul>

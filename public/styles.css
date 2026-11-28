@@ -1413,42 +1413,46 @@ a.sd-ep-link {
   gap: 0.25rem;
   margin-top: 0.25rem;
 }
-.sd-ep-actions > .max {
+/* How far in and the time left (as on an Inbox row), beside the play button. */
+.sd-ep-actions > .episode-meta {
   flex: 1;
+  min-width: 0;
+  margin: 0 0 0 0.375rem;
 }
-.sd-ep-actions > .progress-mini {
-  width: 2.75rem;
-  margin-left: 0.375rem;
-}
-/* 44px tap target around a 36px visible pill (transparent border). */
-button.sd-pill {
+/*
+ * 44px tap target around a 36px visible circle (transparent border), pulled
+ * left so the circle lines up with the text above.
+ */
+button.sd-play {
   --_size: 2.75rem;
-  --_padding: 0.875rem;
-  margin: 0;
-  gap: 0.4375rem;
+  margin: 0 0 0 -4px;
+  flex-shrink: 0;
   border: 4px solid transparent;
   background-clip: padding-box;
   background-color: var(--surface-container-high);
   color: var(--on-surface);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
-button.sd-pill.current {
+button.sd-play.current {
   background-color: var(--primary);
   color: var(--on-primary);
 }
-button.sd-pill > i {
-  --_size: 1rem;
+button.sd-play > i {
+  --_size: 1.25rem;
 }
+button.sd-inbox,
 button.sd-download,
 button.sd-ep-more {
   --_size: 2.75rem;
   margin: 0;
   flex-shrink: 0;
 }
+button.sd-inbox,
 button.sd-download {
   color: var(--on-surface);
+}
+/* In the Inbox: the icon fills and takes the accent colour. */
+button.sd-inbox.on {
+  color: var(--primary) !important; /* over Beer's .transparent */
 }
 button.sd-download.on {
   border: 4px solid transparent;
@@ -1456,6 +1460,19 @@ button.sd-download.on {
   background-clip: padding-box;
   color: var(--on-primary);
 }
+/* No tint behind these icons after a press, as in the screen headers: the
+   icon pulses instead (pulseTappedIcon in ui/pulse.ts). */
+button.sd-inbox::after,
+button.sd-download::after,
+button.sd-ep-more::after {
+  display: none;
+}
+button.sd-inbox:is(:active, .active),
+button.sd-download:is(:active, .active),
+button.sd-ep-more:is(:active, .active) {
+  border-radius: 50% !important;
+}
+button.sd-inbox > i,
 button.sd-download > i,
 button.sd-ep-more > i {
   --_size: 1.25rem;

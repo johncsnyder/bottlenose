@@ -1,16 +1,17 @@
 import {
   type Episode,
-  formatMinutes,
   formatPublished,
   isPlayed,
-  isStarted,
   timeLabel,
 } from "../episodes.ts";
 import { ProgressMini } from "./progress_mini.tsx";
+import { pulseTappedIcon } from "./pulse.ts";
 
 /**
- * An episode on a show's page: date, title and summary, which open the
- * episode's own page, with a play pill and download button below.
+ * An episode on a show's page: date and size, title and summary, which open
+ * the episode's own page. Below them, the play button with how far in the
+ * episode is and the time left (as on an Inbox row), and at the end the
+ * Inbox, download and "more" buttons.
  */
 export function EpisodeItem(
   {
@@ -20,9 +21,11 @@ export function EpisodeItem(
     playing,
     saved,
     downloading,
+    inInbox,
     onOpen,
     onPlay,
     onToggleDownload,
+    onToggleInbox,
   }: {
     episode: Episode;
     /** Marked new: it came into the Inbox and hasn't been played since. */
@@ -34,11 +37,18 @@ export function EpisodeItem(
     /** The audio is on the device. */
     saved: boolean;
     downloading: boolean;
+    /**
+     * Whether the episode is in the Inbox. Leave unset when it can't be put
+     * there (the show isn't subscribed to): the button is left out.
+     */
+    inInbox?: boolean;
     /** Opens the episode's page. */
     onOpen: () => void;
     /** Plays the episode, or toggles play/pause when it's the current one. */
     onPlay: () => void;
     onToggleDownload: () => void;
+    /** Adds the episode to the Inbox, or takes it out. */
+    onToggleInbox: () => void;
   },
 ) {
   const isPlaying = current && playing;
@@ -54,24 +64,49 @@ export function EpisodeItem(
         }}
       >
         <div class="sd-ep-date">
-          {formatPublished(e.publishedAt)} · {formatMinutes(e.minutes)}
+          {formatPublished(e.publishedAt)}
+          {e.sizeMB > 0 && ` · ${e.sizeMB} MB`}
           {isNew && <span class="sd-new">New</span>}
         </div>
         <div class="sd-ep-title">{e.title}</div>
         {e.blurb && <div class="sd-ep-summary">{e.blurb}</div>}
       </a>
-      <div class="sd-ep-actions">
+      <div
+        class="sd-ep-actions"
+        // The Inbox, download and "more" icons pulse when tapped.
+        onClick={(ev) => {
+          if (!(ev.target as Element).closest(".sd-play")) pulseTappedIcon(ev);
+        }}
+      >
         <button
           type="button"
-          class={current ? "sd-pill current" : "sd-pill"}
+          class={current ? "circle sd-play current" : "circle sd-play"}
           aria-label={`${isPlaying ? "Pause" : "Play"} ${e.title}`}
           onClick={onPlay}
         >
           <i class="fill">{isPlaying ? "pause" : "play_arrow"}</i>
-          <span>{isPlaying ? "Playing" : timeLabel(e)}</span>
         </button>
-        {isStarted(e) && <ProgressMini progress={e.progress} />}
-        <span class="max" />
+        <div class="episode-meta">
+          {e.progress > 0 && <ProgressMini progress={e.progress} />}
+          <span>{timeLabel(e)}</span>
+        </div>
+        {inInbox !== undefined && (
+          <button
+            type="button"
+            class={inInbox
+              ? "circle transparent sd-inbox on"
+              : "circle transparent sd-inbox"}
+            aria-label={`${
+              inInbox ? "Remove from Inbox" : "Add to Inbox"
+            }: ${e.title}`}
+            aria-pressed={inInbox}
+            onClick={onToggleInbox}
+          >
+            <i class={inInbox ? "fill" : undefined}>
+              {inInbox ? "inbox" : "move_to_inbox"}
+            </i>
+          </button>
+        )}
         <button
           type="button"
           class={saved

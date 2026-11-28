@@ -24,6 +24,7 @@ const meta: Meta<typeof ShowScreen> = {
     playing: false,
     newIds: new Set([SHOW_EPISODES[0].id]),
     savedIds: new Set([SHOW_EPISODES[1].id]),
+    inboxIds: new Set([SHOW_EPISODES[0].id, SHOW_EPISODES[1].id]),
     downloadingIds: new Set<string>(),
     onBack: fn(),
     onToggleSubscribe: fn(),
@@ -35,6 +36,7 @@ const meta: Meta<typeof ShowScreen> = {
     onOpenEpisode: fn(),
     onPlay: fn(),
     onToggleDownload: fn(),
+    onToggleInbox: fn(),
   },
   argTypes: {
     show: { control: false },
@@ -47,7 +49,7 @@ const meta: Meta<typeof ShowScreen> = {
     },
   },
   // Stands in for the app: the buttons update the story's args (subscribe,
-  // bell, description, sort order, the episode playing, downloads).
+  // bell, description, sort order, the episode playing, downloads, Inbox).
   render: (args) => {
     const [, update] = useArgs<Props>();
     return (
@@ -85,6 +87,12 @@ const meta: Meta<typeof ShowScreen> = {
           if (!savedIds.delete(e.id)) savedIds.add(e.id);
           update({ savedIds });
         }}
+        onToggleInbox={(e) => {
+          args.onToggleInbox(e);
+          const inboxIds = new Set(args.inboxIds);
+          if (!inboxIds.delete(e.id)) inboxIds.add(e.id);
+          update({ inboxIds });
+        }}
       />
     );
   },
@@ -100,7 +108,9 @@ export const Default: Story = {};
 export const WithCover: Story = { args: { show: SHOW_WITH_COVER } };
 
 /** Not subscribed, as when opened from Explore or search. */
-export const NotSubscribed: Story = { args: { subscribed: false } };
+export const NotSubscribed: Story = {
+  args: { subscribed: false, inboxIds: undefined },
+};
 
 export const Notifying: Story = { args: { notifying: true } };
 

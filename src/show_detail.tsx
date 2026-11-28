@@ -7,13 +7,17 @@ import { back, pushView } from "./nav.ts";
 import { nowPlaying, play, playing, togglePlay } from "./player.ts";
 import type { Show } from "./shows.ts";
 import {
+  addToInbox,
   detailShow,
   downloading,
   episodesOfShow,
+  inboxIds,
+  isSampleShow,
   newIds,
   notify,
   pendingDownloads,
   rememberShow,
+  removeFromInbox,
   savedIds,
   subscriptions,
 } from "./state.ts";
@@ -86,6 +90,10 @@ export function ShowDetail({ show }: { show: Show }) {
       currentId={currentId}
       playing={playing.value}
       newIds={newIds.ids.value}
+      // The Inbox only lists subscribed shows' episodes.
+      inboxIds={subscriptions.ids.value.has(show.id) && !isSampleShow(show.id)
+        ? inboxIds.ids.value
+        : undefined}
       savedIds={savedIds.value}
       // Ones waiting their turn count as downloading here.
       downloadingIds={{
@@ -102,6 +110,8 @@ export function ShowDetail({ show }: { show: Show }) {
       onOpenEpisode={openEpisode}
       onPlay={(e) => (e.id === currentId ? togglePlay() : play(e))}
       onToggleDownload={(e) => void toggleDownload(e)}
+      onToggleInbox={(e) =>
+        inboxIds.ids.value.has(e.id) ? removeFromInbox([e]) : addToInbox([e])}
     />
   );
 }
