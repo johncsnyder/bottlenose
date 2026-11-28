@@ -145,3 +145,7 @@ workers and "Add to Home screen" need HTTPS, which the tunnel provides. One-time
 setup: create a free ngrok account, then `ngrok config add-authtoken <token>`
 (token at https://dashboard.ngrok.com/get-started/your-authtoken). On the free
 plan, ngrok shows a warning page on first visit; tap "Visit Site".
+
+## License
+
+[MIT](LICENSE)

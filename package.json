@@ -1,6 +1,7 @@
 {
   "name": "bottlenose",
   "private": true,
+  "license": "MIT",
   "description": "Lists the Capacitor packages for its CLI, which finds plugins here. Everything else is in deno.json.",
   "dependencies": {
     "@capacitor/android": "^8.6.0",
