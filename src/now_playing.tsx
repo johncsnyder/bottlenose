@@ -1,3 +1,4 @@
+import { useState } from "preact/hooks";
 import { backThen } from "./nav.ts";
 import {
   buffering,
@@ -7,10 +8,13 @@ import {
   duration,
   endScrub,
   nowPlaying,
+  play,
   playing,
   playNext,
   position,
+  preview,
   scrubTo,
+  seekPreview,
   skip,
   speed,
   togglePlay,
@@ -21,34 +25,64 @@ import { openShow } from "./show_detail.tsx";
 import { favorites, showOf } from "./state.ts";
 import { NowPlayingScreen } from "./ui/now_playing_screen.tsx";
 
-/** Now Playing: replaces the current screen (above the nav) while `playerOpen`. */
+/**
+ * Now Playing: replaces the current screen (above the nav) while `playerOpen`.
+ *
+ * An episode opened while another is playing (`preview`) is shown paused at
+ * its saved position, which the scrubber and skip buttons move; pressing
+ * play starts it in place of the other. Both cases render the one screen
+ * element, so going from preview to playing doesn't replay its slide-up.
+ */
 export function NowPlaying() {
-  const e = nowPlaying.value;
+  // Where a previewed episode's scrubber is being dragged to, in seconds.
+  const [scrub, setScrub] = useState<number>();
+  const previewed = preview.value;
+  const e = previewed ?? nowPlaying.value;
   if (!e) return null;
   const show = showOf(e);
+  const length = e.minutes * 60;
+  const at = scrub ?? e.progress * length;
   return (
     <NowPlayingScreen
       episode={e}
       show={show}
       favorite={favorites.ids.value.has(e.id)}
-      playing={playing.value}
-      buffering={buffering.value}
       speed={speed.value}
-      position={position.value}
-      duration={duration.value}
-      downloaded={downloaded.value}
-      hasNext={!!upNext.value}
       onClose={closePlayer}
       onToggleFavorite={() => favorites.toggle(e.id)}
       // Close the player, then open the page beneath it.
       onOpenShow={() => backThen(() => openShow(show))}
       onOpenEpisode={() => backThen(() => openEpisode(e))}
-      onScrub={scrubTo}
-      onScrubEnd={endScrub}
-      onSkip={skip}
       onCycleSpeed={cycleSpeed}
-      onTogglePlay={togglePlay}
-      onNext={playNext}
+      {...(previewed
+        ? {
+          playing: false,
+          buffering: false,
+          position: at,
+          duration: length,
+          hasNext: false,
+          onScrub: setScrub,
+          onScrubEnd: () => {
+            if (scrub !== undefined) seekPreview(scrub);
+            setScrub(undefined);
+          },
+          onSkip: (seconds: number) => seekPreview(at + seconds),
+          onTogglePlay: () => play(e),
+          onNext: () => {},
+        }
+        : {
+          playing: playing.value,
+          buffering: buffering.value,
+          position: position.value,
+          duration: duration.value,
+          downloaded: downloaded.value,
+          hasNext: !!upNext.value,
+          onScrub: scrubTo,
+          onScrubEnd: endScrub,
+          onSkip: skip,
+          onTogglePlay: togglePlay,
+          onNext: playNext,
+        })}
     />
   );
 }

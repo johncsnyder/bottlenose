@@ -30,6 +30,14 @@ export const speed = signal(SPEEDS[0]);
 /** Whether the full-screen Now Playing view is open. */
 export const playerOpen = signal(false);
 
+/**
+ * An episode opened in Now Playing while a different one was playing. It is
+ * only looked at: the other keeps playing until the user presses play here.
+ * Unset when Now Playing closes or shows the episode in the player.
+ */
+const previewId = signal<string | undefined>(undefined);
+export const preview = computed(() => findEpisode(previewId.value));
+
 /** True while audio is loading and playback can't advance. */
 export const buffering = signal(false);
 
@@ -281,6 +289,7 @@ export function cycleSpeed(): void {
 /** Starts an episode from its saved position (or the start if finished). */
 export function play(e: Episode): void {
   void saveProgress();
+  previewId.value = undefined;
   if (queue.ids.value.has(e.id)) queue.toggle(e.id); // its turn has come
   nowPlayingId.value = e.id;
   if (e.progress >= 1) setProgress(e.id, 0);
@@ -290,12 +299,18 @@ export function play(e: Episode): void {
 }
 
 /**
- * Puts an episode in the player without starting it: Now Playing shows it,
- * and it plays from its saved position when the user presses play. Whatever
- * was playing stops. Does nothing if it's already the episode in the player.
+ * Shows an episode in Now Playing without starting it; it plays from its
+ * saved position when the user presses play. If another episode is playing
+ * it carries on, and this one is only a `preview` until then. Otherwise this
+ * becomes the episode in the player.
  */
 export function cue(e: Episode): void {
+  previewId.value = undefined;
   if (nowPlayingId.value === e.id) return;
+  if (playing.value) {
+    previewId.value = e.id;
+    return;
+  }
   void saveProgress();
   playing.value = false;
   unload();
@@ -312,7 +327,19 @@ export function playNext(): void {
 export function openPlayer(): void {
   if (playerOpen.value) return;
   playerOpen.value = true;
-  pushView(() => (playerOpen.value = false));
+  pushView(() => {
+    playerOpen.value = false;
+    previewId.value = undefined;
+  });
+}
+
+/** Moves a previewed episode's saved position by `seconds`. */
+export function seekPreview(seconds: number): void {
+  const e = preview.value;
+  const length = (e?.minutes ?? 0) * 60;
+  if (!e || length === 0) return;
+  setProgress(e.id, Math.min(1, Math.max(0, seconds / length)));
+  void saveProgress();
 }
 
 export const closePlayer = back;
