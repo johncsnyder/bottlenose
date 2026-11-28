@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
-import { groupByRecency, matchesFilter } from "./episodes.ts";
+import { type Episode, groupByRecency, matchesFilter } from "./episodes.ts";
+import { fuzzySearch } from "./fuzzy.ts";
 import {
   downloadAll,
   refreshing,
@@ -53,7 +54,22 @@ export function Inbox() {
     setDays(next);
   };
 
-  const picked = shown.filter((e) => selected?.has(e.id));
+  // The search box's text while searching (the back button ends it). A
+  // search looks through the whole Inbox, not only the last two weeks, and
+  // lists the best matches first.
+  const [query, setQuery] = useState<string>();
+  const searching = !!query?.trim();
+  const matchesChip = (e: Episode) =>
+    matchesFilter(e, filter.value, saved, archived.ids.value);
+  const listed = searching
+    ? fuzzySearch(
+      query!,
+      inboxAll.value.filter(matchesChip),
+      (e) => `${showOf(e).name} ${e.title}`,
+    )
+    : shown.filter(matchesChip);
+
+  const picked = listed.filter((e) => selected?.has(e.id));
   /** Runs `action` once the selection menu and the selection have closed. */
   const afterSelection = (action: () => void) =>
     backThen(() => backThen(action));
@@ -64,19 +80,24 @@ export function Inbox() {
       refreshing={refreshing.value}
       note={refreshNote.value}
       filter={filter.value}
-      groups={groupByRecency(
-        shown.filter((e) =>
-          matchesFilter(e, filter.value, saved, archived.ids.value)
-        ),
-      )}
-      hasOlder={hasOlder}
+      groups={searching
+        ? (listed.length ? [{ label: "Results", episodes: listed }] : [])
+        : groupByRecency(listed)}
+      hasOlder={hasOlder && !searching}
+      search={query}
+      onOpenSearch={() => {
+        setQuery("");
+        pushView(() => setQuery(undefined));
+      }}
+      onSearch={setQuery}
+      onCloseSearch={() => back()}
       showOf={showOf}
       newIds={newIds.ids.value}
       savedIds={saved}
       downloading={downloading.value}
       pendingIds={pendingDownloads.value}
       archivedIds={archived.ids.value}
-      menu={shown.find((e) => e.id === menuId)}
+      menu={listed.find((e) => e.id === menuId)}
       onRefresh={() => void refreshSubscriptions()}
       selectedIds={selected}
       selectionMenu={selectionMenu}

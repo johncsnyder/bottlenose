@@ -274,6 +274,13 @@ body {
 .episode.selected {
   background: color-mix(in srgb, var(--primary) 10%, transparent);
 }
+/* The header while searching: the search box, in the header's place. */
+.screen-header.searching > .show-search-box {
+  flex: 1;
+  min-width: 0;
+  height: 2.75rem; /* the usual header's height */
+  margin-right: 0.5rem;
+}
 /* The header while selecting: close, the count, and the group's menu. */
 .screen-header.selecting {
   padding-left: 0.5rem;

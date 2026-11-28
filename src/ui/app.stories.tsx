@@ -36,6 +36,9 @@ const inboxShell = (menu?: Episode) => (
       archivedIds={new Set()}
       menu={menu}
       onRefresh={noop}
+      onOpenSearch={noop}
+      onSearch={noop}
+      onCloseSearch={noop}
       onFilter={noop}
       onShowOlder={noop}
       onOpenEpisode={noop}

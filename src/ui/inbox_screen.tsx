@@ -20,7 +20,9 @@ const LOAD_MORE_WITHIN = 200;
  * Inbox screen: episodes from subscribed shows, grouped by recency. Each
  * row's "more" button opens that episode's menu of actions. Pressing and
  * holding a row starts a selection: the header then counts the selected
- * episodes and offers a menu of actions for all of them.
+ * episodes and offers a menu of actions for all of them. The search button
+ * swaps the header for a search box (`search` is then set), which its X or
+ * the Escape key closes.
  */
 export function InboxScreen(
   {
@@ -39,7 +41,11 @@ export function InboxScreen(
     menu,
     selectedIds,
     selectionMenu = false,
+    search,
     onRefresh,
+    onOpenSearch,
+    onSearch,
+    onCloseSearch,
     onFilter,
     onShowOlder,
     onOpenEpisode,
@@ -85,7 +91,16 @@ export function InboxScreen(
     selectedIds?: ReadonlySet<string>;
     /** The menu of actions for the selected episodes is open. */
     selectionMenu?: boolean;
+    /**
+     * The search box's text, while the Inbox is being searched; leave unset
+     * otherwise.
+     */
+    search?: string;
     onRefresh: () => void;
+    onOpenSearch: () => void;
+    /** The search box's text changed. */
+    onSearch: (query: string) => void;
+    onCloseSearch: () => void;
     onFilter: (filter: Filter) => void;
     /** Asked for by the button, and by scrolling to the bottom. */
     onShowOlder: () => void;
@@ -140,6 +155,37 @@ export function InboxScreen(
             </button>
           </header>
         )
+        : search !== undefined
+        ? (
+          <header class="screen-header searching" onClick={pulseTappedIcon}>
+            <div class={search ? "show-search-box active" : "show-search-box"}>
+              <i aria-hidden="true">search</i>
+              <input
+                type="search"
+                aria-label="Search the Inbox"
+                placeholder="Search episodes"
+                value={search}
+                // Focus once, when the box appears.
+                ref={(el) => {
+                  if (el && !el.dataset.focused) {
+                    el.dataset.focused = "true";
+                    el.focus();
+                  }
+                }}
+                onInput={(ev) => onSearch(ev.currentTarget.value)}
+                onKeyDown={(ev) => ev.key === "Escape" && onCloseSearch()}
+              />
+              <button
+                type="button"
+                class="circle small"
+                aria-label="Close search"
+                onClick={onCloseSearch}
+              >
+                <i>close</i>
+              </button>
+            </div>
+          </header>
+        )
         : (
           <header class="screen-header" onClick={pulseTappedIcon}>
             <h1>Inbox</h1>
@@ -158,6 +204,7 @@ export function InboxScreen(
               type="button"
               class="circle transparent"
               aria-label="Search inbox"
+              onClick={onOpenSearch}
             >
               <i>search</i>
             </button>
@@ -216,7 +263,11 @@ export function InboxScreen(
         ))}
         {groups.length === 0 && !hasOlder && (
           <p class="empty">
-            {filter === "archived" ? "No archived episodes." : filter === "all"
+            {search?.trim()
+              ? "No matches."
+              : filter === "archived"
+              ? "No archived episodes."
+              : filter === "all"
               ? (
                 <>
                   No episodes yet. <SadDolphin />

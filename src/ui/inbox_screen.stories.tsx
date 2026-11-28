@@ -24,6 +24,9 @@ const meta: Meta<typeof InboxScreen> = {
     pendingIds: new Set(),
     archivedIds: new Set(["e5"]),
     onRefresh: fn(),
+    onOpenSearch: fn(),
+    onSearch: fn(),
+    onCloseSearch: fn(),
     onFilter: fn(),
     onShowOlder: fn(),
     onOpenEpisode: fn(),
@@ -68,6 +71,18 @@ const meta: Meta<typeof InboxScreen> = {
             matchesFilter(e, args.filter, args.savedIds, args.archivedIds)
           ),
         )}
+        onOpenSearch={() => {
+          args.onOpenSearch();
+          update({ search: "" });
+        }}
+        onSearch={(search) => {
+          args.onSearch(search);
+          update({ search });
+        }}
+        onCloseSearch={() => {
+          args.onCloseSearch();
+          update({ search: undefined });
+        }}
         onFilter={(filter) => {
           args.onFilter(filter);
           update({ filter });
@@ -210,4 +225,13 @@ export const Selecting: Story = {
 /** The header's menu, with the actions that apply to several episodes. */
 export const SelectionMenuOpen: Story = {
   args: { selectedIds: new Set(["e1", "e3"]), selectionMenu: true },
+};
+
+/** The search button swaps the header for a search box. */
+export const Searching: Story = { args: { search: "" } };
+
+/** A search that matches nothing. */
+export const SearchNoMatches: Story = {
+  args: { search: "zzz" },
+  render: (args) => <InboxScreen {...args} groups={[]} />,
 };
