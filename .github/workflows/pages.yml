@@ -1,0 +1,48 @@
+# Builds the web version and publishes it to GitHub Pages, as a beta:
+# https://johncsnyder.github.io/bottlenose/
+#
+# One-time setup: in the repository's Settings > Pages, set the source to
+# "GitHub Actions".
+name: Deploy web beta to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  # Also from the Actions tab, by hand.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; a newer push waits for the one in progress.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: "2.9" # as in mise.toml
+      # The build copies fonts and Beer CSS out of node_modules.
+      - run: deno install --frozen
+      - run: deno task build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

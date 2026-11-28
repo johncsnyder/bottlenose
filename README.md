@@ -146,6 +146,13 @@ setup: create a free ngrok account, then `ngrok config add-authtoken <token>`
 (token at https://dashboard.ngrok.com/get-started/your-authtoken). On the free
 plan, ngrok shows a warning page on first visit; tap "Visit Site".
 
+## Web beta
+
+Every push to `main` builds the web version and publishes it to GitHub Pages at
+https://johncsnyder.github.io/bottlenose/ (`.github/workflows/pages.yml`). In a
+browser the app only reaches podcast hosts that allow cross-origin requests, so
+some shows won't load or download there; the Android app has no such limit.
+
 ## License
 
 [MIT](LICENSE)
