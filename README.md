@@ -83,7 +83,3 @@ The web version of the app has some limitations:
 - Some episodes can be played but not downloaded.
 
 The Android app makes its requests through native code, which has no such limit.
-
-## License
-
-[MIT](LICENSE)
