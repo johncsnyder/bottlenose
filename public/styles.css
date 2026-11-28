@@ -1323,11 +1323,6 @@ button.sd-desc-toggle::after,
 button.sd-retry::after {
   display: none;
 }
-/* The toggle pulses when tapped (expandable_text.tsx); grow from its start
-   edge so the text doesn't appear to slide. */
-button.sd-desc-toggle {
-  transform-origin: left center;
-}
 .sd-description:not([data-overflows]) > p:not(.open) + button.sd-desc-toggle {
   display: none;
 }
