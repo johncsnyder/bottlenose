@@ -1,8 +1,7 @@
 /**
- * On-device cache of episode audio (IndexedDB). Each episode is stored as
- * fixed-size chunks that always form one run from the start of the file:
- * audio downloads in order, so whatever is cached can be played from any
- * point by reading the chunks around it.
+ * Episode audio downloaded to the device (IndexedDB). Each episode is stored
+ * as fixed-size chunks that always form one run from the start of the file:
+ * it downloads in order, and can be played once the run is complete.
  *
  * Capped at MAX_CACHE_BYTES: when full, whole episodes are dropped, least
  * recently played first (LRU), so an episode's run never gets holes.
@@ -203,11 +202,6 @@ export async function cachedChunks(episodeId: string): Promise<number> {
   return chunks;
 }
 
-/** Like cachedChunks, without counting as a use. */
-export async function chunkCount(episodeId: string): Promise<number> {
-  return (await load()).counts.get(episodeId) ?? 0;
-}
-
 export async function getChunk(
   episodeId: string,
   index: number,
@@ -253,6 +247,21 @@ export async function putChunks(
   if (complete) state.complete.add(episodeId);
   if (complete || evicted.length) onSaved?.(new Set(state.complete));
   return have + chunks.length;
+}
+
+/**
+ * Removes audio that isn't a whole file: what unfinished downloads left
+ * behind. Call at startup, when no download is running.
+ */
+export async function dropUnfinished(): Promise<void> {
+  const state = await load();
+  const partial = [...state.counts.keys()].filter((id) =>
+    !state.complete.has(id)
+  );
+  if (!partial.length) return;
+  const tx = state.db.transaction([CHUNK_STORE, EPISODE_STORE], "readwrite");
+  for (const id of partial) deleteEpisode(tx, state, id);
+  await done(tx);
 }
 
 /** Removes an episode's cached audio. */

@@ -1,10 +1,12 @@
 /**
  * Playback state and controls.
  *
- * Episodes from a feed play through an <audio> element: streamed from the
- * on-device cache as it downloads (audio_stream.ts) where possible, otherwise
- * by handing the element the URL. The sample episodes have no audio, so their playback is
- * simulated: the position advances once a second by the current speed.
+ * Episodes from a feed play through an <audio> element. One that has been
+ * downloaded plays from the device (audio_stream.ts); any other is streamed:
+ * the element is given the URL and fetches what it needs as it plays and
+ * seeks, and nothing is kept. The sample episodes have no audio, so their
+ * playback is simulated: the position advances once a second by the current
+ * speed.
  */
 import { computed, signal } from "@preact/signals";
 import { ChunkStream } from "./audio_stream.ts";
@@ -17,6 +19,7 @@ import {
   loadState,
   markSeen,
   queue,
+  savedAudio,
   saveProgress,
   setProgress,
 } from "./state.ts";
@@ -41,12 +44,6 @@ export const preview = computed(() => findEpisode(previewId.value));
 
 /** True while audio is loading and playback can't advance. */
 export const buffering = signal(false);
-
-/**
- * How much of the current episode's audio is on the device (0..1), or
- * undefined when it isn't being cached (no audio, or streamed directly).
- */
-export const downloaded = signal<number | undefined>(undefined);
 
 const audio = new Audio();
 audio.preload = "auto";
@@ -107,7 +104,6 @@ function unload(): void {
   audio.load();
   mediaDuration.value = undefined;
   buffering.value = false;
-  downloaded.value = undefined;
 }
 
 function startPlayback(): void {
@@ -119,12 +115,11 @@ function startPlayback(): void {
   });
 }
 
-/** Gives the element the URL and lets the browser stream it. */
+/** Streams: gives the element the URL, to fetch as it plays and seeks. */
 function loadDirect(entry: Loaded, url: string): void {
   entry.stream?.close();
   entry.stream = undefined;
   entry.ready = false;
-  downloaded.value = undefined;
   audio.src = url;
   if (playing.value) startPlayback();
 }
@@ -142,21 +137,17 @@ async function load(e: Episode): Promise<void> {
   loaded = entry;
   buffering.value = true;
   audio.playbackRate = speed.value;
+  if (!savedAudio.value.has(e.id)) return loadDirect(entry, url);
   const fallBack = (err: unknown) => {
     if (loaded !== entry) return;
-    console.info("Streaming without the cache:", err);
+    console.info("Streaming instead of playing the download:", err);
     entry.startFraction = findEpisode(e.id)?.progress ?? entry.startFraction;
     loadDirect(entry, url);
   };
   try {
-    const stream = await ChunkStream.prepare(
+    const stream = await ChunkStream.open(
       { id: e.id, url, durationHint: e.minutes * 60 },
-      {
-        onError: fallBack,
-        onDownload: (fraction) => {
-          if (loaded === entry) downloaded.value = fraction;
-        },
-      },
+      { onError: fallBack },
     );
     if (loaded !== entry) return;
     entry.stream = stream;
@@ -218,7 +209,7 @@ export function seek(seconds: number): void {
   const clamped = Math.min(duration.value, Math.max(0, seconds));
   setProgress(e.id, clamped / duration.value);
   if (loaded?.id === e.id) {
-    // The audio rebuffers at the new position (see ChunkStream).
+    // The audio rebuffers at the new position.
     if (loaded.ready) {
       audio.currentTime = clamped;
     } else {

@@ -1,18 +1,16 @@
 /**
- * Streams an MP3 into an <audio> element (Media Source Extensions) from the
- * on-device cache, downloading only as far as playback needs.
+ * Episode audio on the device: downloading a whole MP3 into the cache
+ * (audio_cache.ts), and playing a downloaded one into an <audio> element
+ * (Media Source Extensions) without the network.
  *
- * The file always downloads in order from the start: the cache holds one run
- * of chunks from byte 0 (audio_cache.ts). Playback needs the audio up to
- * BUFFER_AHEAD_SECONDS past the position, so when that's beyond what's
- * cached, the download continues from where it stopped up to that point,
- * including after a seek ahead. Anything already downloaded plays, and can
- * be seeked within, without the network.
+ * Nothing is downloaded by playing: an episode that isn't on the device is
+ * streamed by the audio element itself (see player.ts). A file is fetched
+ * here only when the user asks to download it, in order from the start, so
+ * a download that stops partway carries on from there if it's tried again
+ * (until the app next starts, when unfinished downloads are cleared).
  *
- * In a browser this needs the audio host to allow cross-origin range
- * requests (the Android app has no such limit; see net.ts). `prepare` rejects
- * when a file can't be streamed this way, and `onError` fires if it fails
- * later, so the caller can fall back to giving the element the URL.
+ * In a browser, downloading needs the audio host to allow cross-origin
+ * range requests (the Android app has no such limit; see net.ts).
  *
  * Hosts that insert ads serve a different file (and size) per session, so
  * the cache belongs to one resolved URL. If that URL stops working and the
@@ -20,7 +18,6 @@
  */
 import {
   cachedChunks,
-  chunkCount,
   dropEpisode,
   getChunk,
   putChunks,
@@ -30,9 +27,9 @@ import { fetchRange, fileSize } from "./net.ts";
 import * as store from "./store.ts";
 
 export const CHUNK_BYTES = 128 * 1024;
-/** Download and buffer up to this far past the playback position. */
+/** Buffer up to this far past the playback position. */
 export const BUFFER_AHEAD_SECONDS = 5;
-/** Chunks per request when catching up to a position far ahead (2 MB). */
+/** Chunks per request when downloading (2 MB). */
 const BATCH_CHUNKS = 16;
 /** Played audio kept in memory behind the position (the rest is on disk). */
 const KEEP_BEHIND_SECONDS = 30;
@@ -62,10 +59,8 @@ export interface StreamSource {
 }
 
 export interface StreamEvents {
-  /** The stream can't continue (the caller should fall back). */
+  /** Playback from the device can't continue (the caller should fall back). */
   onError(err: unknown): void;
-  /** How much of the file is on the device, 0..1. */
-  onDownload(fraction: number): void;
 }
 
 const infoKey = (episodeId: string) => `audioInfo:${episodeId}`;
@@ -92,6 +87,8 @@ export class ChunkStream {
     /** Chunks on the device, counted from the start of the file. */
     private downloaded: number,
     private readonly events: StreamEvents,
+    /** Told how much of the file is on the device, 0..1, as it downloads. */
+    private readonly onDownload: (fraction: number) => void = () => {},
   ) {}
 
   get duration(): number {
@@ -99,10 +96,10 @@ export class ChunkStream {
   }
 
   /**
-   * Checks the file can be streamed and reads its size and duration (saved
-   * per episode, so cached audio can start without the network).
+   * Opens an episode that has been downloaded in full, to play it from the
+   * device. Rejects if it isn't all there.
    */
-  static async prepare(
+  static async open(
     source: StreamSource,
     events: StreamEvents,
   ): Promise<ChunkStream> {
@@ -110,9 +107,35 @@ export class ChunkStream {
       throw new Error("MediaSource MP3 playback isn't supported");
     }
     const saved = await store.get<AudioInfo>(infoKey(source.id));
+    if (!saved?.url) throw new Error("Not downloaded");
+    const have = await cachedChunks(source.id);
+    const stream = new ChunkStream(source, saved, have, events);
+    if (have < stream.chunkCount) throw new Error("Not downloaded in full");
+    return stream;
+  }
+
+  /**
+   * Downloads the whole file to the device, carrying on from what an earlier
+   * download left. Reads the file's size and duration first (saved per
+   * episode, so it can be played without the network).
+   */
+  static async download(
+    source: StreamSource,
+    onProgress: (fraction: number) => void,
+  ): Promise<void> {
+    const stream = await ChunkStream.begin(source, onProgress);
+    await stream.fill(stream.chunkCount - 1);
+  }
+
+  private static async begin(
+    source: StreamSource,
+    onProgress: (fraction: number) => void,
+  ): Promise<ChunkStream> {
+    const events = { onError() {} };
+    const saved = await store.get<AudioInfo>(infoKey(source.id));
     const have = await cachedChunks(source.id).catch(() => 0);
     if (saved?.url && have > 0) {
-      return new ChunkStream(source, saved, have, events);
+      return new ChunkStream(source, saved, have, events, onProgress);
     }
 
     // Chunks without their file's details can't be trusted.
@@ -124,6 +147,7 @@ export class ChunkStream {
       { url: first.url, totalBytes, audioStart: 0, duration: 0 },
       0,
       events,
+      onProgress,
     );
     try {
       await stream.keep(first.data);
@@ -132,7 +156,7 @@ export class ChunkStream {
       if (audioStart >= totalBytes) throw new Error("No audio after ID3 tag");
       // A large tag (embedded artwork) can push the first frame past chunk 0.
       const at = Math.floor(audioStart / CHUNK_BYTES);
-      await stream.fill(at, () => true);
+      await stream.fill(at);
       const frameChunk = at === 0
         ? head
         : new Uint8Array((await getChunk(source.id, at))!);
@@ -153,21 +177,6 @@ export class ChunkStream {
     }
   }
 
-  /**
-   * Downloads the whole file to the device, without playing it. Safe to run
-   * while the same episode is playing: both add to the one cache.
-   */
-  static async download(
-    source: StreamSource,
-    onProgress: (fraction: number) => void,
-  ): Promise<void> {
-    const stream = await ChunkStream.prepare(source, {
-      onError() {},
-      onDownload: onProgress,
-    });
-    await stream.fill(stream.chunkCount - 1, () => true);
-  }
-
   /** Connects to `audio` and starts buffering at `startAt` seconds. */
   async attach(audio: HTMLAudioElement, startAt: number): Promise<void> {
     this.audio = audio;
@@ -183,7 +192,6 @@ export class ChunkStream {
     audio.addEventListener("timeupdate", this.pump);
     audio.addEventListener("waiting", this.pump);
     audio.addEventListener("seeking", this.onSeeking);
-    this.reportDownload();
     this.pump();
   }
 
@@ -286,11 +294,10 @@ export class ChunkStream {
       return false;
     }
 
-    // Downloads from where the cache ends up to this chunk, if it's ahead.
     const wanted = () => !this.closed && generation === this.generation;
-    if (!await this.fill(index, wanted)) return !this.closed; // seeked away
     const data = await getChunk(this.source.id, index);
-    if (!data) throw new Error("Cached audio is missing");
+    // Gone if the cache made room for other episodes, or it was removed.
+    if (!data) throw new Error("Downloaded audio is missing");
     if (!wanted()) return !this.closed;
 
     let probe = this.appendEnd;
@@ -350,16 +357,9 @@ export class ChunkStream {
     });
   }
 
-  /**
-   * Downloads, in order, until chunk `index` is on the device. Stops early
-   * (returning false) once `wanted` says the position has moved on.
-   */
-  private async fill(index: number, wanted: () => boolean): Promise<boolean> {
+  /** Downloads, in order, until chunk `index` is on the device. */
+  private async fill(index: number): Promise<void> {
     while (this.downloaded <= index) {
-      if (!wanted()) return false;
-      // Something else (a download of this episode) may have added chunks.
-      this.downloaded = await chunkCount(this.source.id);
-      if (this.downloaded > index) break;
       const first = this.downloaded;
       const last = Math.min(index + 1, first + BATCH_CHUNKS, this.chunkCount) -
         1;
@@ -371,7 +371,6 @@ export class ChunkStream {
       }
       await this.keep(data);
     }
-    return true;
   }
 
   /** Caches downloaded bytes that follow on from what's already cached. */
@@ -392,7 +391,7 @@ export class ChunkStream {
 
   private reportDownload(): void {
     const bytes = this.downloaded * CHUNK_BYTES;
-    this.events.onDownload(Math.min(1, bytes / this.info.totalBytes));
+    this.onDownload(Math.min(1, bytes / this.info.totalBytes));
   }
 
   /** Fetches a byte range of the file the cache was started from. */

@@ -3,7 +3,7 @@
  * automatically when it changes. Playback state lives in player.ts.
  */
 import { computed, type Signal, signal } from "@preact/signals";
-import { watchSaved } from "./audio_cache.ts";
+import { dropUnfinished, watchSaved } from "./audio_cache.ts";
 import { keepArtwork, withLocalArtwork } from "./artwork_cache.ts";
 import {
   type Episode,
@@ -381,6 +381,7 @@ export async function loadState(): Promise<void> {
   );
   if (!hadInbox) adoptOldInbox();
   watchSaved((ids) => (savedAudio.value = ids));
+  void dropUnfinished().catch(() => {});
   // Subscribed shows' covers: read from the device, or fetched if missing.
   for (const show of savedShows.value.values()) void keepArtwork(show);
 }

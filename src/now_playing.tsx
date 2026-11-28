@@ -4,7 +4,6 @@ import {
   buffering,
   closePlayer,
   cycleSpeed,
-  downloaded,
   duration,
   endScrub,
   nowPlaying,
@@ -22,7 +21,7 @@ import {
 } from "./player.ts";
 import { openEpisode } from "./episode_detail.tsx";
 import { openShow } from "./show_detail.tsx";
-import { favorites, showOf } from "./state.ts";
+import { downloading, favorites, savedAudio, showOf } from "./state.ts";
 import { NowPlayingScreen } from "./ui/now_playing_screen.tsx";
 
 /**
@@ -54,6 +53,8 @@ export function NowPlaying() {
       onOpenShow={() => backThen(() => openShow(show))}
       onOpenEpisode={() => backThen(() => openEpisode(e))}
       onCycleSpeed={cycleSpeed}
+      // All of it once saved; how far along while it downloads.
+      downloaded={savedAudio.value.has(e.id) ? 1 : downloading.value.get(e.id)}
       {...(previewed
         ? {
           playing: false,
@@ -75,7 +76,6 @@ export function NowPlaying() {
           buffering: buffering.value,
           position: position.value,
           duration: duration.value,
-          downloaded: downloaded.value,
           hasNext: !!upNext.value,
           onScrub: scrubTo,
           onScrubEnd: endScrub,
