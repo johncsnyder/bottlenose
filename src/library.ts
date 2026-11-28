@@ -9,6 +9,7 @@ import { dropEpisode } from "./audio_cache.ts";
 import { ChunkStream } from "./audio_stream.ts";
 import type { Episode } from "./episodes.ts";
 import { type Feed, loadFeed } from "./feed.ts";
+import { isNative } from "./net.ts";
 import { getShow, type Show } from "./shows.ts";
 import {
   catalog,
@@ -29,6 +30,29 @@ import * as store from "./store.ts";
 export const refreshing = signal(false);
 /** What went wrong with the last refresh, if anything. */
 export const refreshNote = signal<string | undefined>(undefined);
+
+/** A short message for the user, shown for a few seconds (ui/toast.tsx). */
+export const notice = signal<string | undefined>(undefined);
+const NOTICE_MS = 6000;
+let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+
+export function showNotice(message: string): void {
+  clearTimeout(noticeTimer);
+  notice.value = message;
+  noticeTimer = setTimeout(() => (notice.value = undefined), NOTICE_MS);
+}
+
+/**
+ * Why a download failed, for the user. In a browser, audio can only be read
+ * from hosts that allow cross-origin requests; a refusal looks the same as
+ * any failed request, so being online is what tells the two apart.
+ */
+function downloadFailure(): string {
+  if (!navigator.onLine) return "Couldn’t download. Check your connection.";
+  return isNative
+    ? "Couldn’t download this episode."
+    : "Downloads not supported for this podcast.";
+}
 
 const isSubscribed = (showId: string) => subscriptions.ids.value.has(showId);
 
@@ -130,6 +154,7 @@ export async function toggleDownload(e: Episode): Promise<void> {
     );
   } catch (err) {
     console.warn("Download failed", e.audioUrl, err);
+    showNotice(downloadFailure());
   } finally {
     setDownloading(e.id, undefined);
   }

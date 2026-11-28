@@ -7,6 +7,8 @@
 import { Capacitor, CapacitorHttp, type HttpResponse } from "@capacitor/core";
 
 const native = Capacitor.isNativePlatform();
+/** Running as the Android app, where every podcast host can be reached. */
+export const isNative = native;
 
 function header(res: HttpResponse, name: string): string | undefined {
   const key = Object.keys(res.headers).find((k) => k.toLowerCase() === name);

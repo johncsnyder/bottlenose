@@ -9,6 +9,7 @@ import {
   playing,
   togglePlay,
 } from "./player.ts";
+import { notice } from "./library.ts";
 import { backToRoot } from "./nav.ts";
 import { ShowDetail } from "./show_detail.tsx";
 import { ShowsTab } from "./shows_tab.tsx";
@@ -23,6 +24,7 @@ import {
 import { BottomNav, type NavTab } from "./ui/bottom_nav.tsx";
 import { MiniPlayer } from "./ui/mini_player.tsx";
 import { PlaceholderScreen } from "./ui/placeholder_screen.tsx";
+import { Toast } from "./ui/toast.tsx";
 
 const TABS: NavTab<Tab>[] = [
   { id: "home", icon: "home", label: "Home" },
@@ -44,12 +46,20 @@ const TABS: NavTab<Tab>[] = [
 export function App() {
   return (
     <>
-      {playerOpen.value ? <NowPlaying /> : (
-        <>
-          <Screen />
-          <Mini />
-        </>
-      )}
+      {playerOpen.value
+        ? (
+          <>
+            <NowPlaying />
+            <Notice />
+          </>
+        )
+        : (
+          <>
+            <Screen />
+            <Notice />
+            <Mini />
+          </>
+        )}
       <Nav />
     </>
   );
@@ -90,6 +100,11 @@ function Nav() {
       }}
     />
   );
+}
+
+/** A passing message (a failed download), above the mini player and nav. */
+function Notice() {
+  return notice.value ? <Toast message={notice.value} /> : null;
 }
 
 function Mini() {
