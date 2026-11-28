@@ -48,7 +48,7 @@ export type Filter = "all" | "unplayed" | "downloaded" | "archived";
 export const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "unplayed", label: "Unplayed" },
-  { id: "downloaded", label: "Downloaded" },
+  { id: "downloaded", label: "Offline" },
   { id: "archived", label: "Archived" },
 ];
 
