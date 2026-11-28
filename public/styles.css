@@ -1524,6 +1524,9 @@ button.sd-retry {
   --_size: 2rem;
   --_padding: 0.25rem;
   margin: 0;
+  /* On the message's baseline (Beer centres buttons on the line instead). */
+  vertical-align: baseline;
+  line-height: inherit;
   color: var(--primary);
   font-weight: 600;
 }
