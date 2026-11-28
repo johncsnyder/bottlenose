@@ -122,7 +122,7 @@ export function EpisodeScreen(
                 <span>{e.sizeMB} MB</span>
               </>
             )}
-            {isNew && !current && <span class="ed-new">New</span>}
+            {isNew && <span class="ed-new">New</span>}
           </div>
         </div>
 
@@ -135,7 +135,7 @@ export function EpisodeScreen(
           >
             <i class="fill">{isPlaying ? "pause" : "play_arrow"}</i>
             <span>
-              {isPlaying ? "Pause" : current ? "Resume" : playLabel(e)}
+              {isPlaying ? "Pause" : playLabel(e)}
             </span>
           </button>
         </div>
