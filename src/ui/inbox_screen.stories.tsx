@@ -23,6 +23,8 @@ const meta: Meta<typeof InboxScreen> = {
     downloading: new Map(),
     pendingIds: new Set(),
     archivedIds: new Set(["e5"]),
+    queuedIds: new Set(),
+    favoriteIds: new Set(),
     onRefresh: fn(),
     onOpenSearch: fn(),
     onSearch: fn(),
@@ -35,6 +37,10 @@ const meta: Meta<typeof InboxScreen> = {
     onPlay: fn(),
     onToggleDownload: fn(),
     onShare: fn(),
+    onRemoveFromInbox: fn(),
+    onToggleQueue: fn(),
+    onTogglePlayed: fn(),
+    onToggleFavorite: fn(),
     onToggleArchive: fn(),
     onSelectStart: fn(),
     onToggleSelect: fn(),
@@ -148,6 +154,25 @@ const meta: Meta<typeof InboxScreen> = {
         onShare={(e) => {
           args.onShare(e);
           update({ menu: undefined });
+        }}
+        onRemoveFromInbox={(e) => {
+          args.onRemoveFromInbox(e);
+          update({ menu: undefined });
+        }}
+        onTogglePlayed={(e) => {
+          args.onTogglePlayed(e);
+          update({ menu: undefined });
+        }}
+        onToggleQueue={(e) => {
+          args.onToggleQueue(e);
+          update({ menu: undefined, queuedIds: toggled(args.queuedIds, e.id) });
+        }}
+        onToggleFavorite={(e) => {
+          args.onToggleFavorite(e);
+          update({
+            menu: undefined,
+            favoriteIds: toggled(args.favoriteIds, e.id),
+          });
         }}
         onToggleArchive={(e) => {
           args.onToggleArchive(e);

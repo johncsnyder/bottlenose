@@ -3,6 +3,7 @@ import {
   type EpisodeGroup,
   type Filter,
   FILTERS,
+  isPlayed,
   pluralize,
 } from "../episodes.ts";
 import type { Show } from "../shows.ts";
@@ -38,6 +39,8 @@ export function InboxScreen(
     downloading,
     pendingIds,
     archivedIds,
+    queuedIds,
+    favoriteIds,
     menu,
     selectedIds,
     selectionMenu = false,
@@ -54,6 +57,10 @@ export function InboxScreen(
     onPlay,
     onToggleDownload,
     onShare,
+    onRemoveFromInbox,
+    onToggleQueue,
+    onTogglePlayed,
+    onToggleFavorite,
     onToggleArchive,
     onSelectStart,
     onToggleSelect,
@@ -82,6 +89,9 @@ export function InboxScreen(
     pendingIds: ReadonlySet<string>;
     /** Episodes the user has archived. */
     archivedIds: ReadonlySet<string>;
+    /** Episodes in the queue. */
+    queuedIds: ReadonlySet<string>;
+    favoriteIds: ReadonlySet<string>;
     /** The episode whose menu of actions is open, if any. */
     menu?: Episode;
     /**
@@ -113,6 +123,12 @@ export function InboxScreen(
     onPlay: (e: Episode) => void;
     onToggleDownload: (e: Episode) => void;
     onShare: (e: Episode) => void;
+    /** Takes the episode out of the Inbox altogether. */
+    onRemoveFromInbox: (e: Episode) => void;
+    onToggleQueue: (e: Episode) => void;
+    /** Marks the episode played, or unplayed if it already is. */
+    onTogglePlayed: (e: Episode) => void;
+    onToggleFavorite: (e: Episode) => void;
     onToggleArchive: (e: Episode) => void;
     /** A row was pressed and held: start selecting, with that episode. */
     onSelectStart: (e: Episode) => void;
@@ -292,10 +308,18 @@ export function InboxScreen(
           downloadProgress={downloading.get(menu.id)}
           downloadPending={pendingIds.has(menu.id)}
           archived={archivedIds.has(menu.id)}
+          inInbox
+          queued={queuedIds.has(menu.id)}
+          played={isPlayed(menu)}
+          favorite={favoriteIds.has(menu.id)}
           onClose={onCloseMenu}
           onPlay={() => onPlay(menu)}
           onToggleDownload={() => onToggleDownload(menu)}
           onShare={() => onShare(menu)}
+          onToggleInbox={() => onRemoveFromInbox(menu)}
+          onToggleQueue={() => onToggleQueue(menu)}
+          onTogglePlayed={() => onTogglePlayed(menu)}
+          onToggleFavorite={() => onToggleFavorite(menu)}
           onToggleArchive={() => onToggleArchive(menu)}
         />
       )}

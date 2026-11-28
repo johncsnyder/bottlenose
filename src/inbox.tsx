@@ -9,11 +9,12 @@ import {
   toggleDownload,
 } from "./library.ts";
 import { back, backThen, pushView } from "./nav.ts";
-import { cue, openPlayer, play } from "./player.ts";
+import { cue, openPlayer, play, togglePlayed } from "./player.ts";
 import { shareEpisode } from "./share.ts";
 import {
   archived,
   downloading,
+  favorites,
   filter,
   INBOX_DAYS,
   inboxAll,
@@ -21,6 +22,8 @@ import {
   newCount,
   newIds,
   pendingDownloads,
+  queue,
+  removeFromInbox,
   savedIds,
   showOf,
   toggleArchived,
@@ -97,6 +100,8 @@ export function Inbox() {
       downloading={downloading.value}
       pendingIds={pendingDownloads.value}
       archivedIds={archived.ids.value}
+      queuedIds={queue.ids.value}
+      favoriteIds={favorites.ids.value}
       menu={listed.find((e) => e.id === menuId)}
       onRefresh={() => void refreshSubscriptions()}
       selectedIds={selected}
@@ -128,6 +133,22 @@ export function Inbox() {
       onShare={(e) => {
         closeMenu();
         void shareEpisode(e, showOf(e));
+      }}
+      onRemoveFromInbox={(e) => {
+        closeMenu();
+        removeFromInbox([e]);
+      }}
+      onToggleQueue={(e) => {
+        closeMenu();
+        queue.toggle(e.id);
+      }}
+      onTogglePlayed={(e) => {
+        closeMenu();
+        togglePlayed(e);
+      }}
+      onToggleFavorite={(e) => {
+        closeMenu();
+        favorites.toggle(e.id);
       }}
       onToggleArchive={(e) => {
         closeMenu();

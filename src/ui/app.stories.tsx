@@ -47,7 +47,13 @@ const inboxShell = (menu?: Episode) => (
       onPlay={noop}
       onToggleDownload={noop}
       onShare={noop}
+      onRemoveFromInbox={noop}
+      onToggleQueue={noop}
+      onTogglePlayed={noop}
+      onToggleFavorite={noop}
       onToggleArchive={noop}
+      queuedIds={new Set()}
+      favoriteIds={new Set()}
       onSelectStart={noop}
       onToggleSelect={noop}
       onClearSelection={noop}
