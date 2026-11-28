@@ -9,6 +9,7 @@ import type { Show } from "../shows.ts";
 import { Chips } from "./chips.tsx";
 import { EpisodeMenu } from "./episode_menu.tsx";
 import { EpisodeRow } from "./episode_row.tsx";
+import { pulseTappedIcon } from "./pulse.ts";
 import { SadDolphin } from "./sad_dolphin.tsx";
 import { SelectionMenu } from "./selection_menu.tsx";
 
@@ -114,7 +115,7 @@ export function InboxScreen(
     <>
       {selectedIds
         ? (
-          <header class="screen-header selecting">
+          <header class="screen-header selecting" onClick={pulseTappedIcon}>
             <button
               type="button"
               class="circle transparent"
@@ -140,7 +141,7 @@ export function InboxScreen(
           </header>
         )
         : (
-          <header class="screen-header">
+          <header class="screen-header" onClick={pulseTappedIcon}>
             <h1>Inbox</h1>
             <span class="new-count">{newCount} new</span>
             <span class="max" />

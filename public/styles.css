@@ -80,6 +80,15 @@ body {
   --_size: 2.75rem;
   color: var(--on-surface);
 }
+/* No tint behind an icon after it's pressed (Beer's hover and focus layer,
+   which stays on after a tap on touch screens), and no squaring while it
+   is. The icon pulses instead (pulseTappedIcon in ui/pulse.ts). */
+.screen-header > button::after {
+  display: none;
+}
+.screen-header > button:not(.chip):is(:active, .active) {
+  border-radius: 50% !important;
+}
 .screen-header > button + button {
   margin-inline-start: -0.75rem; /* design: icon buttons sit flush */
 }

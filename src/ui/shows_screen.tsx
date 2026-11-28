@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import type { Show } from "../shows.ts";
 import { Chips } from "./chips.tsx";
+import { pulseTappedIcon } from "./pulse.ts";
 import { ShowArt } from "./show_art.tsx";
 import { ShowRow, ShowRowSkeleton } from "./show_row.tsx";
 import { SubscribeButton } from "./subscribe_button.tsx";
@@ -88,7 +89,7 @@ export function ShowsScreen(
     !!search.results?.length;
   return (
     <>
-      <header class="screen-header">
+      <header class="screen-header" onClick={pulseTappedIcon}>
         <h1>Shows</h1>
         <span class="max" />
         <button

@@ -11,3 +11,12 @@ export function pulse(el: Element | null | undefined): void {
     { duration: 260, easing: "cubic-bezier(0.2, 0, 0, 1)" },
   );
 }
+
+/**
+ * For a container's `onClick`: pulses the icon of whichever of its buttons
+ * was tapped (a button's icon is its first child).
+ */
+export function pulseTappedIcon(ev: Event): void {
+  const button = (ev.target as Element | null)?.closest?.("button");
+  pulse(button?.firstElementChild);
+}
