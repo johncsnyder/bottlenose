@@ -4,10 +4,11 @@ import { searchPodcasts } from "./directory.ts";
 import { toggleSubscription } from "./library.ts";
 import { back, pushView } from "./nav.ts";
 import { openShow } from "./show_detail.tsx";
-import { CATEGORIES, FEATURED, inCategory, type Show } from "./shows.ts";
+import { CATEGORIES, inCategory, type Show } from "./shows.ts";
 import {
   exploreCategory,
   exploreOpen,
+  featured,
   findShow,
   newByShow,
   showsQuery,
@@ -91,9 +92,12 @@ function Shows() {
     <ShowsScreen
       query={query}
       search={search}
-      categories={CATEGORIES}
+      // Nothing to suggest (no sample data): no Explore section.
+      categories={featured.value.length ? CATEGORIES : []}
       category={exploreCategory.value}
-      explore={FEATURED.filter((s) => inCategory(s, exploreCategory.value))}
+      explore={featured.value.filter((s) =>
+        inCategory(s, exploreCategory.value)
+      )}
       mine={subscribed}
       newByShow={newByShow.value}
       subscribedIds={subscriptions.ids.value}
@@ -109,7 +113,7 @@ function Shows() {
 function Explore() {
   return (
     <ExploreScreen
-      shows={FEATURED.filter((s) => inCategory(s, exploreCategory.value))}
+      shows={featured.value.filter((s) => inCategory(s, exploreCategory.value))}
       categories={CATEGORIES}
       category={exploreCategory.value}
       subscribedIds={subscriptions.ids.value}

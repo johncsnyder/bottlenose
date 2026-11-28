@@ -1,6 +1,7 @@
 /** Sample shows and episodes for stories. */
-import { type Episode, type NoteBlock, SAMPLE_EPISODES } from "../episodes.ts";
-import { FEATURED, getShow, type Show } from "../shows.ts";
+import type { Episode, NoteBlock } from "../episodes.ts";
+import { FEATURED, getShow, SAMPLE_EPISODES } from "../sample_data.ts";
+import type { Show } from "../shows.ts";
 import type { NavTab } from "./bottom_nav.tsx";
 
 export const SHOW: Show = getShow("pocket-science")!;

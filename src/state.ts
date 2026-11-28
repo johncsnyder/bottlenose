@@ -5,15 +5,8 @@
 import { computed, type Signal, signal } from "@preact/signals";
 import { watchSaved } from "./audio_cache.ts";
 import { keepArtwork, withLocalArtwork } from "./artwork_cache.ts";
-import {
-  type Episode,
-  type Filter,
-  isStarted,
-  SAMPLE_CATALOG,
-  SAMPLE_DOWNLOADED,
-  SAMPLE_EPISODES,
-} from "./episodes.ts";
-import { getShow, SAMPLE_SUBSCRIPTIONS, type Show } from "./shows.ts";
+import { type Episode, type Filter, isStarted } from "./episodes.ts";
+import type { Show } from "./shows.ts";
 import * as store from "./store.ts";
 
 export type Tab = "home" | "queue" | "inbox" | "shows" | "more";
@@ -30,8 +23,11 @@ export const detailShow = signal<Show | undefined>(undefined);
 /** The episode whose page is open (see openEpisode in episode_detail.tsx). */
 export const detailEpisodeId = signal<string | undefined>(undefined);
 
-/** The sample shows' Inbox episodes. */
-export const episodes = signal<Episode[]>(SAMPLE_EPISODES);
+/**
+ * Inbox episodes that don't come from a feed: none, unless sample data was
+ * added (see `installSamples`).
+ */
+export const episodes = signal<Episode[]>([]);
 export const filter = signal<Filter>("all");
 
 /** The Inbox shows episodes this recent until the user scrolls for more. */
@@ -39,12 +35,13 @@ export const INBOX_DAYS = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Other known episodes by show id: sample back catalogs and episodes loaded
- * from feeds. Show pages list these along with the show's Inbox episodes.
+ * Other known episodes by show id: episodes loaded from feeds (and sample
+ * back catalogs). Show pages list these along with the show's Inbox episodes.
  */
-export const catalog = signal<ReadonlyMap<string, Episode[]>>(
-  Map.groupBy(SAMPLE_CATALOG, (e) => e.showId),
-);
+export const catalog = signal<ReadonlyMap<string, Episode[]>>(new Map());
+
+/** Shows to suggest under Explore on the Shows tab; empty hides it. */
+export const featured = signal<Show[]>([]);
 
 /** Inbox badge: episodes not yet started (and not archived). */
 export const newCount = computed(() =>
@@ -56,8 +53,8 @@ export const newCount = computed(() =>
  * A set of ids saved to IndexedDB under `key`. Iteration order is most
  * recently added first.
  */
-function persistedSet(key: string, initial: string[] = []) {
-  const ids: Signal<ReadonlySet<string>> = signal(new Set(initial));
+function persistedSet(key: string) {
+  const ids: Signal<ReadonlySet<string>> = signal(new Set());
   return {
     ids,
     toggle(id: string): void {
@@ -74,16 +71,13 @@ function persistedSet(key: string, initial: string[] = []) {
   };
 }
 
-export const downloads = persistedSet("downloaded", SAMPLE_DOWNLOADED);
+export const downloads = persistedSet("downloaded");
 export const favorites = persistedSet("favorites");
 /** Episodes put away: hidden from the Inbox except under "Archived". */
 export const archived = persistedSet("archived");
 /** Episodes lined up to play next, most recently added first. */
 export const queue = persistedSet("queue");
-export const subscriptions = persistedSet(
-  "subscriptions",
-  SAMPLE_SUBSCRIPTIONS,
-);
+export const subscriptions = persistedSet("subscriptions");
 /** Shows the user wants new-episode notifications for. */
 export const notify = persistedSet("notify");
 
@@ -108,13 +102,48 @@ export const savedShows = signal<ReadonlyMap<string, Show>>(new Map());
 /** Directory shows seen this session (e.g. a search result's page). */
 const seenShows = new Map<string, Show>();
 
+/** Made-up shows, by id: none unless sample data was added. */
+const sampleShows = new Map<string, Show>();
+export const isSampleShow = (id: string) => sampleShows.has(id);
+
+/** Made-up shows and episodes to try the app with (see sample_data.ts). */
+export interface Samples {
+  /** Shows subscribed to on first launch. */
+  library: Show[];
+  /** Shows suggested under Explore. */
+  featured: Show[];
+  /** The Inbox's episodes. */
+  episodes: Episode[];
+  /** Older episodes, listed on show pages only. */
+  catalog: Episode[];
+  /** Ids of episodes marked as downloaded on first launch. */
+  downloaded: string[];
+}
+
+/**
+ * Fills the app with made-up shows and episodes. Call before `loadState`:
+ * what the user has saved since (subscriptions, downloads) replaces the
+ * first-launch choices here.
+ */
+export function installSamples(samples: Samples): void {
+  for (const s of [...samples.library, ...samples.featured]) {
+    sampleShows.set(s.id, s);
+  }
+  featured.value = samples.featured;
+  episodes.value = samples.episodes;
+  catalog.value = Map.groupBy(samples.catalog, (e) => e.showId);
+  downloads.ids.value = new Set(samples.downloaded);
+  subscriptions.ids.value = new Set(samples.library.map((s) => s.id));
+}
+
 /** Makes `show` findable by id for this session. */
 export function rememberShow(show: Show): void {
-  if (!getShow(show.id)) seenShows.set(show.id, show);
+  if (!isSampleShow(show.id)) seenShows.set(show.id, show);
 }
 
 export function findShow(id: string): Show | undefined {
-  const show = savedShows.value.get(id) ?? seenShows.get(id) ?? getShow(id);
+  const show = savedShows.value.get(id) ?? seenShows.get(id) ??
+    sampleShows.get(id);
   return show && withLocalArtwork(show);
 }
 

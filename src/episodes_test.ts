@@ -11,9 +11,9 @@ import {
   isStarted,
   matchesFilter,
   notesFromText,
-  SAMPLE_EPISODES,
   timeLabel,
 } from "./episodes.ts";
+import { SAMPLE_EPISODES } from "./sample_data.ts";
 
 const ep = (over: Partial<Episode>): Episode => ({
   ...SAMPLE_EPISODES[0],

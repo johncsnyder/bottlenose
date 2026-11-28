@@ -133,7 +133,7 @@ export function ShowsScreen(
               onToggleSubscribe={onToggleSubscribe}
             />
           )
-          : (
+          : categories.length > 0 && (
             <section class="no-margin" aria-labelledby="explore-h">
               <div class="section-heading">
                 <h2 id="explore-h">Explore</h2>

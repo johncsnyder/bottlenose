@@ -212,6 +212,8 @@ export function InboxScreen(
           <p class="empty">
             {filter === "archived"
               ? "No archived episodes."
+              : filter === "all"
+              ? "No episodes yet. Subscribe to shows in the Shows tab."
               : "Nothing here. Try another filter."}
           </p>
         )}

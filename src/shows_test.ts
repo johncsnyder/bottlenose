@@ -1,5 +1,14 @@
 import { assert, assertEquals } from "@std/assert";
-import { type Episode, SAMPLE_CATALOG, SAMPLE_EPISODES } from "./episodes.ts";
+// These tests read the app's state with the sample data in it.
+import "./install_samples.ts";
+import type { Episode } from "./episodes.ts";
+import {
+  FEATURED,
+  getShow,
+  SAMPLE_CATALOG,
+  SAMPLE_EPISODES,
+  SAMPLE_SUBSCRIPTIONS,
+} from "./sample_data.ts";
 import {
   episodesOfShow,
   inboxWithin,
@@ -11,11 +20,8 @@ import {
 import {
   artworkFor,
   CATEGORIES,
-  FEATURED,
-  getShow,
   inCategory,
   matchesQuery,
-  SAMPLE_SUBSCRIPTIONS,
   type Show,
 } from "./shows.ts";
 

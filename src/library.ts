@@ -10,12 +10,13 @@ import { ChunkStream } from "./audio_stream.ts";
 import type { Episode } from "./episodes.ts";
 import { type Feed, loadFeed } from "./feed.ts";
 import { isNative } from "./net.ts";
-import { getShow, type Show } from "./shows.ts";
+import type { Show } from "./shows.ts";
 import {
   catalog,
   downloading,
   downloads,
   feedKey,
+  isSampleShow,
   pendingDownloads,
   savedAudio,
   savedIds,
@@ -114,7 +115,7 @@ export async function refreshSubscriptions(): Promise<void> {
 export function toggleSubscription(show: Show): void {
   const adding = !isSubscribed(show.id);
   subscriptions.toggle(show.id);
-  if (getShow(show.id)) return; // a built-in sample show
+  if (isSampleShow(show.id)) return; // made up: nothing to keep
   if (!adding) {
     saveShow(show.id, undefined);
     void store.del(feedKey(show.id));

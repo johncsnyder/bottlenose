@@ -1,8 +1,4 @@
-/**
- * Episode model, sample data, and pure helpers for the Inbox and show pages.
- * The sample feed mirrors the "Bottlenose" Claude Design artifact until real
- * podcast feeds are wired up.
- */
+/** Episode model and pure helpers for the Inbox and show pages. */
 
 /** A run of show-notes text with one style. "\n" in `text` is a line break. */
 export interface NoteSpan {
@@ -56,169 +52,6 @@ export const FILTERS: { id: Filter; label: string }[] = [
   { id: "archived", label: "Archived" },
 ];
 
-const DAY = 24 * 60 * 60 * 1000;
-const daysAgo = (n: number, now = Date.now()) => new Date(now - n * DAY);
-
-export const SAMPLE_EPISODES: Episode[] = [
-  {
-    id: "e1",
-    showId: "brief-hour",
-    title: "Market meltdowns, revisited: five crashes and what they taught us",
-    minutes: 59,
-    sizeMB: 72,
-    publishedAt: daysAgo(0),
-    progress: 0,
-  },
-  {
-    id: "e2",
-    showId: "night-shift",
-    title: "Season 2 trailer: The Lighthouse Keeper",
-    minutes: 11,
-    sizeMB: 10,
-    publishedAt: daysAgo(0),
-    progress: 0,
-  },
-  {
-    id: "e3",
-    showId: "pocket-science",
-    title: "Your favorite apple is a clone – and other orchard facts",
-    minutes: 15,
-    sizeMB: 14,
-    publishedAt: daysAgo(0),
-    progress: 0.4,
-  },
-  {
-    id: "e4",
-    showId: "under-surface",
-    title: "The empathy test",
-    minutes: 63,
-    sizeMB: 62,
-    publishedAt: daysAgo(1),
-    progress: 0,
-  },
-  {
-    id: "e5",
-    showId: "odd-jobs",
-    title: "Sign language interpreters: the coolest job?",
-    minutes: 46,
-    sizeMB: 44,
-    publishedAt: daysAgo(3),
-    progress: 0,
-  },
-  {
-    id: "e6",
-    showId: "long-talk",
-    title: "Why succeeding at a lie is the worst trap",
-    minutes: 36,
-    sizeMB: 34,
-    publishedAt: daysAgo(4),
-    progress: 0.7,
-  },
-  {
-    id: "e7",
-    showId: "deep-water",
-    title: "Mapping the last unknown ocean floor",
-    blurb:
-      "Most of the seafloor has never been mapped in detail. Meet the team racing to change that, one sonar sweep at a time.",
-    minutes: 52,
-    sizeMB: 49,
-    publishedAt: daysAgo(5),
-    progress: 0,
-  },
-];
-
-const backEpisode = (
-  id: string,
-  showId: string,
-  days: number,
-  title: string,
-  minutes: number,
-  progress: number,
-  blurb: string,
-): Episode => ({
-  id,
-  showId,
-  title,
-  blurb,
-  minutes,
-  sizeMB: minutes,
-  publishedAt: daysAgo(days),
-  progress,
-});
-
-/**
- * Older episodes that show pages list but the Inbox doesn't (Deep Water
- * Radio's back catalog, from the design's show page).
- */
-export const SAMPLE_CATALOG: Episode[] = [
-  backEpisode(
-    "dw2",
-    "deep-water",
-    12,
-    "How dolphins sleep with half a brain",
-    41,
-    0.35,
-    "Dolphins rest one side of the brain at a time so they can keep swimming and breathing. Here is how it works.",
-  ),
-  backEpisode(
-    "dw3",
-    "deep-water",
-    19,
-    "The sound of a healthy reef",
-    47,
-    1,
-    "Healthy reefs crackle and pop with life. Scientists are now using those sounds to help damaged reefs recover.",
-  ),
-  backEpisode(
-    "dw4",
-    "deep-water",
-    26,
-    "Inside a deep-sea research submarine",
-    55,
-    0,
-    "We ride along on a twelve-hour dive to see what a day of work looks like at the bottom of the ocean.",
-  ),
-  backEpisode(
-    "dw5",
-    "deep-water",
-    33,
-    "Whale songs that travel across oceans",
-    38,
-    1,
-    "Some whale calls can be heard thousands of miles away. We listen in with the people who record them.",
-  ),
-  backEpisode(
-    "dw6",
-    "deep-water",
-    40,
-    "What lives at the bottom of the Mariana Trench",
-    49,
-    1,
-    "Seven miles down, in total darkness and crushing pressure, life still finds a way.",
-  ),
-  backEpisode(
-    "dw7",
-    "deep-water",
-    47,
-    "Kelp forests and the otters that guard them",
-    44,
-    1,
-    "Why one small, playful animal is the key to keeping an entire underwater forest alive.",
-  ),
-  backEpisode(
-    "dw8",
-    "deep-water",
-    54,
-    "Season 3 trailer",
-    4,
-    1,
-    "A preview of the reefs, trenches and researchers coming up this season.",
-  ),
-];
-
-/** Sample episodes downloaded on first launch, as in the design. */
-export const SAMPLE_DOWNLOADED = ["e3", "e6"];
-
 /** "15 min", "1h 3m". */
 export function formatMinutes(m: number): string {
   return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m} min`;
@@ -258,6 +91,8 @@ export interface EpisodeGroup {
   label: string;
   episodes: Episode[];
 }
+
+const DAY = 24 * 60 * 60 * 1000;
 
 /** Calendar-day difference between `date` and `now`, in local time. */
 function daysBefore(date: Date, now: Date): number {
