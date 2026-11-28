@@ -215,6 +215,14 @@ body {
   white-space: nowrap;
 }
 /* Marked new */
+/* Played: the title drops to the details' grey and the artwork fades. */
+.episode.played .episode-title {
+  font-weight: 500;
+  color: var(--on-surface-variant);
+}
+.episode.played .artwork {
+  opacity: 0.5;
+}
 .episode-meta .episode-new {
   color: var(--primary);
   font-weight: 700;

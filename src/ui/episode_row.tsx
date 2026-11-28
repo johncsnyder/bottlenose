@@ -1,4 +1,4 @@
-import { type Episode, timeLabel } from "../episodes.ts";
+import { type Episode, isPlayed, timeLabel } from "../episodes.ts";
 import type { Show } from "../shows.ts";
 import { consumeLongPress, longPress } from "./long_press.ts";
 import { ProgressMini } from "./progress_mini.tsx";
@@ -6,8 +6,8 @@ import { ShowArt } from "./show_art.tsx";
 
 /**
  * An Inbox row: the show's artwork (which stands for its name), the title and
- * length, with a "more" button that
- * opens the episode's menu. Tapping the row opens the episode in the player;
+ * length, with a "more" button that opens the episode's menu. A played
+ * episode is greyed out. Tapping the row opens the episode in the player;
  * pressing and holding it starts a selection.
  *
  * While rows are being selected (`selected` is set), a check mark column
@@ -59,7 +59,7 @@ export function EpisodeRow(
     <article
       class={`episode no-margin${selecting ? " selecting" : ""}${
         selected ? " selected" : ""
-      }`}
+      }${isPlayed(e) ? " played" : ""}`}
     >
       <a
         class="episode-main"
