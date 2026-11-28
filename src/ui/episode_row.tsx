@@ -5,7 +5,8 @@ import { ProgressMini } from "./progress_mini.tsx";
 import { ShowArt } from "./show_art.tsx";
 
 /**
- * An Inbox row: artwork, show, title and length, with a "more" button that
+ * An Inbox row: the show's artwork (which stands for its name), the title and
+ * length, with a "more" button that
  * opens the episode's menu. Tapping the row opens the episode in the player;
  * pressing and holding it starts a selection.
  *
@@ -69,7 +70,7 @@ export function EpisodeRow(
             "aria-checked": selected,
             "aria-label": e.title,
           }
-          : { "aria-label": `Open in player: ${e.title}` })}
+          : { "aria-label": `Open in player: ${e.title}, ${show.name}` })}
         {...longPress(() => !selecting && onLongPress())}
         onClick={(ev) => {
           ev.preventDefault();
@@ -86,7 +87,6 @@ export function EpisodeRow(
         )}
         <ShowArt show={show} class="large" />
         <div class="episode-text">
-          <div class="episode-show">{show.name}</div>
           <div class="episode-title">{e.title}</div>
           <div class="episode-meta">
             {e.progress > 0 && <ProgressMini progress={e.progress} />}

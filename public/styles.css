@@ -190,16 +190,9 @@ body {
   flex-direction: column;
   gap: 0.1875rem;
 }
-.episode-show,
 .episode-meta {
   font-size: 0.78125rem;
   color: var(--on-surface-variant);
-}
-.episode-show {
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .episode-title {
   font-size: 0.96875rem;
