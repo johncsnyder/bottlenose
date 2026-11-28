@@ -1,6 +1,7 @@
 import { EpisodeDetail } from "./episode_detail.tsx";
 import { Inbox } from "./inbox.tsx";
 import { NowPlaying } from "./now_playing.tsx";
+import { QueueTab } from "./queue.tsx";
 import {
   buffering,
   nowPlaying,
@@ -77,6 +78,8 @@ function Screen() {
       return <Inbox />;
     case "shows":
       return <ShowsTab />;
+    case "queue":
+      return <QueueTab />;
     default:
       return (
         <PlaceholderScreen
@@ -110,6 +113,10 @@ function Notice() {
 function Mini() {
   const e = nowPlaying.value;
   if (!e) return null;
+  // The Queue screen shows the episode in the player itself.
+  if (tab.value === "queue" && !detailShow.value && !detailEpisodeId.value) {
+    return null;
+  }
   return (
     <MiniPlayer
       episode={e}

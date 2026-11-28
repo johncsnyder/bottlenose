@@ -1,0 +1,77 @@
+import type { Meta, StoryObj } from "@storybook/preact-vite";
+import { useArgs } from "storybook/preview-api";
+import { fn } from "storybook/test";
+import { QueueScreen } from "./queue_screen.tsx";
+import { EPISODES, showOf } from "./stories_data.ts";
+import { phone } from "./stories_frame.tsx";
+
+type Props = Parameters<typeof QueueScreen>[0];
+
+const meta: Meta<typeof QueueScreen> = {
+  title: "Screens/Queue",
+  component: QueueScreen,
+  args: {
+    current: EPISODES[2],
+    playing: false,
+    buffering: false,
+    items: EPISODES.filter((_, i) => i !== 2).slice(0, 5),
+    showOf,
+    onOpenPlayer: fn(),
+    onTogglePlay: fn(),
+    onPlay: fn(),
+    onRemove: fn(),
+    onMove: fn(),
+    onClear: fn(),
+  },
+  argTypes: { current: { control: false }, items: { control: false } },
+  // Stands in for the app: playing, removing, reordering and clearing
+  // change the story's `current` and `items`.
+  render: (args) => {
+    const [, update] = useArgs<Props>();
+    return (
+      <QueueScreen
+        {...args}
+        onTogglePlay={() => {
+          args.onTogglePlay();
+          update({ playing: !args.playing });
+        }}
+        onPlay={(e) => {
+          args.onPlay(e);
+          update({
+            current: e,
+            playing: true,
+            items: args.items.filter((q) => q.id !== e.id),
+          });
+        }}
+        onRemove={(e) => {
+          args.onRemove(e);
+          update({ items: args.items.filter((q) => q.id !== e.id) });
+        }}
+        onMove={(e, to) => {
+          args.onMove(e, to);
+          const items = args.items.filter((q) => q.id !== e.id);
+          items.splice(to, 0, e);
+          update({ items });
+        }}
+        onClear={() => {
+          args.onClear();
+          update({ items: [] });
+        }}
+      />
+    );
+  },
+  decorators: [phone],
+};
+export default meta;
+
+type Story = StoryObj<typeof QueueScreen>;
+
+export const Default: Story = {};
+
+export const Playing: Story = { args: { playing: true } };
+
+/** Nothing queued: the sad dolphin, and where episodes come from. */
+export const Empty: Story = { args: { items: [] } };
+
+/** Nothing queued and nothing in the player. */
+export const EmptyAndIdle: Story = { args: { items: [], current: undefined } };

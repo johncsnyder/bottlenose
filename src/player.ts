@@ -83,18 +83,61 @@ export const position = computed(() =>
 );
 
 /**
- * What plays next: the episode that has waited longest in the queue, else
- * the one after the current episode in the Inbox.
+ * The queue as it will play: the episode that has waited longest first.
+ * Leaves out the episode in the player and any that have been finished.
  */
-export const upNext = computed((): Episode | undefined => {
-  const queued = [...queue.ids.value].reverse().map(findEpisode).find((e) =>
-    e && e.id !== nowPlayingId.value && e.progress < 1
-  );
-  if (queued) return queued;
+export const upNextList = computed((): Episode[] =>
+  [...queue.ids.value].reverse().map(findEpisode).filter((e): e is Episode =>
+    !!e && e.id !== nowPlayingId.value && e.progress < 1
+  )
+);
+
+/** The next unfinished episode after the current one in the Inbox. */
+const nextInInbox = computed((): Episode | undefined => {
   const list = inbox.value;
   const i = list.findIndex((e) => e.id === nowPlayingId.value);
   return list.slice(i + 1).find((e) => e.progress < 1);
 });
+
+/**
+ * What the "next" button plays: the first episode in the queue, else the one
+ * after the current episode in the Inbox.
+ */
+export const upNext = computed((): Episode | undefined =>
+  upNextList.value[0] ?? nextInInbox.value
+);
+
+/**
+ * The current episode has finished: goes on to the queue's next episode, and
+ * stops when the queue has run out.
+ */
+function finished(): void {
+  void saveProgress();
+  const next = upNextList.value[0];
+  if (next) play(next);
+  else playing.value = false;
+}
+
+/**
+ * Moves a queued episode to position `to` of the queue as listed (0 plays
+ * next). Queued episodes that aren't listed keep their places at the end.
+ */
+export function moveInQueue(e: Episode, to: number): void {
+  const listed = upNextList.value.map((q) => q.id).filter((id) => id !== e.id);
+  listed.splice(Math.max(0, Math.min(to, listed.length)), 0, e.id);
+  const shown = new Set(listed);
+  const rest = [...queue.ids.value].filter((id) => !shown.has(id));
+  // The set runs from last to play to first.
+  queue.set([...rest, ...listed.reverse()]);
+}
+
+export function removeFromQueue(e: Episode): void {
+  queue.remove([e.id]);
+}
+
+export function clearQueue(): void {
+  queue.set([]);
+}
 
 function unload(): void {
   loaded?.stream?.close();
@@ -183,8 +226,7 @@ on("playing", () => (buffering.value = false));
 on("ended", () => {
   if (!loaded) return;
   setProgress(loaded.id, 1);
-  playing.value = false;
-  void saveProgress();
+  finished();
 });
 // Keep our state in step when something else pauses or resumes the audio
 // (headphones unplugged, a call, media keys).
@@ -217,8 +259,9 @@ export function seek(seconds: number): void {
       loaded.stream?.setStart(clamped);
     }
   } else if (clamped >= duration.value) {
-    playing.value = false;
-    void saveProgress();
+    // No audio (a sample episode): its simulated playback has run out.
+    if (playing.value) finished();
+    else void saveProgress();
   }
 }
 

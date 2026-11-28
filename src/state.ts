@@ -82,6 +82,11 @@ function persistedSet(key: string) {
       ids.value = new Set([...ids.value].filter((id) => !drop.has(id)));
       void store.set(key, [...ids.value]);
     },
+    /** Replaces the set with `next`, in that order. */
+    set(next: string[]): void {
+      ids.value = new Set(next);
+      void store.set(key, [...ids.value]);
+    },
     /** Reads the saved set; false if nothing has been saved yet. */
     async load(): Promise<boolean> {
       const saved = await store.get<string[]>(key);

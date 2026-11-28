@@ -1838,3 +1838,265 @@ button.play-toggle[data-tapped] > .swap {
     animation: none;
   }
 }
+
+/*
+ * Queue (ui/queue_screen.tsx)
+ */
+.screen-header.queue-header {
+  align-items: flex-start;
+}
+.queue-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.queue-summary {
+  font-size: 0.84375rem;
+  color: var(--on-surface-variant);
+}
+#app > main.queue {
+  padding-bottom: 1rem;
+}
+/* The episode in the player: a card, with its progress along the bottom. */
+.queue-now {
+  margin: 0.5rem 1rem 0;
+  /* Gently rounded: tighter corners would cut off the start of the progress. */
+  border-radius: 0.75rem;
+  background: var(--surface-container);
+  overflow: hidden;
+}
+/* Beer makes every element inherit its parent's corner radius; without this
+   the card's rounded corners would clip the title's first letters. */
+.queue-now-row,
+.queue-now-row * {
+  border-radius: 0;
+}
+.queue-now-row {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.875rem 0.75rem 0.875rem 0.875rem;
+}
+a.queue-now-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start; /* Beer centers what's inside links */
+  gap: 0.875rem;
+  color: inherit;
+  text-align: start;
+}
+.artwork.queue-now-art {
+  width: 4rem;
+  height: 4rem;
+  border-radius: 0.75rem;
+  font-size: 1.25rem;
+}
+.queue-now-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1875rem;
+}
+.queue-now-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+.queue-now-title,
+.queue-item-title {
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--on-surface-strong);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.queue-now-title {
+  font-size: 0.96875rem;
+}
+.queue-now-sub,
+.queue-item-sub {
+  font-size: 0.78125rem;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+button.play-toggle.queue-now-play {
+  --_size: 3rem;
+  margin: 0;
+  flex-shrink: 0;
+}
+.queue-up-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.75rem;
+  padding: 1.125rem 0.5rem 0.25rem 1.25rem;
+}
+.queue-up-next h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--on-surface-strong);
+}
+/* A text button. Not Beer's .transparent: it forces color: inherit. */
+button.queue-clear {
+  --_size: 2.75rem;
+  --_padding: 0.75rem;
+  margin: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+button.queue-clear::after {
+  display: none;
+}
+.queue-list {
+  list-style: none;
+  margin: 0 !important; /* over Beer's space above a list */
+  padding: 0;
+}
+.queue-list > li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.25rem;
+  background: var(--surface); /* covers the items it's dragged over */
+}
+/* While one is dragged (ui/reorder.ts), the others slide out of its way. */
+.queue-list.reordering > li:not(.dragging) {
+  transition: transform 0.15s cubic-bezier(0.2, 0, 0, 1);
+}
+.queue-list > li.dragging {
+  position: relative;
+  z-index: 1;
+  border-radius: 0.75rem;
+  background: var(--surface-container-high);
+  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.18);
+}
+button.queue-handle {
+  --_size: 2.75rem;
+  --_padding: 0;
+  width: 2.25rem;
+  margin: 0;
+  flex-shrink: 0;
+  border-radius: 0.625rem !important;
+  background: none;
+  box-shadow: none;
+  color: var(--outline);
+  cursor: grab;
+  touch-action: none; /* a drag here moves the item, not the page */
+}
+button.queue-handle::after,
+button.queue-item::after,
+button.queue-remove::after {
+  display: none;
+}
+button.queue-handle > i,
+button.queue-remove > i {
+  --_size: 1.25rem;
+}
+/* The episode itself: a button that plays it now. */
+button.queue-item {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 0.375rem 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  border-radius: 0.75rem !important;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  text-align: start;
+  white-space: normal;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.artwork.queue-art {
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 0.625rem;
+  font-size: 1.125rem;
+}
+/* Not the button's corners (see .queue-now-row): they'd clip the title's
+   first letter. */
+.queue-item-text,
+.queue-item-sub,
+.queue-item-title {
+  border-radius: 0;
+}
+.queue-item-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.1875rem;
+}
+.queue-item-sub {
+  font-weight: 500;
+}
+.queue-item-title {
+  font-size: 0.9375rem;
+}
+.queue-item-text > .progress-mini {
+  width: 3rem;
+  margin-top: 0.125rem;
+}
+button.queue-remove {
+  --_size: 2.75rem;
+  margin: 0;
+  flex-shrink: 0;
+  color: var(--on-surface-variant);
+}
+button.queue-remove:is(:active, .active) {
+  border-radius: 50% !important;
+}
+.queue-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 1.5rem 2rem 0.5rem;
+  text-align: center;
+}
+.queue-empty-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--on-surface-strong);
+}
+.queue-empty > p {
+  margin: 0 !important; /* over Beer's space above a paragraph */
+  font-size: 0.90625rem;
+  line-height: 1.5;
+  color: var(--on-surface-variant);
+}
+/* The sad dolphin at picture size, in its two drawings (see .sad-dolphin). */
+.sad-dolphin-large {
+  width: 8.25rem;
+  height: 8.25rem;
+  background: url("sad-dolphin-large.png") center / contain no-repeat;
+}
+body.dark .sad-dolphin-large {
+  background-image: url("sad-dolphin-large-dark.png");
+}
+@media (prefers-color-scheme: dark) {
+  body:not(.light) .sad-dolphin-large {
+    background-image: url("sad-dolphin-large-dark.png");
+  }
+}
