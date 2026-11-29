@@ -1,4 +1,5 @@
 import { EpisodeDetail } from "./episode_detail.tsx";
+import { Home } from "./home.tsx";
 import { Inbox } from "./inbox.tsx";
 import { NowPlaying } from "./now_playing.tsx";
 import { QueueTab } from "./queue.tsx";
@@ -25,7 +26,6 @@ import {
 import { BottomNav, type NavTab } from "./ui/bottom_nav.tsx";
 import { MiniPlayer } from "./ui/mini_player.tsx";
 import { MoreScreen } from "./ui/more_screen.tsx";
-import { PlaceholderScreen } from "./ui/placeholder_screen.tsx";
 import { Toast } from "./ui/toast.tsx";
 import { BETA, VERSION } from "./version.ts";
 
@@ -82,14 +82,10 @@ function Screen() {
       return <ShowsTab />;
     case "queue":
       return <QueueTab />;
+    case "home":
+      return <Home />;
     case "more":
       return <MoreScreen version={VERSION} beta={BETA} />;
-    default:
-      return (
-        <PlaceholderScreen
-          title={TABS.find((t) => t.id === tab.value)!.label}
-        />
-      );
   }
 }
 
