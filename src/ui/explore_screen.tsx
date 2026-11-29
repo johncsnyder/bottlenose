@@ -1,12 +1,20 @@
 import type { Show } from "../shows.ts";
-import { ShowRow } from "./show_row.tsx";
-import { CategoryChips, type ShowActions } from "./shows_screen.tsx";
+import { ShowRow, ShowRowSkeleton } from "./show_row.tsx";
+import {
+  CategoryChips,
+  type ExploreStatus,
+  type ShowActions,
+} from "./shows_screen.tsx";
 import { pulseTappedIcon } from "./pulse.ts";
+
+/** Placeholder rows shown while the shows load. */
+const SKELETONS = 6;
 
 /** Explore, opened by "See all": every show to explore in the chosen category. */
 export function ExploreScreen(
   {
     shows,
+    status,
     categories,
     category,
     subscribedIds,
@@ -17,6 +25,8 @@ export function ExploreScreen(
   }: ShowActions & {
     /** The shows in the chosen category. */
     shows: Show[];
+    /** Those shows are being fetched, or couldn't be. */
+    status?: ExploreStatus;
     categories: readonly string[];
     category: string;
     onBack: () => void;
@@ -52,12 +62,22 @@ export function ExploreScreen(
         onChange={onCategory}
       />
       <main class="featured-list">
-        <ul aria-label="Explore podcasts">
+        {status === "error" && (
+          <p class="section-empty">
+            Couldn’t load shows to explore. Check your connection.
+          </p>
+        )}
+        <ul aria-label="Explore podcasts" aria-busy={status === "loading"}>
+          {status === "loading" &&
+            Array.from(
+              { length: SKELETONS },
+              (_, i) => <ShowRowSkeleton key={i} />,
+            )}
           {shows.map((s) => (
             <ShowRow
               key={s.id}
               show={s}
-              meta={`${s.category} · ${s.cadence}`}
+              meta={[s.category, s.cadence].filter(Boolean).join(" · ")}
               desc={s.blurb}
               subscribed={subscribedIds.has(s.id)}
               onOpen={() => onOpenShow(s)}

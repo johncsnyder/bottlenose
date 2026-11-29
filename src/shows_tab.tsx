@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { artStatus, preloadArtwork, settleArtwork } from "./artwork.ts";
+import { CHART_CATEGORIES, charts, chartStatus, loadChart } from "./charts.ts";
 import { searchPodcasts } from "./directory.ts";
 import { toggleSubscription } from "./library.ts";
 import { back, pushView } from "./nav.ts";
@@ -76,6 +77,35 @@ function useSettledArtwork(search: SearchState): SearchState {
   return { ...search, results: shows, waiting };
 }
 
+/** How many shows the Explore section lists; "See all" has the rest. */
+const EXPLORE_ROW = 12;
+
+/**
+ * The shows to explore in the chosen category: the most popular ones in
+ * Apple's charts (charts.ts), or the made-up ones when sample data is in.
+ */
+function useExplore() {
+  const category = exploreCategory.value;
+  const samples = featured.value.length > 0;
+  useEffect(() => {
+    if (!samples) void loadChart(category);
+  }, [samples, category]);
+  if (samples) {
+    return {
+      categories: CATEGORIES,
+      category,
+      shows: featured.value.filter((s) => inCategory(s, category)),
+      status: undefined,
+    };
+  }
+  return {
+    categories: CHART_CATEGORIES,
+    category,
+    shows: charts.value.get(category) ?? [],
+    status: chartStatus.value.get(category),
+  };
+}
+
 /** The Shows tab, or its Explore screen when that's open. */
 export function ShowsTab() {
   return exploreOpen.value ? <Explore /> : <Shows />;
@@ -84,6 +114,7 @@ export function ShowsTab() {
 function Shows() {
   const query = showsQuery.value;
   const search = useSettledArtwork(useDirectorySearch(query));
+  const explore = useExplore();
   const subscribed = [...subscriptions.ids.value]
     .map(findShow)
     .filter((s): s is Show => !!s);
@@ -92,12 +123,10 @@ function Shows() {
     <ShowsScreen
       query={query}
       search={search}
-      // Nothing to suggest (no sample data): no Explore section.
-      categories={featured.value.length ? CATEGORIES : []}
-      category={exploreCategory.value}
-      explore={featured.value.filter((s) =>
-        inCategory(s, exploreCategory.value)
-      )}
+      categories={explore.categories}
+      category={explore.category}
+      explore={explore.shows.slice(0, EXPLORE_ROW)}
+      exploreStatus={explore.status}
       mine={subscribed}
       newByShow={newByShow.value}
       subscribedIds={subscriptions.ids.value}
@@ -111,11 +140,13 @@ function Shows() {
 }
 
 function Explore() {
+  const explore = useExplore();
   return (
     <ExploreScreen
-      shows={featured.value.filter((s) => inCategory(s, exploreCategory.value))}
-      categories={CATEGORIES}
-      category={exploreCategory.value}
+      shows={explore.shows}
+      status={explore.status}
+      categories={explore.categories}
+      category={explore.category}
       subscribedIds={subscriptions.ids.value}
       onBack={back}
       onCategory={(c) => (exploreCategory.value = c)}

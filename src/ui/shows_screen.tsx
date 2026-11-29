@@ -23,6 +23,9 @@ export type SearchState =
   | { status: "done"; results: Show[]; waiting?: ReadonlySet<string> }
   | { status: "error" };
 
+/** The shows to explore are being fetched, or couldn't be. */
+export type ExploreStatus = "loading" | "error";
+
 /** What the screens that list shows need to know and do about each one. */
 export interface ShowActions {
   /** Shows the user subscribes to. */
@@ -49,8 +52,11 @@ export function CategoryChips(
   );
 }
 
+/** Placeholder cards shown while the shows to explore load. */
+const EXPLORE_SKELETONS = 3;
+
 /**
- * Shows tab: a search box, then Explore (featured shows) and the user's own
+ * Shows tab: a search box, then Explore (popular shows) and the user's own
  * shows, or, once something is typed, only the directory's results for it.
  */
 export function ShowsScreen(
@@ -60,6 +66,7 @@ export function ShowsScreen(
     categories,
     category,
     explore,
+    exploreStatus,
     mine,
     newByShow,
     subscribedIds,
@@ -74,8 +81,10 @@ export function ShowsScreen(
     search: SearchState;
     categories: readonly string[];
     category: string;
-    /** Featured shows in the chosen category. */
+    /** The first shows to explore in the chosen category. */
     explore: Show[];
+    /** Those shows are being fetched, or couldn't be. */
+    exploreStatus?: ExploreStatus;
     /** The shows the user subscribes to. */
     mine: Show[];
     /** Unplayed new episodes, by show id. */
@@ -157,7 +166,24 @@ export function ShowsScreen(
                 value={category}
                 onChange={onCategory}
               />
-              <div class="explore-row">
+              {exploreStatus === "error" && (
+                <p class="section-empty">
+                  Couldn’t load shows to explore. Check your connection.
+                </p>
+              )}
+              <div class="explore-row" aria-busy={exploreStatus === "loading"}>
+                {exploreStatus === "loading" &&
+                  Array.from({ length: EXPLORE_SKELETONS }, (_, i) => (
+                    <div
+                      key={i}
+                      class="explore-card explore-card-skeleton"
+                      aria-hidden="true"
+                    >
+                      <span class="skeleton-art" />
+                      <span class="skeleton-line long" />
+                      <span class="skeleton-line short" />
+                    </div>
+                  ))}
                 {explore.map((s) => (
                   <div key={s.id} class="explore-card">
                     <ShowArt show={s} class="explore">
