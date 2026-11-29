@@ -1,4 +1,6 @@
-# Bottlenose <img src="public/margarita-dolphin.png" alt="" height="40" align="top">
+# Bottlenose
+
+<img src="public/margarita-dolphin.png" alt="A dolphin sipping a margarita" width="200">
 
 A free and open-source podcast player for Android and the web.
 
