@@ -36,7 +36,18 @@ export const refreshing = signal(false);
  * refresh, or for a few seconds that every show was refreshed.
  */
 export const refreshNote = signal<string | undefined>(undefined);
-const REFRESHED_NOTE_MS = 4000;
+/**
+ * True from the start of a refresh until another may be started: the
+ * refresh button is out of use meanwhile, and comes back at the moment the
+ * "All shows refreshed." note goes.
+ */
+export const refreshCooling = signal(false);
+/** A refresh can't be asked for again for this long. */
+const REFRESH_COOLDOWN_MS = 5000;
+/** The note shows for at least this long, when a refresh runs long. */
+const REFRESHED_NOTE_MIN_MS = 2000;
+
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** A short message for the user, shown for a few seconds (ui/toast.tsx). */
 export const notice = signal<string | undefined>(undefined);
@@ -103,10 +114,15 @@ export async function loadShowFeed(
 /** A show's episodes as the catalog has them (with any progress made). */
 const listOf = (showId: string) => catalog.value.get(showId) ?? [];
 
-/** Fetches the latest episodes of every subscribed show. */
+/**
+ * Fetches the latest episodes of every subscribed show. Resolves once
+ * another refresh may be started (see `refreshCooling`).
+ */
 export async function refreshSubscriptions(): Promise<void> {
-  if (refreshing.value) return;
+  if (refreshing.value || refreshCooling.value) return;
+  const started = Date.now();
   refreshing.value = true;
+  refreshCooling.value = true;
   refreshNote.value = undefined;
   const shows = [...savedShows.value.values()].filter((s) =>
     s.feedUrl && isSubscribed(s.id)
@@ -120,17 +136,17 @@ export async function refreshSubscriptions(): Promise<void> {
     refreshNote.value = failed === shows.length
       ? "Couldn’t refresh. Check your connection."
       : `Couldn’t refresh ${failed} of ${shows.length} shows.`;
-  } else if (shows.length) {
-    // Good news needn't stay: it goes after a few seconds.
-    const note = "All shows refreshed.";
-    refreshNote.value = note;
-    setTimeout(() => {
-      if (refreshNote.value === note && !refreshing.value) {
-        refreshNote.value = undefined;
-      }
-    }, REFRESHED_NOTE_MS);
   }
+  // Good news needn't stay: it goes when the button comes back.
+  const refreshed = !failed && shows.length > 0;
+  if (refreshed) refreshNote.value = "All shows refreshed.";
   refreshing.value = false;
+  await pause(Math.max(
+    started + REFRESH_COOLDOWN_MS - Date.now(),
+    refreshed ? REFRESHED_NOTE_MIN_MS : 0,
+  ));
+  if (refreshed) refreshNote.value = undefined;
+  refreshCooling.value = false;
 }
 
 /**

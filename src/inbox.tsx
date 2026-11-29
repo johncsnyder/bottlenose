@@ -3,6 +3,7 @@ import { type Episode, groupByRecency, matchesFilter } from "./episodes.ts";
 import { fuzzySearch } from "./fuzzy.ts";
 import {
   downloadAll,
+  refreshCooling,
   refreshing,
   refreshNote,
   refreshSubscriptions,
@@ -141,6 +142,7 @@ export function Inbox() {
       queuedIds={queue.ids.value}
       favoriteIds={favorites.ids.value}
       menu={listed.find((e) => e.id === menuId)}
+      refreshDisabled={refreshCooling.value}
       splash={splash}
       onRefresh={refresh}
       selectedIds={selected}

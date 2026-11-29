@@ -29,6 +29,7 @@ export function InboxScreen(
   {
     newCount,
     refreshing,
+    refreshDisabled = false,
     splash,
     note,
     filter,
@@ -72,6 +73,8 @@ export function InboxScreen(
   }: {
     newCount: number;
     refreshing: boolean;
+    /** The refresh button is out of use (a refresh ran moments ago). */
+    refreshDisabled?: boolean;
     /**
      * The dolphin splash animation's address, while it plays in the middle
      * of the screen (when a refresh starts); leave unset otherwise. It plays
@@ -219,6 +222,7 @@ export function InboxScreen(
               class="circle transparent"
               aria-label={refreshing ? "Refreshing" : "Refresh episodes"}
               aria-busy={refreshing}
+              disabled={refreshDisabled}
               onClick={onRefresh}
             >
               <i class={refreshing ? "spinning" : undefined}>refresh</i>
