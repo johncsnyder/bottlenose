@@ -1,10 +1,10 @@
 # Bottlenose
 
-<img src="public/margarita-dolphin.png" alt="A dolphin sipping a margarita" width="200">
-
 A free and open-source podcast player for Android and the web.
 
-Named for the bottlenose dolphin, which never goes anywhere without its pod🐬.
+Named for the bottlenose dolphin, which never goes anywhere without its pod.
+
+<img src="public/margarita-dolphin.png" alt="A dolphin sipping a margarita" width="64">
 
 It is one web app, written in TypeScript with [Preact](https://preactjs.com) and
 built with [Deno](https://deno.com). The same build runs in a browser as an
