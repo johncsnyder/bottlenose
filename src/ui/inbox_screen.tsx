@@ -42,6 +42,8 @@ export function InboxScreen(
     archivedIds,
     queuedIds,
     favoriteIds,
+    currentId,
+    playing = false,
     menu,
     selectedIds,
     selectionMenu = false,
@@ -101,6 +103,10 @@ export function InboxScreen(
     /** Episodes in the queue. */
     queuedIds: ReadonlySet<string>;
     favoriteIds: ReadonlySet<string>;
+    /** The episode loaded in the player, if any. */
+    currentId?: string;
+    /** The player is playing. */
+    playing?: boolean;
     /** The episode whose menu of actions is open, if any. */
     menu?: Episode;
     /**
@@ -128,7 +134,10 @@ export function InboxScreen(
     /** Opens an episode's menu (its "more" button). */
     onOpenMenu: (e: Episode) => void;
     onCloseMenu: () => void;
-    /** Starts playing the episode (from its menu). */
+    /**
+     * Plays the episode: from its menu, or its row's play button, which
+     * pauses and resumes the one that's playing.
+     */
     onPlay: (e: Episode) => void;
     onToggleDownload: (e: Episode) => void;
     onShare: (e: Episode) => void;
@@ -278,8 +287,14 @@ export function InboxScreen(
                 saved={savedIds.has(e.id)}
                 downloadProgress={downloading.get(e.id)}
                 downloadPending={pendingIds.has(e.id)}
+                current={currentId === e.id}
+                playing={playing}
+                queued={queuedIds.has(e.id)}
                 onOpen={() => onOpenEpisode(e)}
                 selected={selectedIds?.has(e.id)}
+                onPlay={() => onPlay(e)}
+                onToggleDownload={() => onToggleDownload(e)}
+                onToggleQueue={() => onToggleQueue(e)}
                 onMore={() => onOpenMenu(e)}
                 onLongPress={() => onSelectStart(e)}
                 onToggleSelect={() => onToggleSelect(e)}

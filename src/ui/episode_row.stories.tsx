@@ -13,6 +13,9 @@ const meta: Meta<typeof EpisodeRow> = {
     isNew: false,
     saved: false,
     onOpen: fn(),
+    onPlay: fn(),
+    onToggleDownload: fn(),
+    onToggleQueue: fn(),
     onMore: fn(),
     onLongPress: fn(),
     onToggleSelect: fn(),
@@ -53,9 +56,15 @@ export const Played: Story = {
 /** Feeds that give no file size leave it out. */
 export const NoSize: Story = { args: { episode: { ...UNPLAYED, sizeMB: 0 } } };
 
+/** The episode in the player, playing: its play button is a pause button. */
+export const Playing: Story = { args: { current: true, playing: true } };
+
+/** In the queue: the queue button takes the accent colour. */
+export const Queued: Story = { args: { queued: true } };
+
 /**
  * While rows are being selected: a check mark column on the left, and no
- * "more" button. This row isn't selected.
+ * actions. This row isn't selected.
  */
 export const Selecting: Story = { args: { selected: false } };
 

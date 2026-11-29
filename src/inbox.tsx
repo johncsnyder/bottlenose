@@ -10,7 +10,16 @@ import {
   toggleDownload,
 } from "./library.ts";
 import { back, backThen, pushView } from "./nav.ts";
-import { cue, openPlayer, play, togglePlayed, toggleQueued } from "./player.ts";
+import {
+  cue,
+  nowPlaying,
+  openPlayer,
+  play,
+  playing,
+  togglePlay,
+  togglePlayed,
+  toggleQueued,
+} from "./player.ts";
 import { shareEpisode } from "./share.ts";
 import {
   archived,
@@ -63,6 +72,11 @@ export function Inbox() {
   // The episode whose menu is open. Android's back button closes the menu.
   const [menuId, setMenuId] = useState<string>();
   const closeMenu = () => back();
+  /** For actions a row offers as well as its menu: closes the menu if open. */
+  const leaveMenu = () => {
+    if (menuId) back();
+  };
+  const currentId = nowPlaying.value?.id;
   // The episodes being selected (after a long press), and whether the menu
   // for them is open. The back button closes the menu, then the selection.
   const [selected, setSelected] = useState<ReadonlySet<string>>();
@@ -163,12 +177,17 @@ export function Inbox() {
         pushView(() => setMenuId(undefined));
       }}
       onCloseMenu={closeMenu}
+      currentId={currentId}
+      playing={playing.value}
       onPlay={(e) => {
-        closeMenu();
-        play(e);
+        if (menuId) {
+          closeMenu();
+          play(e);
+        } else if (e.id === currentId) togglePlay();
+        else play(e);
       }}
       onToggleDownload={(e) => {
-        closeMenu();
+        leaveMenu();
         void toggleDownload(e);
       }}
       onShare={(e) => {
@@ -180,7 +199,7 @@ export function Inbox() {
         removeFromInbox([e]);
       }}
       onToggleQueue={(e) => {
-        closeMenu();
+        leaveMenu();
         toggleQueued(e);
       }}
       onTogglePlayed={(e) => {

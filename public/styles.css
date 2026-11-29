@@ -142,24 +142,49 @@ body {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+/* An Inbox row: artwork and text, then the bar of actions (as .sd-episode). */
 .episode {
   display: flex;
-  align-items: center;
-  gap: 0.875rem;
-  padding: 0.5625rem 0.75rem 0.5625rem 1.25rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+  padding: 0.875rem 0.5rem 0.5rem 1.25rem;
   margin: 0;
   background: none;
   box-shadow: none;
   border-radius: 0;
 }
+.episode + .episode {
+  border-top: 1px solid var(--surface-container);
+}
 .episode-main {
-  flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
   gap: 0.875rem;
+  padding-right: 0.75rem;
   color: inherit;
   text-align: start;
+}
+/* The show's name (cut short if long), the size, and "New". */
+.episode-show {
+  display: flex;
+  font-size: 0.78125rem;
+  font-weight: 500;
+  color: var(--on-surface-variant);
+  white-space: pre;
+}
+.episode-show-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* While selecting there are no buttons in the bar: it keeps their height. */
+.episode.selecting .sd-ep-actions {
+  min-height: 2.75rem;
+}
+.episode.selecting .sd-ep-actions > .episode-meta {
+  margin-left: 0;
 }
 .artwork {
   flex-shrink: 0;
@@ -290,12 +315,6 @@ body {
   font-size: 1.375rem;
   line-height: 2.75rem; /* the usual header's height */
   letter-spacing: -0.01em;
-}
-button.episode-more {
-  --_size: 2.75rem;
-  margin: 0;
-  flex-shrink: 0;
-  color: var(--on-surface-variant);
 }
 
 /*

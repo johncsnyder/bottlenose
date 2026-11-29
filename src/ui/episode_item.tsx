@@ -1,17 +1,9 @@
-import {
-  type Episode,
-  formatPublished,
-  isPlayed,
-  timeLabel,
-} from "../episodes.ts";
-import { ProgressMini } from "./progress_mini.tsx";
-import { pulseTappedIcon } from "./pulse.ts";
+import { type Episode, formatPublished, isPlayed } from "../episodes.ts";
+import { EpisodeActions } from "./episode_actions.tsx";
 
 /**
  * An episode on a show's page: date and size, title and summary, which open
- * the episode's own page. Below them, the play button with how far in the
- * episode is and the time left (as on an Inbox row), and at the end the
- * Inbox, queue, download and "more" buttons.
+ * the episode's own page. Below them, its bar of actions (`EpisodeActions`).
  */
 export function EpisodeItem(
   {
@@ -60,7 +52,6 @@ export function EpisodeItem(
     onMore: () => void;
   },
 ) {
-  const isPlaying = current && playing;
   const played = isPlayed(e) && !current;
   return (
     <li class={played ? "sd-episode played" : "sd-episode"}>
@@ -80,77 +71,20 @@ export function EpisodeItem(
         <div class="sd-ep-title">{e.title}</div>
         {e.blurb && <div class="sd-ep-summary">{e.blurb}</div>}
       </a>
-      <div
-        class="sd-ep-actions"
-        // The Inbox, queue, download and "more" icons pulse when tapped.
-        onClick={(ev) => {
-          if (!(ev.target as Element).closest(".sd-play")) pulseTappedIcon(ev);
-        }}
-      >
-        <button
-          type="button"
-          class={current ? "circle sd-play current" : "circle sd-play"}
-          aria-label={`${isPlaying ? "Pause" : "Play"} ${e.title}`}
-          onClick={onPlay}
-        >
-          <i class="fill">{isPlaying ? "pause" : "play_arrow"}</i>
-        </button>
-        <div class="episode-meta">
-          {e.progress > 0 && <ProgressMini progress={e.progress} />}
-          <span>{timeLabel(e)}</span>
-        </div>
-        {inInbox !== undefined && (
-          <button
-            type="button"
-            class={inInbox
-              ? "circle transparent sd-inbox on"
-              : "circle transparent sd-inbox"}
-            aria-label={`${
-              inInbox ? "Remove from Inbox" : "Add to Inbox"
-            }: ${e.title}`}
-            aria-pressed={inInbox}
-            onClick={onToggleInbox}
-          >
-            <i class={inInbox ? "fill" : undefined}>
-              {inInbox ? "inbox" : "move_to_inbox"}
-            </i>
-          </button>
-        )}
-        <button
-          type="button"
-          class={queued
-            ? "circle transparent sd-queue on"
-            : "circle transparent sd-queue"}
-          aria-label={`${
-            queued ? "Remove from queue" : "Add to queue"
-          }: ${e.title}`}
-          aria-pressed={queued}
-          onClick={onToggleQueue}
-        >
-          <i>{queued ? "playlist_add_check" : "playlist_add"}</i>
-        </button>
-        <button
-          type="button"
-          class={saved
-            ? "circle sd-download on"
-            : "circle transparent sd-download"}
-          aria-label={`${saved ? "Remove download" : "Download"}: ${e.title}`}
-          aria-pressed={saved}
-          aria-busy={downloading}
-          onClick={onToggleDownload}
-        >
-          <i>{saved ? "check" : downloading ? "downloading" : "download"}</i>
-        </button>
-        <button
-          type="button"
-          class="circle sd-ep-more"
-          aria-label={`More options for ${e.title}`}
-          aria-haspopup="dialog"
-          onClick={onMore}
-        >
-          <i>more_vert</i>
-        </button>
-      </div>
+      <EpisodeActions
+        episode={e}
+        current={current}
+        playing={playing}
+        saved={saved}
+        downloading={downloading}
+        inInbox={inInbox}
+        queued={queued}
+        onPlay={onPlay}
+        onToggleDownload={onToggleDownload}
+        onToggleInbox={onToggleInbox}
+        onToggleQueue={onToggleQueue}
+        onMore={onMore}
+      />
     </li>
   );
 }
