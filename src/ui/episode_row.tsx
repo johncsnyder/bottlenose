@@ -1,8 +1,7 @@
-import { type Episode, isPlayed, timeLabel } from "../episodes.ts";
+import { type Episode, isPlayed } from "../episodes.ts";
 import type { Show } from "../shows.ts";
 import { EpisodeActions } from "./episode_actions.tsx";
 import { consumeLongPress, longPress } from "./long_press.ts";
-import { ProgressMini } from "./progress_mini.tsx";
 import { ShowArt } from "./show_art.tsx";
 
 /**
@@ -12,9 +11,9 @@ import { ShowArt } from "./show_art.tsx";
  * Tapping the artwork or text opens the episode in the player; pressing and
  * holding it starts a selection.
  *
- * While rows are being selected (`selected` is set), a check mark column
- * appears on the left, tapping the row selects or deselects it, and the bar
- * keeps only the time left.
+ * While rows are being selected (`selected` is set), tapping the row selects
+ * or deselects it, a selected row is tinted, and the bar's buttons are
+ * greyed out and don't respond: the row keeps its height.
  */
 export function EpisodeRow(
   {
@@ -98,11 +97,6 @@ export function EpisodeRow(
           else onOpen();
         }}
       >
-        {selecting && (
-          <i class={selected ? "fill episode-check" : "episode-check"}>
-            {selected ? "check_circle" : "radio_button_unchecked"}
-          </i>
-        )}
         <ShowArt show={show} class="large" />
         <div class="episode-text">
           <div class="episode-show">
@@ -113,32 +107,21 @@ export function EpisodeRow(
           <div class="episode-title">{e.title}</div>
         </div>
       </a>
-      {selecting
-        ? (
-          // No actions on one row while several are being chosen.
-          <div class="sd-ep-actions">
-            <div class="episode-meta">
-              {e.progress > 0 && <ProgressMini progress={e.progress} />}
-              <span>{timeLabel(e)}</span>
-            </div>
-          </div>
-        )
-        : (
-          <EpisodeActions
-            episode={e}
-            current={current}
-            playing={playing}
-            saved={saved}
-            downloading={downloadProgress !== undefined || downloadPending}
-            downloadProgress={downloadProgress ??
-              (downloadPending ? 0 : undefined)}
-            queued={queued}
-            onPlay={onPlay}
-            onToggleDownload={onToggleDownload}
-            onToggleQueue={onToggleQueue}
-            onMore={onMore}
-          />
-        )}
+      <EpisodeActions
+        episode={e}
+        current={current}
+        playing={playing}
+        saved={saved}
+        downloading={downloadProgress !== undefined || downloadPending}
+        downloadProgress={downloadProgress ?? (downloadPending ? 0 : undefined)}
+        queued={queued}
+        // No actions on one row while several are being chosen.
+        disabled={selecting}
+        onPlay={onPlay}
+        onToggleDownload={onToggleDownload}
+        onToggleQueue={onToggleQueue}
+        onMore={onMore}
+      />
     </article>
   );
 }

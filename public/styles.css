@@ -179,13 +179,6 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* While selecting there are no buttons in the bar: it keeps their height. */
-.episode.selecting .sd-ep-actions {
-  min-height: 2.75rem;
-}
-.episode.selecting .sd-ep-actions > .episode-meta {
-  margin-left: 0;
-}
 .artwork {
   flex-shrink: 0;
   display: flex;
@@ -287,15 +280,7 @@ body {
   -webkit-touch-callout: none;
   user-select: none;
 }
-/* While selecting: a check mark column on the left, and a tint when chosen. */
-.episode-check {
-  --_size: 1.5rem;
-  flex-shrink: 0;
-  color: var(--outline);
-}
-.episode-check.fill {
-  color: var(--primary);
-}
+/* While selecting, a chosen row is tinted. */
 .episode.selected {
   background: color-mix(in srgb, var(--primary) 10%, transparent);
 }
@@ -1495,6 +1480,14 @@ a.sd-ep-link {
   margin-top: 0.25rem;
 }
 /* How far in and the time left (as on an Inbox row), beside the play button. */
+/* Greyed out, and not for pressing (while Inbox rows are being selected). */
+.sd-ep-actions.disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.sd-ep-actions.disabled > button {
+  opacity: 1; /* Beer fades disabled buttons itself: once is enough */
+}
 .sd-ep-actions > .episode-meta {
   flex: 1;
   min-width: 0;

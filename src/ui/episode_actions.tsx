@@ -18,6 +18,7 @@ export function EpisodeActions(
     downloadProgress,
     inInbox,
     queued,
+    disabled = false,
     onPlay,
     onToggleDownload,
     onToggleInbox,
@@ -42,6 +43,8 @@ export function EpisodeActions(
     inInbox?: boolean;
     /** The episode is in the queue. */
     queued: boolean;
+    /** The buttons are greyed out and don't respond. */
+    disabled?: boolean;
     /** Plays the episode, or toggles play/pause when it's the current one. */
     onPlay: () => void;
     onToggleDownload: () => void;
@@ -56,7 +59,7 @@ export function EpisodeActions(
   const isPlaying = current && playing;
   return (
     <div
-      class="sd-ep-actions"
+      class={disabled ? "sd-ep-actions disabled" : "sd-ep-actions"}
       // The Inbox, queue, download and "more" icons pulse when tapped.
       onClick={(ev) => {
         if (!(ev.target as Element).closest(".sd-play")) pulseTappedIcon(ev);
@@ -64,6 +67,7 @@ export function EpisodeActions(
     >
       <button
         type="button"
+        disabled={disabled}
         class={current ? "circle sd-play current" : "circle sd-play"}
         aria-label={`${isPlaying ? "Pause" : "Play"} ${e.title}`}
         onClick={onPlay}
@@ -89,6 +93,7 @@ export function EpisodeActions(
       {inInbox !== undefined && (
         <button
           type="button"
+          disabled={disabled}
           class={inInbox
             ? "circle transparent sd-inbox on"
             : "circle transparent sd-inbox"}
@@ -105,6 +110,7 @@ export function EpisodeActions(
       )}
       <button
         type="button"
+        disabled={disabled}
         class={queued
           ? "circle transparent sd-queue on"
           : "circle transparent sd-queue"}
@@ -118,6 +124,7 @@ export function EpisodeActions(
       </button>
       <button
         type="button"
+        disabled={disabled}
         class={saved
           ? "circle sd-download on"
           : "circle transparent sd-download"}
@@ -130,6 +137,7 @@ export function EpisodeActions(
       </button>
       <button
         type="button"
+        disabled={disabled}
         class="circle sd-ep-more"
         aria-label={`More options for ${e.title}`}
         aria-haspopup="dialog"

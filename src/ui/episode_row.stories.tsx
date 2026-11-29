@@ -63,12 +63,12 @@ export const Playing: Story = { args: { current: true, playing: true } };
 export const Queued: Story = { args: { queued: true } };
 
 /**
- * While rows are being selected: a check mark column on the left, and no
- * actions. This row isn't selected.
+ * While rows are being selected: the actions are greyed out. This row isn't
+ * selected.
  */
 export const Selecting: Story = { args: { selected: false } };
 
-/** Selected: its check is filled and the row is tinted. */
+/** Selected: the row is tinted. */
 export const Selected: Story = { args: { selected: true } };
 
 /** Came into the Inbox and hasn't been played or archived since. */
