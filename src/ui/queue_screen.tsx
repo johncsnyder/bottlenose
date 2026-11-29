@@ -19,7 +19,7 @@ const minutesLeft = (e: Episode) => Math.round(e.minutes * (1 - e.progress));
  * Queue screen: the episode in the player, then the episodes lined up to
  * play after it, in order. An episode's handle drags it to another place (a
  * tap moves it up one), tapping the episode plays it now, and its X takes it
- * out.
+ * out. An empty queue shows the peaceful dolphin.
  */
 export function QueueScreen(
   {
@@ -175,7 +175,7 @@ export function QueueScreen(
 
         {items.length === 0 && (
           <div class="queue-empty">
-            <span class="sad-dolphin-large" aria-hidden="true" />
+            <span class="peaceful-dolphin" aria-hidden="true" />
             <div class="queue-empty-title">Nothing up next</div>
             <p>
               Add episodes from your Inbox or a show’s page and they’ll play

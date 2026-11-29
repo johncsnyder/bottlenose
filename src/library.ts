@@ -31,8 +31,12 @@ import * as store from "./store.ts";
 
 /** True while the subscribed shows' feeds are being fetched. */
 export const refreshing = signal(false);
-/** What went wrong with the last refresh, if anything. */
+/**
+ * How the last refresh went: what went wrong, which stays until the next
+ * refresh, or for a few seconds that every show was refreshed.
+ */
 export const refreshNote = signal<string | undefined>(undefined);
+const REFRESHED_NOTE_MS = 4000;
 
 /** A short message for the user, shown for a few seconds (ui/toast.tsx). */
 export const notice = signal<string | undefined>(undefined);
@@ -116,6 +120,15 @@ export async function refreshSubscriptions(): Promise<void> {
     refreshNote.value = failed === shows.length
       ? "Couldn’t refresh. Check your connection."
       : `Couldn’t refresh ${failed} of ${shows.length} shows.`;
+  } else if (shows.length) {
+    // Good news needn't stay: it goes after a few seconds.
+    const note = "All shows refreshed.";
+    refreshNote.value = note;
+    setTimeout(() => {
+      if (refreshNote.value === note && !refreshing.value) {
+        refreshNote.value = undefined;
+      }
+    }, REFRESHED_NOTE_MS);
   }
   refreshing.value = false;
 }

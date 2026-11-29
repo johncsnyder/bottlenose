@@ -11,6 +11,7 @@ import {
   playing,
   togglePlay,
   togglePlayed,
+  toggleQueued,
 } from "./player.ts";
 import { shareEpisode, shareShow } from "./share.ts";
 import type { Show } from "./shows.ts";
@@ -147,7 +148,7 @@ export function ShowDetail({ show }: { show: Show }) {
       }}
       onCloseShowMenu={() => back()}
       onShare={(e) => void shareEpisode(e, show)}
-      onToggleQueue={(e) => queue.toggle(e.id)}
+      onToggleQueue={toggleQueued}
       onTogglePlayed={togglePlayed}
       onToggleFavorite={(e) => favorites.toggle(e.id)}
     />

@@ -9,7 +9,7 @@ import {
   toggleDownload,
 } from "./library.ts";
 import { back, backThen, pushView } from "./nav.ts";
-import { cue, openPlayer, play, togglePlayed } from "./player.ts";
+import { cue, openPlayer, play, togglePlayed, toggleQueued } from "./player.ts";
 import { shareEpisode } from "./share.ts";
 import {
   archived,
@@ -30,6 +30,29 @@ import {
 } from "./state.ts";
 import { InboxScreen } from "./ui/inbox_screen.tsx";
 
+/** How long the dolphin splash animation runs (see .refresh-splash). */
+const SPLASH_MS = 1200;
+
+let splashFile: Promise<Blob> | undefined;
+
+/**
+ * A fresh address for the splash animation. The animation plays only once
+ * per address a browser has loaded, so each showing gets its own, made from
+ * the one copy of the file. Undefined if the file can't be had.
+ */
+async function splashAddress(): Promise<string | undefined> {
+  splashFile ??= fetch("dolphin-splash.webp").then((res) => {
+    if (!res.ok) throw new Error(`Splash returned ${res.status}`);
+    return res.blob();
+  });
+  try {
+    return URL.createObjectURL(await splashFile);
+  } catch {
+    splashFile = undefined; // try again next time
+    return undefined;
+  }
+}
+
 /**
  * The Inbox tab: episodes from subscribed shows. Lists the last two weeks;
  * asking for older ones widens the window.
@@ -43,6 +66,21 @@ export function Inbox() {
   // for them is open. The back button closes the menu, then the selection.
   const [selected, setSelected] = useState<ReadonlySet<string>>();
   const [selectionMenu, setSelectionMenu] = useState(false);
+  // The dolphin splash plays once, start to finish, whenever a refresh is
+  // asked for, however long the refresh itself takes.
+  const [splash, setSplash] = useState<string>();
+  const refresh = () => {
+    void refreshSubscriptions();
+    if (splash) return;
+    void splashAddress().then((url) => {
+      if (!url) return;
+      setSplash(url);
+      setTimeout(() => {
+        setSplash(undefined);
+        URL.revokeObjectURL(url);
+      }, SPLASH_MS);
+    });
+  };
   const saved = savedIds.value;
   const shown = inboxWithin(days);
   const hasOlder = shown.length < inboxAll.value.length;
@@ -103,7 +141,8 @@ export function Inbox() {
       queuedIds={queue.ids.value}
       favoriteIds={favorites.ids.value}
       menu={listed.find((e) => e.id === menuId)}
-      onRefresh={() => void refreshSubscriptions()}
+      splash={splash}
+      onRefresh={refresh}
       selectedIds={selected}
       selectionMenu={selectionMenu}
       onFilter={(f) => {
@@ -140,7 +179,7 @@ export function Inbox() {
       }}
       onToggleQueue={(e) => {
         closeMenu();
-        queue.toggle(e.id);
+        toggleQueued(e);
       }}
       onTogglePlayed={(e) => {
         closeMenu();

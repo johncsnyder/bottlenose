@@ -131,6 +131,20 @@ export function moveInQueue(e: Episode, to: number): void {
   queue.set([...rest, ...listed.reverse()]);
 }
 
+/**
+ * The queue button: adds an episode to the queue, or takes it out. One that
+ * was already played is marked unplayed on the way in, since it's lined up
+ * to be played again (and finished episodes aren't listed in the queue).
+ */
+export function toggleQueued(e: Episode): void {
+  const adding = !queue.ids.value.has(e.id);
+  queue.toggle(e.id);
+  if (adding && e.progress >= 1) {
+    setProgress(e.id, 0);
+    void saveProgress();
+  }
+}
+
 export function removeFromQueue(e: Episode): void {
   queue.remove([e.id]);
 }
@@ -363,9 +377,16 @@ export function cue(e: Episode): void {
   void store.set("nowPlaying", e.id);
 }
 
+/**
+ * The "next" button: moves on to the next episode, leaving the one that was
+ * in the player marked as played.
+ */
 export function playNext(): void {
   const next = upNext.value;
-  if (next) play(next);
+  if (!next) return;
+  const skipped = nowPlayingId.value;
+  if (skipped) setProgress(skipped, 1);
+  play(next);
 }
 
 /** Opens the Now Playing view; the Android back button closes it. */

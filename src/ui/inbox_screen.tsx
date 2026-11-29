@@ -29,6 +29,7 @@ export function InboxScreen(
   {
     newCount,
     refreshing,
+    splash,
     note,
     filter,
     groups,
@@ -71,6 +72,12 @@ export function InboxScreen(
   }: {
     newCount: number;
     refreshing: boolean;
+    /**
+     * The dolphin splash animation's address, while it plays at the bottom
+     * of the screen (when a refresh starts); leave unset otherwise. It plays
+     * once, so each showing needs an address of its own.
+     */
+    splash?: string;
     /** A message about the last refresh ("Couldn't refresh 2 shows"). */
     note?: string;
     filter: Filter;
@@ -299,6 +306,14 @@ export function InboxScreen(
           </button>
         )}
       </main>
+
+      {splash && (
+        // Sits on the screen's bottom edge, so the dolphin leaps out of the
+        // bar below it; taps pass through to the list beneath.
+        <div class="refresh-splash" aria-hidden="true">
+          <img src={splash} alt="" />
+        </div>
+      )}
 
       {menu && (
         <EpisodeMenu

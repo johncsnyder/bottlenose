@@ -6,6 +6,7 @@ import {
   playing,
   togglePlay,
   togglePlayed,
+  toggleQueued,
 } from "./player.ts";
 import { openShow } from "./show_detail.tsx";
 import type { Episode } from "./episodes.ts";
@@ -56,7 +57,7 @@ export function EpisodeDetail() {
       }}
       onPlay={() => (current ? togglePlay() : play(e))}
       onToggleDownload={() => void toggleDownload(e)}
-      onToggleQueue={() => queue.toggle(e.id)}
+      onToggleQueue={() => toggleQueued(e)}
       onTogglePlayed={() => togglePlayed(e)}
       onToggleFavorite={() => favorites.toggle(e.id)}
     />

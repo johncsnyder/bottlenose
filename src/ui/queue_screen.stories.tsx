@@ -70,7 +70,7 @@ export const Default: Story = {};
 
 export const Playing: Story = { args: { playing: true } };
 
-/** Nothing queued: the sad dolphin, and where episodes come from. */
+/** Nothing queued: the peaceful dolphin, and where episodes come from. */
 export const Empty: Story = { args: { items: [] } };
 
 /** Nothing queued and nothing in the player. */

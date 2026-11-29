@@ -429,6 +429,43 @@ button.show-older {
   border: 1.5px solid var(--outline);
   color: var(--on-surface);
 }
+/*
+ * The dolphin splash: an animation that plays once (1.2s) when the Inbox
+ * refreshes. Its box has no height and sits where the screen ends, so the
+ * picture stands on the bar below (the mini player or the nav) and the
+ * dolphin leaps out of it. Faint, and nothing behind it is blocked.
+ */
+.refresh-splash {
+  position: relative;
+  flex-shrink: 0;
+  height: 0;
+  z-index: 100;
+  pointer-events: none;
+}
+.refresh-splash > img {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 12rem;
+  aspect-ratio: 384 / 341;
+  /* Down by the empty strip under the water, so the water meets the bar. */
+  transform: translate(-50%, 6%);
+  opacity: 0.55;
+  animation: refresh-splash 1.2s linear both;
+}
+/* In at once, and out over the last moments of the one playthrough. */
+@keyframes refresh-splash {
+  from {
+    opacity: 0;
+  }
+  8%,
+  85% {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 0;
+  }
+}
 /* The refresh icon while feeds are loading. */
 i.spinning {
   animation: spin 0.9s linear infinite;
@@ -2086,17 +2123,21 @@ button.queue-remove:is(:active, .active) {
   line-height: 1.5;
   color: var(--on-surface-variant);
 }
-/* The sad dolphin at picture size, in its two drawings (see .sad-dolphin). */
-.sad-dolphin-large {
+/*
+ * The peaceful dolphin from the design, floating with its eyes shut. It is
+ * one drawing: on dark backgrounds, where its dark outline would be lost,
+ * it gets a soft blue glow instead.
+ */
+.peaceful-dolphin {
   width: 8.25rem;
   height: 8.25rem;
-  background: url("sad-dolphin-large.png") center / contain no-repeat;
+  background: url("peaceful-dolphin.png") center / contain no-repeat;
 }
-body.dark .sad-dolphin-large {
-  background-image: url("sad-dolphin-large-dark.png");
+body.dark .peaceful-dolphin {
+  filter: drop-shadow(0 0 0.5rem rgb(110 165 225 / 0.55));
 }
 @media (prefers-color-scheme: dark) {
-  body:not(.light) .sad-dolphin-large {
-    background-image: url("sad-dolphin-large-dark.png");
+  body:not(.light) .peaceful-dolphin {
+    filter: drop-shadow(0 0 0.5rem rgb(110 165 225 / 0.55));
   }
 }
