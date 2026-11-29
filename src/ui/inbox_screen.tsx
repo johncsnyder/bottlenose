@@ -243,9 +243,6 @@ export function InboxScreen(
             >
               <i>search</i>
             </button>
-            <button type="button" class="circle transparent" aria-label="Sort">
-              <i>sort</i>
-            </button>
             <button
               type="button"
               class="circle transparent"
