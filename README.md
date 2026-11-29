@@ -1,4 +1,4 @@
-# Bottlenose
+# Bottlenose <img src="public/margarita-dolphin.png" alt="" height="40" align="top">
 
 A free and open-source podcast player for Android and the web.
 
