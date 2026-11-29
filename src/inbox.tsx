@@ -39,29 +39,6 @@ import {
 } from "./state.ts";
 import { InboxScreen } from "./ui/inbox_screen.tsx";
 
-/** How long the dolphin splash animation runs (see .refresh-splash). */
-const SPLASH_MS = 1200;
-
-let splashFile: Promise<Blob> | undefined;
-
-/**
- * A fresh address for the splash animation. The animation plays only once
- * per address a browser has loaded, so each showing gets its own, made from
- * the one copy of the file. Undefined if the file can't be had.
- */
-async function splashAddress(): Promise<string | undefined> {
-  splashFile ??= fetch("dolphin-splash.webp").then((res) => {
-    if (!res.ok) throw new Error(`Splash returned ${res.status}`);
-    return res.blob();
-  });
-  try {
-    return URL.createObjectURL(await splashFile);
-  } catch {
-    splashFile = undefined; // try again next time
-    return undefined;
-  }
-}
-
 /**
  * The Inbox tab: episodes from subscribed shows. Lists the last two weeks;
  * asking for older ones widens the window.
@@ -80,21 +57,6 @@ export function Inbox() {
   // for them is open. The back button closes the menu, then the selection.
   const [selected, setSelected] = useState<ReadonlySet<string>>();
   const [selectionMenu, setSelectionMenu] = useState(false);
-  // The dolphin splash plays once, start to finish, whenever a refresh is
-  // asked for, however long the refresh itself takes.
-  const [splash, setSplash] = useState<string>();
-  const refresh = () => {
-    void refreshSubscriptions();
-    if (splash) return;
-    void splashAddress().then((url) => {
-      if (!url) return;
-      setSplash(url);
-      setTimeout(() => {
-        setSplash(undefined);
-        URL.revokeObjectURL(url);
-      }, SPLASH_MS);
-    });
-  };
   const saved = savedIds.value;
   const shown = inboxWithin(days);
   const hasOlder = shown.length < inboxAll.value.length;
@@ -155,8 +117,7 @@ export function Inbox() {
       favoriteIds={favorites.ids.value}
       menu={listed.find((e) => e.id === menuId)}
       refreshDisabled={refreshCooling.value}
-      splash={splash}
-      onRefresh={refresh}
+      onRefresh={() => void refreshSubscriptions()}
       selectedIds={selected}
       selectionMenu={selectionMenu}
       onFilter={(f) => {

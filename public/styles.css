@@ -428,40 +428,6 @@ button.show-older {
   border: 1.5px solid var(--outline);
   color: var(--on-surface);
 }
-/*
- * The dolphin splash: an animation that plays once (1.2s) a third of the
- * way down the screen when the Inbox refreshes. Faint, and nothing behind
- * it is blocked.
- */
-.refresh-splash {
-  position: absolute;
-  /* Centred in the top two thirds: a third of the way down. */
-  inset: 0 0 33.33%;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-.refresh-splash > img {
-  width: 12rem;
-  aspect-ratio: 384 / 341;
-  opacity: 0.55;
-  animation: refresh-splash 1.2s linear both;
-}
-/* In at once, and out over the last moments of the one playthrough. */
-@keyframes refresh-splash {
-  from {
-    opacity: 0;
-  }
-  8%,
-  85% {
-    opacity: 0.55;
-  }
-  to {
-    opacity: 0;
-  }
-}
 /* The refresh icon while feeds are loading. */
 i.spinning {
   animation: spin 0.9s linear infinite;

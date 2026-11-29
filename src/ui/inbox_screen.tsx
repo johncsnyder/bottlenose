@@ -29,7 +29,6 @@ export function InboxScreen(
     newCount,
     refreshing,
     refreshDisabled = false,
-    splash,
     filter,
     groups,
     hasOlder,
@@ -75,12 +74,6 @@ export function InboxScreen(
     refreshing: boolean;
     /** The refresh button is out of use (a refresh ran moments ago). */
     refreshDisabled?: boolean;
-    /**
-     * The dolphin splash animation's address, while it plays over the
-     * screen (when a refresh starts); leave unset otherwise. It plays once,
-     * so each showing needs an address of its own.
-     */
-    splash?: string;
     filter: Filter;
     /** The episodes to list, already filtered and grouped. */
     groups: EpisodeGroup[];
@@ -322,13 +315,6 @@ export function InboxScreen(
           </button>
         )}
       </main>
-
-      {splash && (
-        // Over the screen, a third of the way down; taps pass through.
-        <div class="refresh-splash" aria-hidden="true">
-          <img src={splash} alt="" />
-        </div>
-      )}
 
       {menu && (
         <EpisodeMenu

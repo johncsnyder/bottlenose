@@ -255,11 +255,3 @@ export const SearchNoMatches: Story = {
   args: { search: "zzz" },
   render: (args) => <InboxScreen {...args} groups={[]} />,
 };
-
-/**
- * The dolphin splash plays once, a third of the way down the screen, when a
- * refresh starts. (Reload the story to see it again.)
- */
-export const Splashing: Story = {
-  args: { refreshing: true, splash: "/app/dolphin-splash.webp" },
-};
