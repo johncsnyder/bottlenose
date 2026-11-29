@@ -76,9 +76,9 @@ export function InboxScreen(
     /** The refresh button is out of use (a refresh ran moments ago). */
     refreshDisabled?: boolean;
     /**
-     * The dolphin splash animation's address, while it plays in the middle
-     * of the screen (when a refresh starts); leave unset otherwise. It plays
-     * once, so each showing needs an address of its own.
+     * The dolphin splash animation's address, while it plays over the
+     * screen (when a refresh starts); leave unset otherwise. It plays once,
+     * so each showing needs an address of its own.
      */
     splash?: string;
     filter: Filter;
@@ -324,7 +324,7 @@ export function InboxScreen(
       </main>
 
       {splash && (
-        // Over the middle of the screen; taps pass through to the list.
+        // Over the screen, a third of the way down; taps pass through.
         <div class="refresh-splash" aria-hidden="true">
           <img src={splash} alt="" />
         </div>

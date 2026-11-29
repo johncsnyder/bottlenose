@@ -429,13 +429,14 @@ button.show-older {
   color: var(--on-surface);
 }
 /*
- * The dolphin splash: an animation that plays once (1.2s) in the middle of
- * the screen when the Inbox refreshes. Faint, and nothing behind it is
- * blocked.
+ * The dolphin splash: an animation that plays once (1.2s) a third of the
+ * way down the screen when the Inbox refreshes. Faint, and nothing behind
+ * it is blocked.
  */
 .refresh-splash {
   position: absolute;
-  inset: 0;
+  /* Centred in the top two thirds: a third of the way down. */
+  inset: 0 0 33.33%;
   z-index: 100;
   display: flex;
   align-items: center;

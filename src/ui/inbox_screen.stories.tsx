@@ -257,8 +257,8 @@ export const SearchNoMatches: Story = {
 };
 
 /**
- * The dolphin splash plays once in the middle of the screen when a refresh
- * starts. (Reload the story to see it again.)
+ * The dolphin splash plays once, a third of the way down the screen, when a
+ * refresh starts. (Reload the story to see it again.)
  */
 export const Splashing: Story = {
   args: { refreshing: true, splash: "/app/dolphin-splash.webp" },
