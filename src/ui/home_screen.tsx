@@ -14,9 +14,9 @@ export type HomeSection = "queue" | "inbox" | "shows";
 
 /**
  * Home screen: short versions of the Queue, the Inbox and "Your shows", each
- * under a heading whose "See all" opens its tab. Under the Inbox's episodes
- * is how many more it has, when it has more. A section with nothing in it
- * stays, and says so.
+ * under a heading whose "See all" opens its tab. Under the queue's and the
+ * Inbox's episodes is how many more each has, when it has more. A section
+ * with nothing in it stays, and says so.
  */
 export function HomeScreen(
   {
@@ -97,7 +97,16 @@ export function HomeScreen(
           onSeeAll={() => onSeeAll("queue")}
         >
           {queue.length
-            ? <ol class="home-episodes">{queue.map(row)}</ol>
+            ? (
+              <>
+                <ol class="home-episodes">{queue.map(row)}</ol>
+                <More
+                  count={queueCount - queue.length}
+                  of="the queue"
+                  onSeeAll={() => onSeeAll("queue")}
+                />
+              </>
+            )
             : (
               <p class="section-empty">
                 Nothing up next. Add episodes from your Inbox or a show’s page.
@@ -116,20 +125,11 @@ export function HomeScreen(
             ? (
               <>
                 <ul class="home-episodes">{inbox.map(row)}</ul>
-                {inboxCount > inbox.length && (
-                  // The rest are in the Inbox itself.
-                  <button
-                    type="button"
-                    class="transparent home-more"
-                    aria-label={`${
-                      inboxCount - inbox.length
-                    } more in the Inbox: see all`}
-                    onClick={() => onSeeAll("inbox")}
-                  >
-                    <i>more_horiz</i>
-                    <span>{inboxCount - inbox.length} more</span>
-                  </button>
-                )}
+                <More
+                  count={inboxCount - inbox.length}
+                  of="the Inbox"
+                  onSeeAll={() => onSeeAll("inbox")}
+                />
               </>
             )
             : (
@@ -216,6 +216,32 @@ function Section(
       </div>
       {children}
     </section>
+  );
+}
+
+/**
+ * Under a section's episodes, when the list it's from has more: how many
+ * more, which opens the list.
+ */
+function More(
+  { count, of, onSeeAll }: {
+    count: number;
+    /** What there are more in, for screen readers ("the Inbox"). */
+    of: string;
+    onSeeAll: () => void;
+  },
+) {
+  if (count <= 0) return null;
+  return (
+    <button
+      type="button"
+      class="transparent home-more"
+      aria-label={`${count} more in ${of}: see all`}
+      onClick={onSeeAll}
+    >
+      <i>more_horiz</i>
+      <span>{count} more</span>
+    </button>
   );
 }
 

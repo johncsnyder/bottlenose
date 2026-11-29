@@ -2322,7 +2322,7 @@ a.home-episode-main {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Under the Inbox's episodes: how many more it has, which opens it. */
+/* Under a section's episodes: how many more its list has, which opens it. */
 button.home-more {
   --_size: 2.25rem;
   --_padding: 0.75rem;

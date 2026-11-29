@@ -60,5 +60,5 @@ export const NothingQueued: Story = {
   args: { queue: [], queueCount: 0, queueMinutes: 0 },
 };
 
-/** The Inbox has no more than Home lists: nothing under its episodes. */
-export const WholeInbox: Story = { args: { inboxCount: 3 } };
+/** Neither list has more than Home shows: nothing under their episodes. */
+export const NothingMore: Story = { args: { queueCount: 2, inboxCount: 3 } };
