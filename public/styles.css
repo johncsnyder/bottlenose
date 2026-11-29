@@ -2131,3 +2131,98 @@ body.dark :is(.peaceful-dolphin, .margarita-dolphin) {
   aspect-ratio: 400 / 241;
   background: url("margarita-dolphin.png") center / contain no-repeat;
 }
+
+/* More: settings, as sections of rows in cards. */
+#app > main.more {
+  padding-bottom: 1rem;
+}
+.more-card {
+  margin: 0 1rem;
+  border-radius: 1.125rem;
+  background: var(--surface-container);
+  overflow: hidden;
+}
+/* Beer makes every element inherit its parent's corner radius. */
+.more-card * {
+  border-radius: 0;
+}
+.about-app {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 1rem;
+}
+.about-app-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1875rem;
+  min-width: 0;
+}
+.about-app-name {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--on-surface-strong);
+}
+.about-app-tagline {
+  font-size: 0.84375rem;
+  line-height: 1.4;
+  color: var(--on-surface-variant);
+}
+/*
+ * The happy dolphin from the design. It has two drawings: a plain one for
+ * light backgrounds and, for dark ones, one with a white sticker border that
+ * keeps its dark outline visible. They switch as theme.css switches colors.
+ */
+.happy-dolphin {
+  flex-shrink: 0;
+  width: 3.5rem;
+  height: 3.5rem;
+  background: url("happy-dolphin.png") center / contain no-repeat;
+}
+body.dark .happy-dolphin {
+  background-image: url("happy-dolphin-dark.png");
+}
+@media (prefers-color-scheme: dark) {
+  body:not(.light) .happy-dolphin {
+    background-image: url("happy-dolphin-dark.png");
+  }
+}
+.more-rows {
+  margin: 0;
+}
+.more-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  padding: 0 1rem;
+  border-top: 1px solid var(--surface-container-highest);
+  font-size: 0.9375rem;
+}
+.more-row dt {
+  font-weight: 500;
+  color: var(--on-surface-strong);
+}
+.more-row dd {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--on-surface-variant);
+}
+.version-number {
+  font-variant-numeric: tabular-nums;
+}
+.more-row .version-beta {
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.5625rem;
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  color: var(--primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

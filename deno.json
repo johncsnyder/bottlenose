@@ -3,6 +3,7 @@
     "dev": "deno run --allow-read --allow-write --allow-run --allow-net --allow-env scripts/dev.ts",
     "dev:mobile": "deno run --allow-read --allow-write --allow-run --allow-net --allow-env scripts/dev.ts --tunnel",
     "theme": "deno run --allow-read --allow-write --allow-net scripts/theme.ts",
+    "bump": "deno run --allow-read --allow-write scripts/bump.ts",
     "build": "deno run --allow-read --allow-write --allow-run --allow-env scripts/build.ts",
     "serve": "deno run --allow-read --allow-net jsr:@std/http/file-server dist --port 8000",
     "check": "deno check src/ scripts/ .storybook/ && deno lint && deno fmt --check",

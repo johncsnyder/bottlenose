@@ -12,7 +12,7 @@
 import { copy, emptyDir, ensureDir } from "@std/fs";
 import { basename, fromFileUrl, join } from "@std/path";
 
-const ROOT = fromFileUrl(new URL("..", import.meta.url));
+export const ROOT = fromFileUrl(new URL("..", import.meta.url));
 export const SRC = join(ROOT, "src");
 export const PUBLIC = join(ROOT, "public");
 export const DIST = join(ROOT, "dist");

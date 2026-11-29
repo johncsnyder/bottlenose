@@ -58,6 +58,7 @@ deno task storybook  # localhost:6006
 deno task check      # type-check, lint and format check
 deno task test
 deno task build      # production build into dist/
+deno task bump       # raise the app's version
 ```
 
 The app starts empty. To fill it with made-up shows and episodes while
@@ -79,6 +80,15 @@ deno task android:run
 ```
 
 Pushing to `main` publishes the web beta to GitHub Pages.
+
+The app's version is in `src/version.ts` and is shown on the More screen. Raise
+it before publishing a new version:
+
+```sh
+deno task bump        # 0.1.0 -> 0.1.1; or: deno task bump minor, bump major
+```
+
+That also updates the Android project's version.
 
 ## Android vs Web
 

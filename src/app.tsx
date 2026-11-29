@@ -24,8 +24,10 @@ import {
 } from "./state.ts";
 import { BottomNav, type NavTab } from "./ui/bottom_nav.tsx";
 import { MiniPlayer } from "./ui/mini_player.tsx";
+import { MoreScreen } from "./ui/more_screen.tsx";
 import { PlaceholderScreen } from "./ui/placeholder_screen.tsx";
 import { Toast } from "./ui/toast.tsx";
+import { BETA, VERSION } from "./version.ts";
 
 const TABS: NavTab<Tab>[] = [
   { id: "home", icon: "home", label: "Home" },
@@ -80,6 +82,8 @@ function Screen() {
       return <ShowsTab />;
     case "queue":
       return <QueueTab />;
+    case "more":
+      return <MoreScreen version={VERSION} beta={BETA} />;
     default:
       return (
         <PlaceholderScreen
