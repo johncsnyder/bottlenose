@@ -32,20 +32,16 @@ import * as store from "./store.ts";
 /** True while the subscribed shows' feeds are being fetched. */
 export const refreshing = signal(false);
 /**
- * How the last refresh went: what went wrong, which stays until the next
- * refresh, or for a few seconds that every show was refreshed.
- */
-export const refreshNote = signal<string | undefined>(undefined);
-/**
  * True from the start of a refresh until another may be started: the
  * refresh button is out of use meanwhile, and comes back at the moment the
- * "All shows refreshed." note goes.
+ * notice of how the refresh went goes.
  */
 export const refreshCooling = signal(false);
-/** A refresh can't be asked for again for this long. */
-const REFRESH_COOLDOWN_MS = 5000;
-/** The note shows for at least this long, when a refresh runs long. */
-const REFRESHED_NOTE_MIN_MS = 2000;
+/**
+ * How long the notice of how a refresh went shows, and so how long after a
+ * refresh another can't be asked for.
+ */
+const REFRESH_NOTICE_MS = 4000;
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -54,10 +50,10 @@ export const notice = signal<string | undefined>(undefined);
 const NOTICE_MS = 6000;
 let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
-export function showNotice(message: string): void {
+export function showNotice(message: string, ms = NOTICE_MS): void {
   clearTimeout(noticeTimer);
   notice.value = message;
-  noticeTimer = setTimeout(() => (notice.value = undefined), NOTICE_MS);
+  noticeTimer = setTimeout(() => (notice.value = undefined), ms);
 }
 
 /**
@@ -120,10 +116,8 @@ const listOf = (showId: string) => catalog.value.get(showId) ?? [];
  */
 export async function refreshSubscriptions(): Promise<void> {
   if (refreshing.value || refreshCooling.value) return;
-  const started = Date.now();
   refreshing.value = true;
   refreshCooling.value = true;
-  refreshNote.value = undefined;
   const shows = [...savedShows.value.values()].filter((s) =>
     s.feedUrl && isSubscribed(s.id)
   );
@@ -131,21 +125,20 @@ export async function refreshSubscriptions(): Promise<void> {
     shows.map((s) => loadShowFeed(s, { fresh: true })),
   );
   const failed = results.filter((r) => r.status === "rejected").length;
+  // How it went, as a passing notice.
   if (failed) {
     console.warn("Feeds failed to refresh", results);
-    refreshNote.value = failed === shows.length
-      ? "Couldn’t refresh. Check your connection."
-      : `Couldn’t refresh ${failed} of ${shows.length} shows.`;
+    showNotice(
+      failed === shows.length
+        ? "Couldn’t refresh. Check your connection."
+        : `Couldn’t refresh ${failed} of ${shows.length} shows.`,
+      REFRESH_NOTICE_MS,
+    );
+  } else if (shows.length > 0) {
+    showNotice("All shows refreshed.", REFRESH_NOTICE_MS);
   }
-  // Good news needn't stay: it goes when the button comes back.
-  const refreshed = !failed && shows.length > 0;
-  if (refreshed) refreshNote.value = "All shows refreshed.";
   refreshing.value = false;
-  await pause(Math.max(
-    started + REFRESH_COOLDOWN_MS - Date.now(),
-    refreshed ? REFRESHED_NOTE_MIN_MS : 0,
-  ));
-  if (refreshed) refreshNote.value = undefined;
+  await pause(REFRESH_NOTICE_MS);
   refreshCooling.value = false;
 }
 

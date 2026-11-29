@@ -195,11 +195,6 @@ export const Default: Story = {};
 /** The refresh button spins while feeds are checked. */
 export const Refreshing: Story = { args: { refreshing: true } };
 
-/** A message about the last refresh sits above the list. */
-export const WithNote: Story = {
-  args: { note: "Couldn’t refresh 2 of 6 shows. Check your connection." },
-};
-
 export const Downloading: Story = {
   args: { downloading: new Map([["e1", 0.4], ["e2", 0.92]]) },
 };

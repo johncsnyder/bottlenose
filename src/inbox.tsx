@@ -5,7 +5,6 @@ import {
   downloadAll,
   refreshCooling,
   refreshing,
-  refreshNote,
   refreshSubscriptions,
   toggleDownload,
 } from "./library.ts";
@@ -134,7 +133,6 @@ export function Inbox() {
     <InboxScreen
       newCount={newCount.value}
       refreshing={refreshing.value}
-      note={refreshNote.value}
       filter={filter.value}
       groups={searching
         ? (listed.length ? [{ label: "Results", episodes: listed }] : [])

@@ -387,12 +387,6 @@ button.sheet-action:disabled {
     animation: none;
   }
 }
-.inbox-note {
-  margin: 0;
-  padding: 0.5rem 1.25rem;
-  font-size: 0.875rem;
-  color: var(--on-surface-variant);
-}
 /* A message floating above the bottom navigation (ui/toast.tsx) */
 .toast-anchor {
   position: relative;
@@ -409,8 +403,9 @@ button.sheet-action:disabled {
   max-width: 28rem;
   padding: 0.75rem 1rem;
   border-radius: 0.75rem;
-  background: var(--inverse-surface);
-  color: var(--inverse-on-surface);
+  /* Muted: close to the screen's own colors rather than their inverse. */
+  background: var(--surface-container-highest);
+  color: color-mix(in srgb, var(--on-surface) 80%, var(--on-surface-variant));
   font-size: 0.875rem;
   line-height: 1.35;
   box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.25);

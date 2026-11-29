@@ -30,7 +30,6 @@ export function InboxScreen(
     refreshing,
     refreshDisabled = false,
     splash,
-    note,
     filter,
     groups,
     hasOlder,
@@ -82,8 +81,6 @@ export function InboxScreen(
      * once, so each showing needs an address of its own.
      */
     splash?: string;
-    /** A message about the last refresh ("Couldn't refresh 2 shows"). */
-    note?: string;
     filter: Filter;
     /** The episodes to list, already filtered and grouped. */
     groups: EpisodeGroup[];
@@ -268,7 +265,6 @@ export function InboxScreen(
           if (hasOlder && left < LOAD_MORE_WITHIN) onShowOlder();
         }}
       >
-        {note && <p class="inbox-note" role="status">{note}</p>}
         {groups.map((g) => (
           <section key={g.label} class="no-margin">
             <div class="group-heading">
