@@ -344,12 +344,32 @@ export function cycleSpeed(): void {
   void store.set("speed", speed.value);
 }
 
-/** Starts an episode from its saved position (or the start if finished). */
+/**
+ * `e` is taking the player. It leaves the queue (its turn has come), and
+ * the episode it takes over from goes to the front of the queue, to carry
+ * on after it. Unless that one is finished, or was only ever looked at
+ * (never played).
+ */
+function handOver(e: Episode): void {
+  const previous = nowPlaying.value;
+  const waits = !!previous && previous.id !== e.id && previous.progress < 1 &&
+    (playing.value || previous.progress > 0);
+  const ids = [...queue.ids.value];
+  const rest = ids.filter((id) => id !== e.id && id !== previous?.id);
+  // The set runs from last to play to first.
+  const next = waits ? [...rest, previous.id] : ids.filter((id) => id !== e.id);
+  if (next.join() !== ids.join()) queue.set(next);
+}
+
+/**
+ * Starts an episode from its saved position (or the start if finished). The
+ * episode that was in the player waits at the front of the queue.
+ */
 export function play(e: Episode): void {
   void saveProgress();
   previewId.value = undefined;
   markSeen(e.id);
-  if (queue.ids.value.has(e.id)) queue.toggle(e.id); // its turn has come
+  handOver(e);
   nowPlayingId.value = e.id;
   if (e.progress >= 1) setProgress(e.id, 0);
   playing.value = true;
@@ -361,7 +381,8 @@ export function play(e: Episode): void {
  * Shows an episode in Now Playing without starting it; it plays from its
  * saved position when the user presses play. If another episode is playing
  * it carries on, and this one is only a `preview` until then. Otherwise this
- * becomes the episode in the player.
+ * becomes the episode in the player, and one it replaces partway through
+ * waits at the front of the queue.
  */
 export function cue(e: Episode): void {
   previewId.value = undefined;
@@ -373,6 +394,7 @@ export function cue(e: Episode): void {
   void saveProgress();
   playing.value = false;
   unload();
+  handOver(e);
   nowPlayingId.value = e.id;
   void store.set("nowPlaying", e.id);
 }
