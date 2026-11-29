@@ -16,8 +16,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            // The key that releases are signed with isn't in the repository.
+            // The release workflow (.github/workflows/android.yml) says where
+            // it is; without one, a release build comes out unsigned.
+            def keystore = System.getenv("BOTTLENOSE_KEYSTORE")
+            if (keystore) {
+                storeFile file(keystore)
+                storePassword System.getenv("BOTTLENOSE_KEYSTORE_PASSWORD")
+                keyAlias "bottlenose"
+                keyPassword System.getenv("BOTTLENOSE_KEYSTORE_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig System.getenv("BOTTLENOSE_KEYSTORE") ? signingConfigs.release : null
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

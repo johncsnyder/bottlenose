@@ -92,6 +92,12 @@ deno task bump        # 0.1.0 -> 0.1.1; or: deno task bump minor, bump major
 
 That also updates the Android project's version.
 
+Pushing a new version to `main` also builds the Android app, signs it and
+publishes the APK as a
+[GitHub release](https://github.com/johncsnyder/bottlenose/releases). The
+signing key is kept in the repository's secrets; see
+`.github/workflows/android.yml`.
+
 ## Android vs Web
 
 The web version of the app has some limitations:

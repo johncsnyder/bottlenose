@@ -1,0 +1,90 @@
+# Builds the Android app, signs it and publishes the APK as a GitHub release,
+# whenever main has a version that hasn't been released yet (so: after
+# `deno task bump`). The release is tagged with the version, e.g. v0.1.4-beta.
+#
+# One-time setup: in the repository's Settings > Secrets and variables >
+# Actions, add two secrets:
+#   ANDROID_KEYSTORE           the signing keystore, base64-encoded
+#                              (base64 -i bottlenose-release.jks | pbcopy)
+#   ANDROID_KEYSTORE_PASSWORD  its password
+# The key in it is named "bottlenose". Keep the keystore safe: Android only
+# installs an update over an app signed with the same key.
+name: Publish the Android app to GitHub Releases
+
+on:
+  push:
+    branches: [main]
+  # Also from the Actions tab, by hand.
+  workflow_dispatch:
+
+permissions:
+  contents: write # to create the release and its tag
+
+# One at a time, so two pushes can't both release the same version.
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: See whether this version needs releasing
+        id: version
+        env:
+          HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE != '' }}
+        run: |
+          name=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' android/app/build.gradle)
+          test -n "$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          if gh release view "v$name" > /dev/null 2>&1; then
+            echo "v$name is already released."
+          elif [ "$HAS_KEYSTORE" != "true" ]; then
+            echo "::warning::Not releasing v$name: the ANDROID_KEYSTORE secret isn't set."
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: denoland/setup-deno@v2
+        if: steps.version.outputs.build
+        with:
+          deno-version: "2.9" # as in mise.toml
+      - uses: actions/setup-java@v4
+        if: steps.version.outputs.build
+        with:
+          distribution: temurin
+          java-version: "21" # as in mise.toml
+
+      - name: Build the web app into the Android project
+        if: steps.version.outputs.build
+        run: |
+          deno install --frozen
+          deno task android:sync
+
+      - name: Build and sign the APK
+        if: steps.version.outputs.build
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          BOTTLENOSE_KEYSTORE: ${{ runner.temp }}/release.jks
+          BOTTLENOSE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE" | base64 --decode > "$BOTTLENOSE_KEYSTORE"
+          cd android
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk \
+            "$RUNNER_TEMP/bottlenose-${{ steps.version.outputs.name }}.apk"
+          rm "$BOTTLENOSE_KEYSTORE"
+
+      - name: Publish the release
+        if: steps.version.outputs.build
+        env:
+          NAME: ${{ steps.version.outputs.name }}
+        run: |
+          case "$NAME" in *-beta) kind=--prerelease ;; *) kind=--latest ;; esac
+          gh release create "v$NAME" "$RUNNER_TEMP/bottlenose-$NAME.apk" \
+            --target "$GITHUB_SHA" --title "Bottlenose $NAME" \
+            --generate-notes $kind
