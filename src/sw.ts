@@ -25,8 +25,7 @@ const SHELL = [
   "icon.svg",
   "icon-192.png",
   "icon-512.png",
-  "sad-dolphin.png",
-  "sad-dolphin-dark.png",
+  "margarita-dolphin.png",
   "peaceful-dolphin.png",
   "dolphin-splash.webp",
 ];

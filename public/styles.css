@@ -483,27 +483,6 @@ i.spinning {
   color: var(--on-surface-variant);
   font-size: 0.9375rem;
 }
-/*
- * The sad dolphin from the design, sitting on the line like an emoji
- * (ui/sad_dolphin.tsx). It has two drawings: a plain one for light
- * backgrounds and, for dark ones, one with a white sticker border that keeps
- * its dark outline visible. They switch as theme.css switches colors.
- */
-.sad-dolphin {
-  display: inline-block;
-  width: 2em;
-  height: 2em;
-  vertical-align: -0.625em;
-  background: url("sad-dolphin.png") center / contain no-repeat;
-}
-body.dark .sad-dolphin {
-  background-image: url("sad-dolphin-dark.png");
-}
-@media (prefers-color-scheme: dark) {
-  body:not(.light) .sad-dolphin {
-    background-image: url("sad-dolphin-dark.png");
-  }
-}
 
 /* Mini player */
 .mini-player {
@@ -2099,7 +2078,8 @@ button.queue-remove {
 button.queue-remove:is(:active, .active) {
   border-radius: 50% !important;
 }
-.queue-empty {
+.queue-empty,
+.inbox-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2107,13 +2087,15 @@ button.queue-remove:is(:active, .active) {
   padding: 1.5rem 2rem 0.5rem;
   text-align: center;
 }
-.queue-empty-title {
+.queue-empty-title,
+.inbox-empty-title {
   font-family: var(--font-display);
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--on-surface-strong);
 }
-.queue-empty > p {
+.queue-empty > p,
+.inbox-empty > p {
   margin: 0 !important; /* over Beer's space above a paragraph */
   font-size: 0.90625rem;
   line-height: 1.5;
@@ -2125,15 +2107,27 @@ button.queue-remove:is(:active, .active) {
  * it gets a soft blue glow instead.
  */
 .peaceful-dolphin {
-  width: 8.25rem;
-  height: 8.25rem;
+  width: 6.875rem;
+  height: 6.875rem;
   background: url("peaceful-dolphin.png") center / contain no-repeat;
 }
-body.dark .peaceful-dolphin {
+body.dark :is(.peaceful-dolphin, .margarita-dolphin) {
   filter: drop-shadow(0 0 0.5rem rgb(110 165 225 / 0.55));
 }
 @media (prefers-color-scheme: dark) {
-  body:not(.light) .peaceful-dolphin {
+  body:not(.light) :is(.peaceful-dolphin, .margarita-dolphin) {
     filter: drop-shadow(0 0 0.5rem rgb(110 165 225 / 0.55));
   }
+}
+/*
+ * The Inbox with no episodes at all: the dolphin from the design sipping a
+ * margarita, laid out like the empty Queue and lit the same way in the dark.
+ */
+.inbox-empty {
+  padding-top: 3rem;
+}
+.margarita-dolphin {
+  width: 10rem;
+  aspect-ratio: 400 / 241;
+  background: url("margarita-dolphin.png") center / contain no-repeat;
 }

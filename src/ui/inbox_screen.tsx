@@ -11,7 +11,6 @@ import { Chips } from "./chips.tsx";
 import { EpisodeMenu } from "./episode_menu.tsx";
 import { EpisodeRow } from "./episode_row.tsx";
 import { pulseTappedIcon } from "./pulse.ts";
-import { SadDolphin } from "./sad_dolphin.tsx";
 import { SelectionMenu } from "./selection_menu.tsx";
 
 /** Scrolling this close to the bottom (px) asks for older episodes. */
@@ -288,21 +287,26 @@ export function InboxScreen(
             ))}
           </section>
         ))}
-        {groups.length === 0 && !hasOlder && (
-          <p class="empty">
-            {search?.trim()
-              ? "No matches."
-              : filter === "archived"
-              ? "No archived episodes."
-              : filter === "all"
-              ? (
-                <>
-                  No episodes yet. <SadDolphin />
-                </>
-              )
-              : "Nothing here. Try another filter."}
-          </p>
-        )}
+        {groups.length === 0 && !hasOlder &&
+          (!search?.trim() && filter === "all"
+            ? (
+              <div class="inbox-empty">
+                <span class="margarita-dolphin" aria-hidden="true" />
+                <div class="inbox-empty-title">No episodes yet</div>
+                <p>
+                  Subscribe to a show and its new episodes will land here.
+                </p>
+              </div>
+            )
+            : (
+              <p class="empty">
+                {search?.trim()
+                  ? "No matches."
+                  : filter === "archived"
+                  ? "No archived episodes."
+                  : "Nothing here. Try another filter."}
+              </p>
+            ))}
         {/* Also the way to older episodes when the list is too short to scroll. */}
         {hasOlder && (
           <button type="button" class="border show-older" onClick={onShowOlder}>
