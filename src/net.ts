@@ -22,18 +22,84 @@ function decodeBase64(base64: string): ArrayBuffer {
   return bytes.buffer;
 }
 
-/** Fetches a text resource (an RSS feed). */
-export async function fetchText(url: string): Promise<string> {
+/**
+ * What a host said about the version of a feed it sent, to tell on a later
+ * request whether the feed has changed since.
+ */
+export interface FeedCheck {
+  etag?: string;
+  lastModified?: string;
+}
+
+/** A feed's text, or word that it's the same as the one `last` came with. */
+export type FeedResponse =
+  | { unchanged: true }
+  | { unchanged: false; text: string; check: FeedCheck };
+
+/** A host that hasn't answered, or has stopped sending, in this long is given up on. */
+const CONNECT_TIMEOUT_MS = 15_000;
+const READ_TIMEOUT_MS = 30_000;
+/** In a browser, where the two can't be told apart: the whole request. */
+const FETCH_TIMEOUT_MS = 60_000;
+
+/**
+ * Fetches an RSS feed. Given what the host said about the copy already held
+ * (`last`), the feed is only reported as text if it has changed since.
+ *
+ * The Android app asks the host for the feed "if changed", and a host that
+ * goes along with that sends nothing back when it hasn't. Some hosts send
+ * the whole feed regardless, and a browser can't ask (it would need the
+ * host's permission): then the feed is unchanged if the host describes it
+ * exactly as it did the last one.
+ */
+export async function fetchFeed(
+  url: string,
+  last?: FeedCheck,
+): Promise<FeedResponse> {
+  const same = (check: FeedCheck) =>
+    !!last &&
+    (check.etag
+      ? check.etag === last.etag
+      : !!check.lastModified && check.lastModified === last.lastModified);
   if (native) {
-    const res = await CapacitorHttp.get({ url, responseType: "text" });
+    const headers: Record<string, string> = {};
+    if (last?.etag) headers["If-None-Match"] = last.etag;
+    if (last?.lastModified) headers["If-Modified-Since"] = last.lastModified;
+    const res = await CapacitorHttp.get({
+      url,
+      headers,
+      responseType: "text",
+      connectTimeout: CONNECT_TIMEOUT_MS,
+      readTimeout: READ_TIMEOUT_MS,
+    });
+    if (last && res.status === 304) return { unchanged: true };
     if (res.status < 200 || res.status >= 300) {
       throw new Error(`Request failed (${res.status})`);
     }
-    return typeof res.data === "string" ? res.data : JSON.stringify(res.data);
+    const check = {
+      etag: header(res, "etag"),
+      lastModified: header(res, "last-modified"),
+    };
+    if (same(check)) return { unchanged: true };
+    const text = typeof res.data === "string"
+      ? res.data
+      : JSON.stringify(res.data);
+    return { unchanged: false, text, check };
   }
-  const res = await fetch(url);
+  const res = await fetch(url, {
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
   if (!res.ok) throw new Error(`Request failed (${res.status})`);
-  return res.text();
+  // A browser shows a cross-origin page Last-Modified, and ETag if allowed.
+  const check = {
+    etag: res.headers.get("etag") ?? undefined,
+    lastModified: res.headers.get("last-modified") ?? undefined,
+  };
+  if (same(check)) {
+    void res.body?.cancel();
+    return { unchanged: true };
+  }
+  return { unchanged: false, text: await res.text(), check };
 }
 
 /** Fetches a whole (small) file, such as a cover image. */

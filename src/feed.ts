@@ -11,7 +11,8 @@ import {
   notesFromText,
   type NoteSpan,
 } from "./episodes.ts";
-import { fetchText } from "./net.ts";
+import { type FeedCheck, fetchFeed } from "./net.ts";
+import * as store from "./store.ts";
 
 export interface Feed {
   description?: string;
@@ -19,6 +20,97 @@ export interface Feed {
   descriptionNotes?: NoteBlock[];
   author?: string;
   episodes: Episode[];
+  /**
+   * The host says the feed is as it was when the episodes already held were
+   * read from it: `episodes` are those, and nothing needs doing with them.
+   */
+  unchanged?: boolean;
+  /** What the host said about this version of the feed (see `keepCheck`). */
+  check?: FeedCheck;
+}
+
+/**
+ * Raised when a change to `parseFeed` means feeds should be read again even
+ * if their hosts say they haven't changed.
+ */
+const PARSER = 1;
+
+/**
+ * Kept with a show's episodes on the device: what its host said about the
+ * feed they were read from, and what else that feed said. With it, a refresh
+ * can ask the host only whether the feed has changed, and skip fetching and
+ * parsing it if not.
+ */
+interface KeptCheck extends FeedCheck {
+  parser: number;
+  description?: string;
+  descriptionNotes?: NoteBlock[];
+  author?: string;
+}
+
+const checkKey = (showId: string) => `feedCheck:${showId}`;
+
+/**
+ * Remembers what `feed`'s host said about it, for the next refresh. Call it
+ * when (and only when) the feed's episodes are kept on the device.
+ */
+export function keepCheck(showId: string, feed: Feed): void {
+  const { check, description, descriptionNotes, author } = feed;
+  if (feed.unchanged) return;
+  if (!check?.etag && !check?.lastModified) return dropCheck(showId);
+  const kept: KeptCheck = {
+    ...check,
+    parser: PARSER,
+    description,
+    descriptionNotes,
+    author,
+  };
+  void store.set(checkKey(showId), kept);
+}
+
+/** Forgets it: the show's episodes are no longer kept. */
+export function dropCheck(showId: string): void {
+  void store.del(checkKey(showId));
+}
+
+/** What's kept about the feed the episodes held (`known`) were read from. */
+async function keptCheck(
+  showId: string,
+  known: LoadOptions["known"],
+): Promise<KeptCheck | undefined> {
+  if (!known?.()?.length) return undefined;
+  const kept = await store.get<KeptCheck>(checkKey(showId)).catch(() =>
+    undefined
+  );
+  return kept?.parser === PARSER ? kept : undefined;
+}
+
+/** Fetches a feed and parses it, unless it's the one already held. */
+async function fetchAndParse(
+  feedUrl: string,
+  showId: string,
+  known: LoadOptions["known"],
+): Promise<Feed> {
+  const kept = await keptCheck(showId, known);
+  let res = await fetchFeed(feedUrl, kept);
+  if (res.unchanged) {
+    const held = known?.();
+    if (kept && held?.length) {
+      const { description, descriptionNotes, author } = kept;
+      return {
+        description,
+        descriptionNotes,
+        author,
+        episodes: [...held],
+        unchanged: true,
+      };
+    }
+    // The episodes have gone meanwhile (unsubscribed): the feed is needed.
+    res = await fetchFeed(feedUrl);
+    if (res.unchanged) throw new Error("No feed");
+  }
+  const { text, check } = res;
+  return inTurn(() => ({ ...parseFeed(text, showId, known?.()), check }));
 }
 
 const cache = new Map<string, Promise<Feed>>();
@@ -57,7 +149,9 @@ export interface LoadOptions {
 
 /**
  * Fetches and parses a feed. Repeat calls share one request per session,
- * unless `fresh` asks for the latest.
+ * unless `fresh` asks for the latest. If the host says the feed hasn't
+ * changed since the episodes already held (`known`) were read from it, it
+ * isn't fetched or parsed again (see `Feed.unchanged`).
  */
 export function loadFeed(
   feedUrl: string,
@@ -66,9 +160,7 @@ export function loadFeed(
 ): Promise<Feed> {
   let p = fresh ? undefined : cache.get(feedUrl);
   if (!p) {
-    p = fetchText(feedUrl).then((xml) =>
-      inTurn(() => parseFeed(xml, showId, known?.()))
-    );
+    p = fetchAndParse(feedUrl, showId, known);
     // Let a later visit retry after a failure.
     p.catch(() => cache.delete(feedUrl));
     cache.set(feedUrl, p);

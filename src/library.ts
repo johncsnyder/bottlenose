@@ -8,7 +8,7 @@ import { dropArtwork, keepArtwork } from "./artwork_cache.ts";
 import { dropEpisode } from "./audio_cache.ts";
 import { ChunkStream } from "./audio_stream.ts";
 import { type Episode, notYetKept, releasedRecently } from "./episodes.ts";
-import { type Feed, loadFeed } from "./feed.ts";
+import { dropCheck, type Feed, keepCheck, loadFeed } from "./feed.ts";
 import { isNative } from "./net.ts";
 import type { Show } from "./shows.ts";
 import {
@@ -106,11 +106,13 @@ export function loadShowFeed(
     fresh,
     known: () => catalog.value.get(show.id),
     then(feed) {
+      if (feed.unchanged) return; // the episodes held are the feed's
       const kept = catalog.value.get(show.id);
       setCatalog(show.id, feed.episodes);
       if (isSubscribed(show.id)) {
         if (kept) addToInbox(notYetKept(kept, listOf(show.id)));
         persist(show, feed);
+        keepCheck(show.id, feed);
       }
     },
   });
@@ -167,6 +169,7 @@ export function toggleSubscription(show: Show): void {
     removeFromInbox(listOf(show.id));
     saveShow(show.id, undefined);
     void store.del(feedKey(show.id));
+    dropCheck(show.id);
     void dropArtwork(show);
     return;
   }
