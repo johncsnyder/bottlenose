@@ -2,6 +2,7 @@ import "beercss/dist/cdn/beer.min.js"; // Beer CSS behaviors (dialogs, menus, li
 import { Capacitor } from "@capacitor/core";
 import { render } from "preact";
 import { App } from "./app.tsx";
+import { startMediaSession } from "./media_session.ts";
 import { loadPlayer } from "./player.ts";
 import * as store from "./store.ts";
 
@@ -9,6 +10,7 @@ const root = document.getElementById("app");
 if (!root) throw new Error("#app not found");
 render(<App />, root);
 void loadPlayer();
+startMediaSession();
 
 void store.requestPersistence();
 
