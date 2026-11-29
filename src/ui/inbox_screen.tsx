@@ -73,7 +73,7 @@ export function InboxScreen(
     newCount: number;
     refreshing: boolean;
     /**
-     * The dolphin splash animation's address, while it plays at the bottom
+     * The dolphin splash animation's address, while it plays in the middle
      * of the screen (when a refresh starts); leave unset otherwise. It plays
      * once, so each showing needs an address of its own.
      */
@@ -308,8 +308,7 @@ export function InboxScreen(
       </main>
 
       {splash && (
-        // Sits on the screen's bottom edge, so the dolphin leaps out of the
-        // bar below it; taps pass through to the list beneath.
+        // Over the middle of the screen; taps pass through to the list.
         <div class="refresh-splash" aria-hidden="true">
           <img src={splash} alt="" />
         </div>

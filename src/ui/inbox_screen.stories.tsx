@@ -262,7 +262,7 @@ export const SearchNoMatches: Story = {
 };
 
 /**
- * The dolphin splash plays once at the bottom of the screen when a refresh
+ * The dolphin splash plays once in the middle of the screen when a refresh
  * starts. (Reload the story to see it again.)
  */
 export const Splashing: Story = {
