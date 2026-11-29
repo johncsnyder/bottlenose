@@ -100,6 +100,8 @@ export function NowPlayingScreen(
           type="button"
           class="circle transparent"
           aria-label="Sleep timer"
+          // Not built yet.
+          disabled
         >
           <SleepIcon />
         </button>
@@ -107,6 +109,8 @@ export function NowPlayingScreen(
           type="button"
           class="circle transparent"
           aria-label="Cast to device"
+          // Not built yet.
+          disabled
         >
           <i>cast</i>
         </button>
