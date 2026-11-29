@@ -1513,6 +1513,21 @@ button.sd-play.current {
 button.sd-play > i {
   --_size: 1.25rem;
 }
+/*
+ * In the Inbox the play and downloaded circles are tighter around their
+ * icons: 36px rather than 44px, inside a 44px tap target, so the bar (and
+ * the row) is shorter than on a show's page. The icons are the same size in
+ * both.
+ */
+.episode button.sd-play {
+  --_size: 2.25rem;
+}
+.episode button.sd-download.on {
+  --_size: 2.25rem;
+}
+.episode .sd-ep-actions {
+  margin-top: 0.1875rem;
+}
 button.sd-inbox,
 button.sd-queue,
 button.sd-download,
