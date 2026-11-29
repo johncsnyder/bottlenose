@@ -91,20 +91,29 @@ function persist(show: Show, feed?: Feed): void {
  *
  * For a subscribed show, episodes that weren't in the copy on the device
  * have come out since it was made: they go in the Inbox, marked new.
+ *
+ * Feeds are taken in one at a time (see `loadFeed`), so refreshing many
+ * shows together doesn't hold the app up for long at a stretch.
  */
-export async function loadShowFeed(
+export function loadShowFeed(
   show: Show,
   { fresh = false } = {},
 ): Promise<Feed> {
-  if (!show.feedUrl) throw new Error(`${show.name} has no feed`);
-  const feed = await loadFeed(show.feedUrl, show.id, { fresh });
-  const kept = catalog.value.get(show.id);
-  setCatalog(show.id, feed.episodes);
-  if (isSubscribed(show.id)) {
-    if (kept) addToInbox(notYetKept(kept, listOf(show.id)));
-    persist(show, feed);
+  if (!show.feedUrl) {
+    return Promise.reject(new Error(`${show.name} has no feed`));
   }
-  return feed;
+  return loadFeed(show.feedUrl, show.id, {
+    fresh,
+    known: () => catalog.value.get(show.id),
+    then(feed) {
+      const kept = catalog.value.get(show.id);
+      setCatalog(show.id, feed.episodes);
+      if (isSubscribed(show.id)) {
+        if (kept) addToInbox(notYetKept(kept, listOf(show.id)));
+        persist(show, feed);
+      }
+    },
+  });
 }
 
 /** A show's episodes as the catalog has them (with any progress made). */

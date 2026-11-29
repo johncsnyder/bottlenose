@@ -29,31 +29,97 @@ const BLURB_CHARS = 300;
 const NOTES_CHARS = 8000;
 
 /**
+ * Parsing a big feed holds the app up for a moment, so feeds are parsed one
+ * at a time however many arrive together, with a pause between them for the
+ * screen to be redrawn. What the caller does with a feed once it's parsed
+ * (`then`) takes a turn as well.
+ */
+let turn: Promise<unknown> = Promise.resolve();
+function inTurn<T>(work: () => T): Promise<T> {
+  const done = turn
+    .then(() => new Promise((next) => setTimeout(next)))
+    .then(work);
+  turn = done.catch(() => {});
+  return done;
+}
+
+export interface LoadOptions {
+  /** Skip this session's copy, to get the latest. */
+  fresh?: boolean;
+  /**
+   * The show's episodes as already held, asked for when the feed is parsed
+   * (see `parseFeed`).
+   */
+  known?: () => readonly Episode[] | undefined;
+  /** Done with the feed once it's parsed, in a turn of its own. */
+  then?: (feed: Feed) => void;
+}
+
+/**
  * Fetches and parses a feed. Repeat calls share one request per session,
  * unless `fresh` asks for the latest.
  */
 export function loadFeed(
   feedUrl: string,
   showId: string,
-  { fresh = false } = {},
+  { fresh = false, known, then }: LoadOptions = {},
 ): Promise<Feed> {
   let p = fresh ? undefined : cache.get(feedUrl);
   if (!p) {
-    p = fetchText(feedUrl).then((xml) => parseFeed(xml, showId));
+    p = fetchText(feedUrl).then((xml) =>
+      inTurn(() => parseFeed(xml, showId, known?.()))
+    );
     // Let a later visit retry after a failure.
     p.catch(() => cache.delete(feedUrl));
     cache.set(feedUrl, p);
   }
-  return p;
+  if (!then) return p;
+  // A turn of its own, once the feed is parsed.
+  return p.then((feed) =>
+    inTurn(() => {
+      then(feed);
+      return feed;
+    })
+  );
 }
 
-/** Parses RSS 2.0 (with iTunes tags) into a Feed. Browser only (DOMParser). */
-export function parseFeed(xml: string, showId: string): Feed {
+/**
+ * Parses RSS 2.0 (with iTunes tags) into a Feed. Browser only (DOMParser).
+ *
+ * Turning each episode's summary and notes from HTML is most of the work,
+ * and a feed lists every episode a show has made. So an episode in `known`
+ * (the show's episodes as already held) keeps the summary and notes it has,
+ * and only the episodes that are new are worked out. (An episode whose notes
+ * are changed after it comes out keeps its first ones.)
+ */
+export function parseFeed(
+  xml: string,
+  showId: string,
+  known?: readonly Episode[],
+): Feed {
+  // Plain-text notes are from an older save: those are made again.
+  const held = new Map(
+    (known ?? []).filter((e) => typeof e.notes !== "string")
+      .map((e) => [e.id, e]),
+  );
   const doc = new DOMParser().parseFromString(xml, "text/xml");
   const channel = doc.querySelector("channel");
   if (!channel) throw new Error("Not an RSS feed");
   const text = (el: Element, tag: string) =>
     childText(el, tag)?.trim() || undefined;
+
+  /** An episode's summary and notes, from the feed's HTML. */
+  const describe = (item: Element): Pick<Episode, "blurb" | "notes"> => {
+    const summary = text(item, "itunes:summary") ?? text(item, "description") ??
+      text(item, "content:encoded");
+    // The fullest version of the notes is usually content:encoded.
+    const notes = text(item, "content:encoded") ?? text(item, "description") ??
+      text(item, "itunes:summary");
+    return {
+      blurb: summary && htmlToText(summary).slice(0, BLURB_CHARS),
+      notes: notes ? htmlToNotes(notes, NOTES_CHARS) : undefined,
+    };
+  };
 
   const episodes: Episode[] = [];
   for (const item of [...channel.getElementsByTagName("item")]) {
@@ -62,23 +128,20 @@ export function parseFeed(xml: string, showId: string): Feed {
     const audioUrl = enclosure?.getAttribute("url") ?? undefined;
     if (!title || !audioUrl) continue;
     const guid = text(item, "guid") ?? audioUrl;
+    const id = `${showId}|${guid}`;
     const pub = new Date(text(item, "pubDate") ?? "");
     const bytes = Number(enclosure.getAttribute("length")) || 0;
-    const summary = text(item, "itunes:summary") ?? text(item, "description") ??
-      text(item, "content:encoded");
-    // The fullest version of the notes is usually content:encoded.
-    const notes = text(item, "content:encoded") ?? text(item, "description") ??
-      text(item, "itunes:summary");
+    const words = held.get(id) ?? describe(item);
     const whole = (tag: string) => {
       const n = Number(text(item, tag));
       return Number.isInteger(n) && n > 0 ? n : undefined;
     };
     episodes.push({
-      id: `${showId}|${guid}`,
+      id,
       showId,
       title,
-      blurb: summary && htmlToText(summary).slice(0, BLURB_CHARS),
-      notes: notes ? htmlToNotes(notes, NOTES_CHARS) : undefined,
+      blurb: words.blurb,
+      notes: words.notes,
       season: whole("itunes:season"),
       number: whole("itunes:episode"),
       minutes: Math.max(
