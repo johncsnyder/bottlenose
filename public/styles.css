@@ -952,6 +952,9 @@ button.subscribe.on-art {
   text-overflow: ellipsis;
 }
 .explore-name {
+  /* A block: Beer lays links out as centred flex rows, which can't truncate. */
+  display: block;
+  text-align: start;
   font-size: 0.90625rem;
   font-weight: 600;
   color: var(--on-surface-strong);
@@ -1224,6 +1227,13 @@ a.featured-main,
 }
 .explore-card {
   position: relative;
+}
+/*
+ * Beer positions everything. Not the link, whose ::after is to be the
+ * card's, nor the category, which would otherwise sit on top of it.
+ */
+.explore-card > :is(a.card-link, .explore-cat) {
+  position: static;
 }
 /* Stretch the name link over the whole card; subscribe stays on top. */
 .explore-card > a.card-link::after {
