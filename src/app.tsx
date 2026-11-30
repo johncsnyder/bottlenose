@@ -12,7 +12,7 @@ import {
   togglePlay,
 } from "./player.ts";
 import { notice } from "./library.ts";
-import { backToRoot } from "./nav.ts";
+import { back, backToRoot } from "./nav.ts";
 import { ShowDetail } from "./show_detail.tsx";
 import { ShowsTab } from "./shows_tab.tsx";
 import {
@@ -27,7 +27,17 @@ import { BottomNav, type NavTab } from "./ui/bottom_nav.tsx";
 import { MiniPlayer } from "./ui/mini_player.tsx";
 import { MoreScreen } from "./ui/more_screen.tsx";
 import { Toast } from "./ui/toast.tsx";
+import { TransferScreen } from "./ui/transfer_screen.tsx";
 import { setTheme, theme } from "./theme.ts";
+import {
+  exportCount,
+  exportSubscriptions,
+  importing,
+  importSubscriptions,
+  openTransfer,
+  transferOpen,
+  transferResult,
+} from "./transfer.ts";
 import { BETA, VERSION } from "./version.ts";
 
 const TABS: NavTab<Tab>[] = [
@@ -86,12 +96,25 @@ function Screen() {
     case "home":
       return <Home />;
     case "more":
+      if (transferOpen.value) {
+        return (
+          <TransferScreen
+            count={exportCount.value}
+            importing={importing.value}
+            result={transferResult.value}
+            onBack={back}
+            onExport={() => void exportSubscriptions()}
+            onImport={(file) => void importSubscriptions(file)}
+          />
+        );
+      }
       return (
         <MoreScreen
           version={VERSION}
           beta={BETA}
           theme={theme.value}
           onTheme={setTheme}
+          onOpenTransfer={openTransfer}
         />
       );
   }

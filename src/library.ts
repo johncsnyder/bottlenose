@@ -76,12 +76,16 @@ function persist(show: Show, feed?: Feed): void {
   if (list) void store.set(feedKey(show.id), list);
   const saved = savedShows.value.get(show.id);
   if (saved && feed) {
-    saveShow(show.id, {
+    const next = {
       ...saved,
       description: saved.description ?? feed.description,
       descriptionNotes: feed.descriptionNotes ?? saved.descriptionNotes,
       author: saved.author ?? feed.author,
-    });
+      // A show imported from a file (transfer.ts) comes without a cover.
+      artworkUrl: saved.artworkUrl ?? feed.image,
+    };
+    saveShow(show.id, next);
+    if (!saved.artworkUrl && feed.image) void keepArtwork(next);
   }
 }
 

@@ -9,16 +9,19 @@ const THEMES: { id: Theme; label: string }[] = [
 
 /**
  * More screen: the app's settings, in sections. Appearance: light or dark,
- * or as the device is set. About: the app, and which version of it this is.
+ * or as the device is set. Your shows: the way to Import & export. About:
+ * the app, and which version of it this is.
  */
 export function MoreScreen(
-  { version, beta = false, theme, onTheme }: {
+  { version, beta = false, theme, onTheme, onOpenTransfer }: {
     /** The app's version, as "1.2.3". */
     version: string;
     /** This version is a beta. */
     beta?: boolean;
     theme: Theme;
     onTheme: (theme: Theme) => void;
+    /** Opens Import & export. */
+    onOpenTransfer: () => void;
   },
 ) {
   return (
@@ -53,6 +56,21 @@ export function MoreScreen(
                 ))}
               </div>
             </div>
+          </div>
+        </section>
+        <section aria-labelledby="library-h">
+          <div class="group-heading">
+            <h2 id="library-h">Your shows</h2>
+          </div>
+          <div class="more-card">
+            <button
+              type="button"
+              class="more-row first more-link"
+              onClick={onOpenTransfer}
+            >
+              <span class="more-row-label">Import &amp; export</span>
+              <i aria-hidden="true">chevron_right</i>
+            </button>
           </div>
         </section>
         <section aria-labelledby="about-h">

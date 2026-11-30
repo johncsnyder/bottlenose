@@ -7,7 +7,13 @@ import { phone } from "./stories_frame.tsx";
 const meta: Meta<typeof MoreScreen> = {
   title: "Screens/More",
   component: MoreScreen,
-  args: { version: "0.1.0", beta: true, theme: "system", onTheme: fn() },
+  args: {
+    version: "0.1.0",
+    beta: true,
+    theme: "system",
+    onTheme: fn(),
+    onOpenTransfer: fn(),
+  },
   // Stands in for the app: choosing a theme selects it. (The story's own
   // colors follow Storybook's theme menu.)
   render: (args) => {

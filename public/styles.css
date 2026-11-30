@@ -2250,6 +2250,78 @@ body.dark :is(.peaceful-dolphin, .margarita-dolphin) {
   font-weight: 500;
   color: var(--on-surface-strong);
 }
+/* A row that opens a page: all of it is the button. */
+.more-card button.more-link {
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+}
+button.more-link > i {
+  color: var(--on-surface-variant);
+}
+/* Import & export: what it's for, then its two actions as rows of a card. */
+.transfer-intro,
+.transfer-result {
+  margin: 0 !important; /* over Beer's space above a paragraph */
+  padding: 0 1.25rem 1rem;
+  font-size: 0.90625rem;
+  line-height: 1.5;
+  color: var(--on-surface-variant);
+}
+.transfer-result {
+  padding-top: 1rem;
+  color: var(--on-surface);
+}
+.more-card .transfer-action {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.875rem;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: 4rem;
+  margin: 0;
+  padding: 0.625rem 1rem;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  text-align: start;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+}
+.more-card .transfer-action + .transfer-action {
+  border-top: 1px solid var(--surface-container-highest);
+}
+.transfer-action:is(:disabled, .busy) {
+  opacity: 0.55;
+  cursor: default;
+}
+.transfer-action > i {
+  color: var(--primary);
+}
+.transfer-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.transfer-name {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--on-surface-strong);
+}
+.transfer-detail {
+  font-size: 0.8125rem;
+  color: var(--on-surface-variant);
+}
 /* Appearance: the themes, as chips of which one is chosen. */
 .theme-options {
   display: flex;

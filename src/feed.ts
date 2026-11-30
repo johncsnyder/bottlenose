@@ -19,6 +19,8 @@ export interface Feed {
   /** The description with its formatting, as an episode's notes have. */
   descriptionNotes?: NoteBlock[];
   author?: string;
+  /** The show's cover, as its feed has it. */
+  image?: string;
   episodes: Episode[];
   /**
    * The host says the feed is as it was when the episodes already held were
@@ -256,8 +258,25 @@ export function parseFeed(
       ? htmlToNotes(description, NOTES_CHARS)
       : undefined,
     author: text(channel, "itunes:author"),
+    image: channelImage(channel),
     episodes,
   };
+}
+
+/** The channel's cover: its itunes:image, or the plain RSS one. */
+function channelImage(channel: Element): string | undefined {
+  for (const child of channel.children) {
+    if (child.tagName === "itunes:image") {
+      const href = child.getAttribute("href")?.trim();
+      if (href) return href;
+    }
+  }
+  for (const child of channel.children) {
+    if (child.tagName === "image") {
+      return childText(child, "url")?.trim() || undefined;
+    }
+  }
+  return undefined;
 }
 
 /** Text of `el`'s first direct child named `tag` (not nested items'). */
