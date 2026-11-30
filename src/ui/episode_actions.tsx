@@ -5,8 +5,8 @@ import { pulseTappedIcon } from "./pulse.ts";
 /**
  * The bar of actions under an episode in a list (a show's page, the Inbox):
  * the play button with how far in the episode is and the time left, and at
- * the end the Inbox, queue, download and "more" buttons. The Inbox button is
- * left out where it doesn't apply.
+ * the end the Inbox, queue, download, archive and "more" buttons. The Inbox
+ * and archive buttons are left out where they don't apply.
  */
 export function EpisodeActions(
   {
@@ -18,11 +18,13 @@ export function EpisodeActions(
     downloadProgress,
     inInbox,
     queued,
+    archived,
     disabled = false,
     onPlay,
     onToggleDownload,
     onToggleInbox,
     onToggleQueue,
+    onToggleArchive,
     onMore,
   }: {
     episode: Episode;
@@ -43,6 +45,11 @@ export function EpisodeActions(
     inInbox?: boolean;
     /** The episode is in the queue. */
     queued: boolean;
+    /**
+     * Whether the episode is archived. Leave unset where the button doesn't
+     * apply: it's left out.
+     */
+    archived?: boolean;
     /** The buttons are greyed out and don't respond. */
     disabled?: boolean;
     /** Plays the episode, or toggles play/pause when it's the current one. */
@@ -52,6 +59,8 @@ export function EpisodeActions(
     onToggleInbox?: () => void;
     /** Adds the episode to the queue, or takes it out. */
     onToggleQueue: () => void;
+    /** Archives the episode, or takes it out of the archive. */
+    onToggleArchive?: () => void;
     /** Opens the episode's menu of actions. */
     onMore: () => void;
   },
@@ -60,7 +69,7 @@ export function EpisodeActions(
   return (
     <div
       class={disabled ? "sd-ep-actions disabled" : "sd-ep-actions"}
-      // The Inbox, queue, download and "more" icons pulse when tapped.
+      // Every icon but play's pulses when tapped.
       onClick={(ev) => {
         if (!(ev.target as Element).closest(".sd-play")) pulseTappedIcon(ev);
       }}
@@ -135,6 +144,20 @@ export function EpisodeActions(
       >
         <i>{saved ? "check" : downloading ? "downloading" : "download"}</i>
       </button>
+      {archived !== undefined && (
+        <button
+          type="button"
+          disabled={disabled}
+          class={archived
+            ? "circle transparent sd-archive on"
+            : "circle transparent sd-archive"}
+          aria-label={`${archived ? "Unarchive" : "Archive"}: ${e.title}`}
+          aria-pressed={archived}
+          onClick={onToggleArchive}
+        >
+          <i>{archived ? "unarchive" : "archive"}</i>
+        </button>
+      )}
       <button
         type="button"
         disabled={disabled}

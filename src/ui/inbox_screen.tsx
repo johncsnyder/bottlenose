@@ -276,11 +276,13 @@ export function InboxScreen(
                 current={currentId === e.id}
                 playing={playing}
                 queued={queuedIds.has(e.id)}
+                archived={archivedIds.has(e.id)}
                 onOpen={() => onOpenEpisode(e)}
                 selected={selectedIds?.has(e.id)}
                 onPlay={() => onPlay(e)}
                 onToggleDownload={() => onToggleDownload(e)}
                 onToggleQueue={() => onToggleQueue(e)}
+                onToggleArchive={() => onToggleArchive(e)}
                 onMore={() => onOpenMenu(e)}
                 onLongPress={() => onSelectStart(e)}
                 onToggleSelect={() => onToggleSelect(e)}
@@ -308,6 +310,12 @@ export function InboxScreen(
                   : "Nothing here. Try another filter."}
               </p>
             ))}
+        {groups.length > 0 && !hasOlder && search === undefined && (
+          <div class="inbox-end">
+            <span class="margarita-dolphin" aria-hidden="true" />
+            <p>Nothing to see here</p>
+          </div>
+        )}
         {/* Also the way to older episodes when the list is too short to scroll. */}
         {hasOlder && (
           <button type="button" class="border show-older" onClick={onShowOlder}>

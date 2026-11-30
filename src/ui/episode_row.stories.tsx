@@ -16,6 +16,7 @@ const meta: Meta<typeof EpisodeRow> = {
     onPlay: fn(),
     onToggleDownload: fn(),
     onToggleQueue: fn(),
+    onToggleArchive: fn(),
     onMore: fn(),
     onLongPress: fn(),
     onToggleSelect: fn(),
@@ -61,6 +62,9 @@ export const Playing: Story = { args: { current: true, playing: true } };
 
 /** In the queue: the queue button takes the accent colour. */
 export const Queued: Story = { args: { queued: true } };
+
+/** In the archive: the archive button takes it back out. */
+export const Archived: Story = { args: { archived: true } };
 
 /**
  * While rows are being selected: the actions are greyed out. This row isn't

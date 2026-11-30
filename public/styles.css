@@ -1502,6 +1502,7 @@ button.sd-play > i {
 }
 button.sd-inbox,
 button.sd-queue,
+button.sd-archive,
 button.sd-download,
 button.sd-ep-more {
   --_size: 2.75rem;
@@ -1510,12 +1511,14 @@ button.sd-ep-more {
 }
 button.sd-inbox,
 button.sd-queue,
+button.sd-archive,
 button.sd-download {
   color: var(--on-surface);
 }
-/* In the Inbox or the queue: the icon takes the accent colour. */
+/* In the Inbox, the queue or the archive: the icon takes the accent colour. */
 button.sd-inbox.on,
-button.sd-queue.on {
+button.sd-queue.on,
+button.sd-archive.on {
   color: var(--primary) !important; /* over Beer's .transparent */
 }
 button.sd-download.on {
@@ -1528,18 +1531,21 @@ button.sd-download.on {
    icon pulses instead (pulseTappedIcon in ui/pulse.ts). */
 button.sd-inbox::after,
 button.sd-queue::after,
+button.sd-archive::after,
 button.sd-download::after,
 button.sd-ep-more::after {
   display: none;
 }
 button.sd-inbox:is(:active, .active),
 button.sd-queue:is(:active, .active),
+button.sd-archive:is(:active, .active),
 button.sd-download:is(:active, .active),
 button.sd-ep-more:is(:active, .active) {
   border-radius: 50% !important;
 }
 button.sd-inbox > i,
 button.sd-queue > i,
+button.sd-archive > i,
 button.sd-download > i,
 button.sd-ep-more > i {
   --_size: 1.25rem;
@@ -2106,8 +2112,8 @@ button.queue-remove:is(:active, .active) {
  * it gets a soft blue glow instead.
  */
 .peaceful-dolphin {
-  width: 6.875rem;
-  height: 6.875rem;
+  width: 7rem;
+  height: 7rem;
   background: url("peaceful-dolphin.png") center / contain no-repeat;
 }
 body.dark :is(.peaceful-dolphin, .margarita-dolphin) {
@@ -2126,9 +2132,23 @@ body.dark :is(.peaceful-dolphin, .margarita-dolphin) {
   padding-top: 3rem;
 }
 .margarita-dolphin {
-  width: 10rem;
+  width: 7rem;
   aspect-ratio: 400 / 241;
   background: url("margarita-dolphin.png") center / contain no-repeat;
+}
+
+/* The end of the Inbox's list: the same dolphin, and a word. */
+.inbox-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2.5rem 1.5rem 2rem;
+}
+.inbox-end > p {
+  margin: 0 !important; /* over Beer's space above a paragraph */
+  font-size: 0.90625rem;
+  color: var(--on-surface-variant);
 }
 
 /* More: settings, as sections of rows in cards. */

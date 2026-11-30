@@ -7,7 +7,7 @@ import { ShowArt } from "./show_art.tsx";
 /**
  * An Inbox row: the show's artwork beside its name and the episode's title,
  * and below them the episode's bar of actions (`EpisodeActions`, as on a
- * show's page, without the Inbox button). A played episode is greyed out.
+ * show's page, with an archive button in place of the Inbox one). A played episode is greyed out.
  * Tapping the artwork or text opens the episode in the player; pressing and
  * holding it starts a selection.
  *
@@ -26,11 +26,13 @@ export function EpisodeRow(
     downloadProgress,
     downloadPending = false,
     queued = false,
+    archived = false,
     selected,
     onOpen,
     onPlay,
     onToggleDownload,
     onToggleQueue,
+    onToggleArchive,
     onMore,
     onLongPress,
     onToggleSelect,
@@ -51,6 +53,8 @@ export function EpisodeRow(
     downloadPending?: boolean;
     /** The episode is in the queue. */
     queued?: boolean;
+    /** The episode is archived. */
+    archived?: boolean;
     /**
      * Whether this row is selected, while rows are being selected; leave
      * unset otherwise.
@@ -63,6 +67,8 @@ export function EpisodeRow(
     onToggleDownload: () => void;
     /** Adds the episode to the queue, or takes it out. */
     onToggleQueue: () => void;
+    /** Archives the episode, or takes it out of the archive. */
+    onToggleArchive: () => void;
     /** Opens the episode's menu of actions. */
     onMore: () => void;
     /** The row was pressed and held: start selecting, with this row. */
@@ -115,11 +121,13 @@ export function EpisodeRow(
         downloading={downloadProgress !== undefined || downloadPending}
         downloadProgress={downloadProgress ?? (downloadPending ? 0 : undefined)}
         queued={queued}
+        archived={archived}
         // No actions on one row while several are being chosen.
         disabled={selecting}
         onPlay={onPlay}
         onToggleDownload={onToggleDownload}
         onToggleQueue={onToggleQueue}
+        onToggleArchive={onToggleArchive}
         onMore={onMore}
       />
     </article>

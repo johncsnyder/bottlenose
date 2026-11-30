@@ -170,7 +170,7 @@ export function Inbox() {
         favorites.toggle(e.id);
       }}
       onToggleArchive={(e) => {
-        closeMenu();
+        leaveMenu();
         toggleArchived(e.id);
       }}
       onSelectStart={(e) => {
