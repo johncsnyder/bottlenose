@@ -2260,24 +2260,12 @@ main.episode-list {
   line-height: 1.4;
   color: var(--on-surface-variant);
 }
-/*
- * The happy dolphin from the design. It has two drawings: a plain one for
- * light backgrounds and, for dark ones, one with a white sticker border that
- * keeps its dark outline visible. They switch as theme.css switches colors.
- */
-.happy-dolphin {
+/* The app's icon: the dolphin in its headphones, on its navy badge. */
+.about-app-icon {
   flex-shrink: 0;
   width: 3.5rem;
   height: 3.5rem;
-  background: url("happy-dolphin.png") center / contain no-repeat;
-}
-body.dark .happy-dolphin {
-  background-image: url("happy-dolphin-dark.png");
-}
-@media (prefers-color-scheme: dark) {
-  body:not(.light) .happy-dolphin {
-    background-image: url("happy-dolphin-dark.png");
-  }
+  background: url("icon-192.png") center / contain no-repeat;
 }
 .more-rows {
   margin: 0;

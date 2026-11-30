@@ -25,8 +25,6 @@ const SHELL = [
   "icon-192.png",
   "icon-512.png",
   "icon-maskable-512.png",
-  "happy-dolphin.png",
-  "happy-dolphin-dark.png",
   "margarita-dolphin.png",
   "peaceful-dolphin.png",
 ];

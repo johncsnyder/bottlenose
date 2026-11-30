@@ -22,7 +22,7 @@ export function MoreScreen(
           </div>
           <div class="more-card">
             <div class="about-app">
-              <span class="happy-dolphin" aria-hidden="true" />
+              <span class="about-app-icon" aria-hidden="true" />
               <div class="about-app-text">
                 <div class="about-app-name">Bottlenose</div>
                 <div class="about-app-tagline">
