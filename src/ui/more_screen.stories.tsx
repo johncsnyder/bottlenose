@@ -1,11 +1,27 @@
 import type { Meta, StoryObj } from "@storybook/preact-vite";
+import { useArgs } from "storybook/preview-api";
+import { fn } from "storybook/test";
 import { MoreScreen } from "./more_screen.tsx";
 import { phone } from "./stories_frame.tsx";
 
 const meta: Meta<typeof MoreScreen> = {
   title: "Screens/More",
   component: MoreScreen,
-  args: { version: "0.1.0", beta: true },
+  args: { version: "0.1.0", beta: true, theme: "system", onTheme: fn() },
+  // Stands in for the app: choosing a theme selects it. (The story's own
+  // colors follow Storybook's theme menu.)
+  render: (args) => {
+    const [, update] = useArgs<Parameters<typeof MoreScreen>[0]>();
+    return (
+      <MoreScreen
+        {...args}
+        onTheme={(theme) => {
+          args.onTheme(theme);
+          update({ theme });
+        }}
+      />
+    );
+  },
   decorators: [phone],
 };
 export default meta;

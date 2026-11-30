@@ -27,6 +27,7 @@ import { BottomNav, type NavTab } from "./ui/bottom_nav.tsx";
 import { MiniPlayer } from "./ui/mini_player.tsx";
 import { MoreScreen } from "./ui/more_screen.tsx";
 import { Toast } from "./ui/toast.tsx";
+import { setTheme, theme } from "./theme.ts";
 import { BETA, VERSION } from "./version.ts";
 
 const TABS: NavTab<Tab>[] = [
@@ -85,7 +86,14 @@ function Screen() {
     case "home":
       return <Home />;
     case "more":
-      return <MoreScreen version={VERSION} beta={BETA} />;
+      return (
+        <MoreScreen
+          version={VERSION}
+          beta={BETA}
+          theme={theme.value}
+          onTheme={setTheme}
+        />
+      );
   }
 }
 

@@ -5,9 +5,11 @@ import { App } from "./app.tsx";
 import { startMediaSession } from "./media_session.ts";
 import { loadPlayer } from "./player.ts";
 import * as store from "./store.ts";
+import { startTheme } from "./theme.ts";
 
 const root = document.getElementById("app");
 if (!root) throw new Error("#app not found");
+startTheme();
 render(<App />, root);
 void loadPlayer();
 startMediaSession();

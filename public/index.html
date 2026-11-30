@@ -19,6 +19,13 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <!-- The chosen theme (src/theme.ts), before anything is drawn. -->
+    <script>
+    try {
+      var t = localStorage.getItem("theme");
+      if (t === "light" || t === "dark") document.body.classList.add(t);
+    } catch (e) {}
+    </script>
     <div id="app"></div>
     <script type="module" src="main.js"></script>
   </body>

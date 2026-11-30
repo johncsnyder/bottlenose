@@ -1,13 +1,24 @@
+/** The app's colors: light, dark, or whichever the device is set to. */
+export type Theme = "system" | "light" | "dark";
+
+const THEMES: { id: Theme; label: string }[] = [
+  { id: "system", label: "System" },
+  { id: "light", label: "Light" },
+  { id: "dark", label: "Dark" },
+];
+
 /**
- * More screen: the app's settings, in sections. So far just About: the app,
- * and which version of it this is.
+ * More screen: the app's settings, in sections. Appearance: light or dark,
+ * or as the device is set. About: the app, and which version of it this is.
  */
 export function MoreScreen(
-  { version, beta = false }: {
+  { version, beta = false, theme, onTheme }: {
     /** The app's version, as "1.2.3". */
     version: string;
     /** This version is a beta. */
     beta?: boolean;
+    theme: Theme;
+    onTheme: (theme: Theme) => void;
   },
 ) {
   return (
@@ -16,6 +27,34 @@ export function MoreScreen(
         <h1>More</h1>
       </header>
       <main class="more">
+        <section aria-labelledby="appearance-h">
+          <div class="group-heading">
+            <h2 id="appearance-h">Appearance</h2>
+          </div>
+          <div class="more-card">
+            <div class="more-row first">
+              <span class="more-row-label" id="theme-label">Theme</span>
+              <div
+                class="theme-options"
+                role="radiogroup"
+                aria-labelledby="theme-label"
+              >
+                {THEMES.map((t) => (
+                  <button
+                    type="button"
+                    key={t.id}
+                    class={theme === t.id ? "chip selected" : "chip"}
+                    role="radio"
+                    aria-checked={theme === t.id}
+                    onClick={() => onTheme(t.id)}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
         <section aria-labelledby="about-h">
           <div class="group-heading">
             <h2 id="about-h">About</h2>
