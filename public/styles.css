@@ -2184,44 +2184,6 @@ body.dark :is(.peaceful-dolphin, .margarita-dolphin) {
   color: var(--on-surface-variant);
 }
 
-/*
- * Pulling the Inbox down to refresh (ui/pull_refresh.ts). The list keeps a
- * pull at its top to itself, so the browser neither reloads the page nor
- * stretches the list. The indicator waits out of sight above the list and
- * comes down with the finger, turning; its colour says when to let go.
- */
-main.episode-list {
-  overscroll-behavior-y: none;
-}
-.pull-indicator {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  height: 0;
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-}
-.pull-indicator > i {
-  position: absolute;
-  top: -2.75rem;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 50%;
-  background: var(--surface-container-high);
-  color: var(--on-surface-variant);
-  box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 0.3);
-  opacity: var(--pull-show, 0);
-  transform: translateY(var(--pull, 0)) rotate(var(--pull-turn, 0deg));
-  transition: transform 0.2s ease, opacity 0.2s ease;
-}
-.pull-indicator.pulling > i {
-  transition: none;
-}
-.pull-indicator.armed > i {
-  color: var(--primary);
-}
-
 /* More: settings, as sections of rows in cards. */
 #app > main.more {
   padding-bottom: 1rem;

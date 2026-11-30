@@ -10,7 +10,6 @@ import type { Show } from "../shows.ts";
 import { Chips } from "./chips.tsx";
 import { EpisodeMenu } from "./episode_menu.tsx";
 import { EpisodeRow } from "./episode_row.tsx";
-import { pullToRefresh } from "./pull_refresh.ts";
 import { pulseTappedIcon } from "./pulse.ts";
 import { SelectionMenu } from "./selection_menu.tsx";
 
@@ -23,8 +22,7 @@ const LOAD_MORE_WITHIN = 200;
  * holding a row starts a selection: the header then counts the selected
  * episodes and offers a menu of actions for all of them. The search button
  * swaps the header for a search box (`search` is then set), which its X or
- * the Escape key closes. Pulling the list down from its top refreshes, as
- * the refresh button does.
+ * the Escape key closes.
  */
 export function InboxScreen(
   {
@@ -259,16 +257,7 @@ export function InboxScreen(
           const left = el.scrollHeight - el.scrollTop - el.clientHeight;
           if (hasOlder && left < LOAD_MORE_WITHIN) onShowOlder();
         }}
-        {...pullToRefresh(
-          onRefresh,
-          !refreshing && !refreshDisabled && !selectedIds &&
-            search === undefined,
-        )}
       >
-        {/* Comes down with a pull on the list (ui/pull_refresh.ts). */}
-        <div class="pull-indicator" aria-hidden="true">
-          <i>refresh</i>
-        </div>
         {groups.map((g) => (
           <section key={g.label} class="no-margin">
             <div class="group-heading">
