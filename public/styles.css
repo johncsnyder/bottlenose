@@ -38,8 +38,20 @@ body.dark {
   }
 }
 
+/*
+ * The page is exactly the window and never scrolls; the lists inside it do.
+ * Its height comes down from the window as 100%, not 100dvh: installed from
+ * Chrome on Android and reloaded (a pull down does that), the app found
+ * 100dvh to be taller than its window by the status bar, so the page scrolled
+ * and either the header or the tabs were out of sight.
+ */
+html,
+body {
+  height: 100%;
+}
 body {
   background: var(--surface);
+  overflow: hidden;
 }
 
 /* Screen layout: header, chips, scrolling list, then mini player + nav. */
@@ -47,7 +59,8 @@ body {
   position: relative; /* sheets and their scrims cover it */
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  height: 100%;
+  min-height: 0; /* over Beer's 100dvh for anything holding a main */
   overflow: hidden;
 }
 #app > main {
