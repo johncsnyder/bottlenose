@@ -98,6 +98,16 @@ publishes the APK as a
 signing key is kept in the repository's secrets; see
 `.github/workflows/android.yml`.
 
+Google Play takes an app bundle instead of an APK. Build one, signed with the
+same key, with:
+
+```sh
+deno task android:bundle
+```
+
+What goes in the Play Console beside it (the listing's text, graphics and
+screenshots) is in `store/play/`.
+
 ## Android vs Web
 
 The web version of the app has some limitations:
