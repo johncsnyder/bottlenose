@@ -19,7 +19,8 @@ const minutesLeft = (e: Episode) => Math.round(e.minutes * (1 - e.progress));
  * Queue screen: the episode in the player, then the episodes lined up to
  * play after it, in order. An episode's handle drags it to another place (a
  * tap moves it up one), tapping the episode plays it now, and its X takes it
- * out. An empty queue shows the peaceful dolphin.
+ * out. The X beside the episode in the player takes that one out, stopping
+ * it. An empty queue shows the peaceful dolphin.
  */
 export function QueueScreen(
   {
@@ -30,6 +31,7 @@ export function QueueScreen(
     showOf,
     onOpenPlayer,
     onTogglePlay,
+    onEject,
     onPlay,
     onRemove,
     onMove,
@@ -45,6 +47,8 @@ export function QueueScreen(
     showOf: (e: Episode) => Show;
     onOpenPlayer: () => void;
     onTogglePlay: () => void;
+    /** Takes the episode out of the player, stopping it. */
+    onEject: () => void;
     /** Plays a queued episode now. */
     onPlay: (e: Episode) => void;
     onRemove: (e: Episode) => void;
@@ -81,37 +85,50 @@ export function QueueScreen(
       <main class="queue">
         {current && (
           <section class="queue-now" aria-label="Now playing">
-            <div class="queue-now-row">
-              <a
-                class="queue-now-info"
-                href="#player"
-                aria-label={`Open player: ${current.title}`}
-                onClick={(ev) => {
-                  ev.preventDefault();
-                  onOpenPlayer();
-                }}
-              >
-                <ShowArt show={showOf(current)} class="queue-now-art" />
-                <div class="queue-now-text">
-                  <div class="queue-now-label">Now playing</div>
-                  <div class="queue-now-title">{current.title}</div>
-                  <div class="queue-now-sub">
-                    {showOf(current).name} · {timeLabel(current)}
+            <div class="queue-now-card">
+              <div class="queue-now-row">
+                <a
+                  class="queue-now-info"
+                  href="#player"
+                  aria-label={`Open player: ${current.title}`}
+                  onClick={(ev) => {
+                    ev.preventDefault();
+                    onOpenPlayer();
+                  }}
+                >
+                  <ShowArt show={showOf(current)} class="queue-now-art" />
+                  <div class="queue-now-text">
+                    <div class="queue-now-label">Now playing</div>
+                    <div class="queue-now-title">{current.title}</div>
+                    <div class="queue-now-sub">
+                      {showOf(current).name} · {timeLabel(current)}
+                    </div>
                   </div>
-                </div>
-              </a>
-              <PlayButton
-                class="queue-now-play"
-                playing={playing}
-                buffering={buffering}
-                onToggle={onTogglePlay}
-              />
+                </a>
+                <PlayButton
+                  class="queue-now-play"
+                  playing={playing}
+                  buffering={buffering}
+                  onToggle={onTogglePlay}
+                />
+              </div>
+              <div class="mini-player-progress">
+                <span
+                  style={{ width: `${Math.round(current.progress * 100)}%` }}
+                />
+              </div>
             </div>
-            <div class="mini-player-progress">
-              <span
-                style={{ width: `${Math.round(current.progress * 100)}%` }}
-              />
-            </div>
+            <button
+              type="button"
+              class="circle transparent queue-remove"
+              aria-label={`Remove from the player: ${current.title}`}
+              onClick={(ev) => {
+                pulseTappedIcon(ev);
+                onEject();
+              }}
+            >
+              <i>close</i>
+            </button>
           </section>
         )}
 

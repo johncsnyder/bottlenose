@@ -1885,8 +1885,17 @@ button.play-toggle[data-tapped] > .swap {
   padding-bottom: 1rem;
 }
 /* The episode in the player: a card, with its progress along the bottom. */
+/* The card, and outside it the X that empties the player, in line with
+   the X of each episode below. */
 .queue-now {
-  margin: 0.5rem 1rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0.5rem 0.25rem 0 1rem;
+}
+.queue-now-card {
+  flex: 1;
+  min-width: 0;
   /* Gently rounded: tighter corners would cut off the start of the progress. */
   border-radius: 0.75rem;
   background: var(--surface-container);

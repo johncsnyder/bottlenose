@@ -18,6 +18,7 @@ const meta: Meta<typeof QueueScreen> = {
     showOf,
     onOpenPlayer: fn(),
     onTogglePlay: fn(),
+    onEject: fn(),
     onPlay: fn(),
     onRemove: fn(),
     onMove: fn(),
@@ -34,6 +35,10 @@ const meta: Meta<typeof QueueScreen> = {
         onTogglePlay={() => {
           args.onTogglePlay();
           update({ playing: !args.playing });
+        }}
+        onEject={() => {
+          args.onEject();
+          update({ current: undefined, playing: false });
         }}
         onPlay={(e) => {
           args.onPlay(e);

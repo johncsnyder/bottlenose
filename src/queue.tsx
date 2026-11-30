@@ -1,6 +1,7 @@
 import {
   buffering,
   clearQueue,
+  eject,
   moveInQueue,
   nowPlaying,
   openPlayer,
@@ -24,6 +25,7 @@ export function QueueTab() {
       showOf={showOf}
       onOpenPlayer={openPlayer}
       onTogglePlay={togglePlay}
+      onEject={eject}
       onPlay={play}
       onRemove={removeFromQueue}
       onMove={moveInQueue}

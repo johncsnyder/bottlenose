@@ -26,6 +26,8 @@ import {
 import * as store from "./store.ts";
 
 export const SPEEDS = [1, 1.25, 1.5, 1.75, 2, 0.8];
+/** Kept as the episode in the player once the user has emptied it. */
+const NOTHING = "";
 
 const nowPlayingId = signal<string | undefined>(undefined);
 export const nowPlaying = computed(() => findEpisode(nowPlayingId.value));
@@ -400,6 +402,19 @@ export function cue(e: Episode): void {
 }
 
 /**
+ * Takes the episode out of the player, stopping it if it's playing. Its
+ * position is kept. Nothing takes its place: the queue waits to be started.
+ */
+export function eject(): void {
+  if (!nowPlayingId.value) return;
+  playing.value = false;
+  unload();
+  void saveProgress();
+  nowPlayingId.value = undefined;
+  void store.set("nowPlaying", NOTHING);
+}
+
+/**
  * The "next" button: moves on to the next episode, leaving the one that was
  * in the player marked as played.
  */
@@ -448,6 +463,7 @@ export async function loadPlayer(): Promise<void> {
     store.get<number>("speed"),
   ]);
   if (savedSpeed && SPEEDS.includes(savedSpeed)) speed.value = savedSpeed;
+  if (id === NOTHING) return;
   // Until the user plays something, show the first in-progress episode.
   nowPlayingId.value = findEpisode(id)?.id ??
     episodes.value.find((e) => e.progress > 0 && e.progress < 1)?.id;
