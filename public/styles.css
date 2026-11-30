@@ -2151,7 +2151,8 @@ body.dark :is(.peaceful-dolphin, .margarita-dolphin) {
   padding-top: 3rem;
 }
 .margarita-dolphin {
-  width: 7rem;
+  /* Wider than the Queue's dolphin, to look its size: this one is lying down. */
+  width: 9rem;
   aspect-ratio: 400 / 241;
   background: url("margarita-dolphin.png") center / contain no-repeat;
 }
