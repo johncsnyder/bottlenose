@@ -9,19 +9,22 @@ const THEMES: { id: Theme; label: string }[] = [
 
 /**
  * More screen: the app's settings, in sections. Appearance: light or dark,
- * or as the device is set. Your shows: the way to Import & export. About:
+ * or as the device is set. Your data: the ways to Backup & restore and to OPML import & export.
+ * About:
  * the app, and which version of it this is.
  */
 export function MoreScreen(
-  { version, beta = false, theme, onTheme, onOpenTransfer }: {
+  { version, beta = false, theme, onTheme, onOpenBackup, onOpenOpml }: {
     /** The app's version, as "1.2.3". */
     version: string;
     /** This version is a beta. */
     beta?: boolean;
     theme: Theme;
     onTheme: (theme: Theme) => void;
-    /** Opens Import & export. */
-    onOpenTransfer: () => void;
+    /** Opens Backup & restore. */
+    onOpenBackup: () => void;
+    /** Opens OPML import & export. */
+    onOpenOpml: () => void;
   },
 ) {
   return (
@@ -58,17 +61,25 @@ export function MoreScreen(
             </div>
           </div>
         </section>
-        <section aria-labelledby="library-h">
+        <section aria-labelledby="data-h">
           <div class="group-heading">
-            <h2 id="library-h">Your shows</h2>
+            <h2 id="data-h">Your data</h2>
           </div>
           <div class="more-card">
             <button
               type="button"
               class="more-row first more-link"
-              onClick={onOpenTransfer}
+              onClick={onOpenBackup}
             >
-              <span class="more-row-label">Import &amp; export</span>
+              <span class="more-row-label">Backup &amp; restore</span>
+              <i aria-hidden="true">chevron_right</i>
+            </button>
+            <button
+              type="button"
+              class="more-row more-link"
+              onClick={onOpenOpml}
+            >
+              <span class="more-row-label">OPML import &amp; export</span>
               <i aria-hidden="true">chevron_right</i>
             </button>
           </div>

@@ -2271,7 +2271,8 @@ body.dark :is(.peaceful-dolphin, .margarita-dolphin) {
 button.more-link > i {
   color: var(--on-surface-variant);
 }
-/* Import & export: what it's for, then its two actions as rows of a card. */
+/* Backup & restore, and OPML import & export: what the page is for, then
+   its two actions as rows of a card. */
 .transfer-intro,
 .transfer-result {
   margin: 0 !important; /* over Beer's space above a paragraph */
@@ -2292,9 +2293,9 @@ button.more-link > i {
   box-sizing: border-box;
   width: 100%;
   height: auto;
-  min-height: 4rem;
+  min-height: 3.25rem;
   margin: 0;
-  padding: 0.625rem 1rem;
+  padding: 0 1rem;
   background: none;
   box-shadow: none;
   color: inherit;
@@ -2313,20 +2314,37 @@ button.more-link > i {
 .transfer-action > i {
   color: var(--primary);
 }
-.transfer-text {
+/* Asked before a backup takes the place of what's in the app. */
+.transfer-confirm {
+  margin: 1rem 1rem 0;
+  padding: 1rem;
+  border-radius: 1.125rem;
+  border: 1.5px solid var(--error);
+}
+.transfer-confirm > p {
+  margin: 0 !important; /* over Beer's space above a paragraph */
+  font-size: 0.90625rem;
+  line-height: 1.5;
+  color: var(--on-surface);
+}
+.transfer-confirm-actions {
   display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  min-width: 0;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.875rem;
+}
+.transfer-confirm-actions > button {
+  margin: 0;
+  font-weight: 600;
+}
+button.transfer-confirm-go {
+  background: var(--error);
+  color: var(--on-error);
 }
 .transfer-name {
   font-size: 0.9375rem;
   font-weight: 500;
   color: var(--on-surface-strong);
-}
-.transfer-detail {
-  font-size: 0.8125rem;
-  color: var(--on-surface-variant);
 }
 /* Appearance: the themes, as chips of which one is chosen. */
 .theme-options {

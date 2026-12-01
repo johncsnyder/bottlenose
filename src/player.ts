@@ -341,9 +341,15 @@ export function togglePlayed(e: Episode): void {
 }
 
 export function cycleSpeed(): void {
-  speed.value = SPEEDS[(SPEEDS.indexOf(speed.value) + 1) % SPEEDS.length];
-  audio.playbackRate = speed.value;
-  void store.set("speed", speed.value);
+  setSpeed(SPEEDS[(SPEEDS.indexOf(speed.value) + 1) % SPEEDS.length]);
+}
+
+/** Plays at `value` times normal speed, if that's one of `SPEEDS`. */
+export function setSpeed(value: number): void {
+  if (!SPEEDS.includes(value)) return;
+  speed.value = value;
+  audio.playbackRate = value;
+  void store.set("speed", value);
 }
 
 /**

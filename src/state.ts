@@ -329,6 +329,29 @@ export function saveProgress(): Promise<void> {
   return store.set(PROGRESS_KEY, savedProgress);
 }
 
+/** Every episode's played fraction, by id, once saved as it is now. */
+export async function allProgress(): Promise<Readonly<Record<string, number>>> {
+  await saveProgress();
+  return savedProgress;
+}
+
+/**
+ * Replaces every episode's played fraction with those given (a backup's):
+ * an episode not among them is unplayed.
+ */
+export function replaceProgress(all: Readonly<Record<string, number>>): void {
+  savedProgress = { ...all };
+  const reset = (e: Episode): Episode => {
+    const progress = all[e.id] ?? 0;
+    return progress === e.progress ? e : { ...e, progress };
+  };
+  episodes.value = episodes.value.map(reset);
+  catalog.value = new Map(
+    [...catalog.value].map(([id, list]) => [id, list.map(reset)]),
+  );
+  void store.set(PROGRESS_KEY, savedProgress);
+}
+
 export function findEpisode(id: string | undefined): Episode | undefined {
   if (!id) return undefined;
   return episodes.value.find((e) => e.id === id) ??

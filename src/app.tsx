@@ -30,13 +30,18 @@ import { Toast } from "./ui/toast.tsx";
 import { TransferScreen } from "./ui/transfer_screen.tsx";
 import { setTheme, theme } from "./theme.ts";
 import {
-  exportCount,
+  backUp,
+  backupSection,
+  cancelRestore,
+  chooseRestore,
   exportSubscriptions,
-  importing,
   importSubscriptions,
   openTransfer,
-  transferOpen,
-  transferResult,
+  opmlSection,
+  pendingRestore,
+  restore,
+  restoreQuestion,
+  showCount,
 } from "./transfer.ts";
 import { BETA, VERSION } from "./version.ts";
 
@@ -96,15 +101,47 @@ function Screen() {
     case "home":
       return <Home />;
     case "more":
-      if (transferOpen.value) {
+      if (backupSection.open.value) {
         return (
           <TransferScreen
-            count={exportCount.value}
-            importing={importing.value}
-            result={transferResult.value}
             onBack={back}
-            onExport={() => void exportSubscriptions()}
-            onImport={(file) => void importSubscriptions(file)}
+            section={{
+              title: "Backup & restore",
+              intro: "Back up your app data. Downloaded audio not included.",
+              exportLabel: "Create backup",
+              importLabel: "Restore from a backup",
+              exportFirst: true,
+              canExport: showCount.value > 0,
+              busy: backupSection.busy.value,
+              result: backupSection.result.value,
+              onExport: () => void backUp(),
+              confirm: pendingRestore.value && {
+                message: restoreQuestion(pendingRestore.value),
+                label: "Confirm",
+                onConfirm: () => void restore(),
+                onCancel: cancelRestore,
+              },
+              onImport: (file) => void chooseRestore(file),
+            }}
+          />
+        );
+      }
+      if (opmlSection.open.value) {
+        return (
+          <TransferScreen
+            onBack={back}
+            section={{
+              title: "OPML import & export",
+              intro:
+                "Transfer your subscriptions between supported podcast apps via OPML format.",
+              importLabel: "OPML import",
+              exportLabel: "OPML export",
+              canExport: showCount.value > 0,
+              busy: opmlSection.busy.value,
+              result: opmlSection.result.value,
+              onExport: () => void exportSubscriptions(),
+              onImport: (file) => void importSubscriptions(file),
+            }}
           />
         );
       }
@@ -114,7 +151,8 @@ function Screen() {
           beta={BETA}
           theme={theme.value}
           onTheme={setTheme}
-          onOpenTransfer={openTransfer}
+          onOpenBackup={() => openTransfer(backupSection)}
+          onOpenOpml={() => openTransfer(opmlSection)}
         />
       );
   }
