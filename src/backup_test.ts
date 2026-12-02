@@ -31,6 +31,8 @@ const BACKUP: Backup = {
           archived: false,
           favorite: false,
           progress: 0,
+          queue: 2,
+          player: false,
         },
         {
           id: "https://example.com/ep/2",
@@ -40,6 +42,8 @@ const BACKUP: Backup = {
           archived: true,
           favorite: true,
           progress: 0.4217,
+          queue: undefined,
+          player: true,
         },
       ],
     },
@@ -72,7 +76,7 @@ Deno.test("parseBackup skips what it doesn't know", () => {
     <something-new a="b"><episode id="stray" /></something-new>
     <settings theme="light" speed="fast" volume="11" />
     <show id="s" feedUrl="https://example.com/f" stars="5">
-      <episode id="e" progress="7" mood="good" />
+      <episode id="e" progress="7" mood="good" queue="soon" />
       <episode title="no id" />
     </show>
     <show name="No id or feed"><episode id="lost" /></show>
@@ -85,9 +89,10 @@ Deno.test("parseBackup skips what it doesn't know", () => {
   assertEquals(backup.shows.map((s) => [s.id, s.name]), [
     ["s", "https://example.com/f"],
   ]);
-  assertEquals(backup.shows[0].episodes.map((e) => [e.id, e.progress]), [
-    ["e", 1],
-  ]);
+  assertEquals(
+    backup.shows[0].episodes.map((e) => [e.id, e.progress, e.queue, e.player]),
+    [["e", 1, undefined, false]],
+  );
 });
 
 Deno.test("parseBackup refuses other files, and newer layouts", () => {

@@ -5,7 +5,7 @@
  * - OPML (opml.ts): the list of subscriptions, which other podcast apps
  *   read and write. The way to move between apps.
  * - A backup (backup.ts): the subscriptions and what's been done with their
- *   episodes, and the settings. The way to move Bottlenose to another
+ *   episodes, the queue, and the settings. The way to move Bottlenose to another
  *   device, or to keep a copy.
  */
 import { Capacitor } from "@capacitor/core";
@@ -28,7 +28,14 @@ import { loadFeed } from "./feed.ts";
 import { loadShowFeed, toggleSubscription } from "./library.ts";
 import { pushView } from "./nav.ts";
 import { type OpmlFeed, parseOpml, toOpml } from "./opml.ts";
-import { clearQueue, eject, setSpeed, speed } from "./player.ts";
+import {
+  cue,
+  eject,
+  nowPlaying,
+  setSpeed,
+  speed,
+  upNextList,
+} from "./player.ts";
 import type { Show } from "./shows.ts";
 import {
   allProgress,
@@ -38,6 +45,7 @@ import {
   inboxIds,
   newIds,
   notify,
+  queue,
   replaceProgress,
   savedAudio,
   savedShows,
@@ -246,8 +254,13 @@ export async function importSubscriptions(file: Blob): Promise<void> {
 /** What the app holds now, as a backup. */
 async function gather(): Promise<Backup> {
   const progress = await allProgress();
+  // Each queued episode's place, from 1 for the next to play.
+  const place = new Map(upNextList.value.map((e, i) => [e.id, i + 1]));
+  const inPlayer = nowPlaying.value?.id;
   // Every episode with something to remember, under its show.
   const ids = new Set([
+    ...place.keys(),
+    ...(inPlayer ? [inPlayer] : []),
     ...inboxIds.ids.value,
     ...newIds.ids.value,
     ...archived.ids.value,
@@ -273,6 +286,8 @@ async function gather(): Promise<Backup> {
         archived: archived.ids.value.has(id),
         favorite: favorites.ids.value.has(id),
         progress: progress[id] ?? 0,
+        queue: place.get(id),
+        player: id === inPlayer,
       })),
     };
   });
@@ -343,8 +358,8 @@ export function cancelRestore(): void {
  * Restores the chosen backup in place of what the app holds, all of which
  * goes: the shows subscribed to become the backup's, as do what's in the
  * Inbox, new, archived or a favorite, how far each episode has been played,
- * and the settings. The queue and the player are emptied (a backup has
- * neither), and the downloads of shows no longer subscribed to are removed.
+ * the queue, the episode in the player (not playing), and the settings. The
+ * downloads of shows no longer subscribed to are removed.
  */
 export async function restore(): Promise<void> {
   const { busy, result } = backupSection;
@@ -355,7 +370,6 @@ export async function restore(): Promise<void> {
   busy.value = { done: 0, total: 0 };
 
   eject();
-  clearQueue();
   // A show here already may go by another id (one from an OPML file, say).
   const here = new Map(subscribed.value.map((s) => [sameFeed(s.feedUrl!), s]));
   const local = (saved: BackupShow) =>
@@ -377,6 +391,8 @@ export async function restore(): Promise<void> {
     string[]
   >;
   const wantNotice: string[] = [];
+  const queued: { id: string; place: number }[] = [];
+  let inPlayer: string | undefined;
   const progress: Record<string, number> = {};
   for (const saved of backup.shows) {
     let id = local(saved);
@@ -404,9 +420,13 @@ export async function restore(): Promise<void> {
         if (e[key]) sets[key].push(episode);
       }
       if (e.progress) progress[episode] = e.progress;
+      if (e.queue) queued.push({ id: episode, place: e.queue });
+      if (e.player) inPlayer = episode;
     }
   }
   notify.set(wantNotice);
+  // The set runs from last to play to first.
+  queue.set(queued.sort((a, b) => b.place - a.place).map((q) => q.id));
   inboxIds.set(sets.inbox);
   archived.set(sets.archived);
   favorites.set(sets.favorite);
@@ -427,6 +447,9 @@ export async function restore(): Promise<void> {
     await loadShowFeed(show).catch(() => failed++);
     busy.value = { done: i + 1, total: fresh.length };
   }
+  // Now that its show's episodes are here.
+  const playerEpisode = findEpisode(inPlayer);
+  if (playerEpisode) cue(playerEpisode);
   busy.value = undefined;
   result.value = [
     `Restored ${pluralize(backup.shows.length, "show")}.`,

@@ -1,19 +1,23 @@
 /**
  * The backup file: everything the app knows that can't be fetched again.
  * The shows subscribed to, and for their episodes whether each is in the
- * Inbox, new, archived or a favorite and how far it has been played; and the
- * settings. Not the episodes themselves (their feeds have those), nor
- * downloads or the queue.
+ * Inbox, new, archived or a favorite, how far it has been played, and its
+ * place in the queue or the player; and the settings. Not the episodes
+ * themselves (their feeds have those), nor downloads.
  *
  *   <bottlenose-backup schema="1" app="0.1.5" created="2026-12-01T10:00:00.000Z">
  *     <settings theme="dark" speed="1.5" />
  *     <show id="itunes:1200361736" name="The Daily" feedUrl="https://…">
  *       <episode id="…" title="…" inbox="true" new="true" progress="0.42" />
+ *       <episode id="…" title="…" queue="1" />
+ *       <episode id="…" title="…" player="true" progress="0.1" />
  *     </show>
  *   </bottlenose-backup>
  *
  * Everything is in attributes, and one left out has its default (false, or
- * not played). An episode's `id` is the feed's own for it (its guid).
+ * not played). An episode's `id` is the feed's own for it (its guid). `queue`
+ * is an episode's place in the queue, counting from 1 for the next to play;
+ * `player` marks the one episode that is in the player.
  *
  * `schema` is the version of this layout, raised when a change to it would
  * be misread by a reader that doesn't know of it; `app` is the version of
@@ -44,6 +48,10 @@ export interface BackupEpisode {
   favorite?: boolean;
   /** Fraction played, 0..1. */
   progress?: number;
+  /** Its place in the queue, from 1 for the next to play. */
+  queue?: number;
+  /** It is the episode in the player. */
+  player?: boolean;
 }
 
 export interface BackupShow {
@@ -106,6 +114,8 @@ export function toBackupXml(backup: Backup): string {
           archived: flag(e.archived),
           favorite: flag(e.favorite),
           progress: e.progress || undefined,
+          queue: e.queue || undefined,
+          player: flag(e.player),
         })
       } />`);
     }
@@ -172,6 +182,7 @@ export function parseBackup(text: string): Backup {
       const id = get("id");
       if (!id) continue;
       const progress = Number(get("progress"));
+      const queue = Number(get("queue"));
       show.episodes.push({
         id,
         title: get("title"),
@@ -180,6 +191,8 @@ export function parseBackup(text: string): Backup {
         archived: on("archived"),
         favorite: on("favorite"),
         progress: progress > 0 ? Math.min(1, progress) : 0,
+        queue: queue > 0 ? queue : undefined,
+        player: on("player"),
       });
     }
   }
