@@ -11,7 +11,7 @@ Bottlenose: Podcast Player
 
 **Short description** (80 at most)
 
-Podcasts for your pod🐬. No account, no ads, no tracking.
+Podcasts for your pod. No account, no ads, no tracking.
 
 **Full description** (4000 at most)
 
