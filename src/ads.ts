@@ -161,19 +161,35 @@ const HINT_SLACK_SECONDS = 60;
 
 /**
  * The segments that are ads: the short ones, between the show's long
- * stretches. None unless what is left is plausibly the whole show: at least
- * half the file, and about as long as the feed says the episode is
- * (`showSeconds`, 0 if unknown). Calling part of the show an ad is worse
- * than missing one.
+ * stretches. But what's left must be plausibly the whole show: about as long
+ * as the feed says the episode is (`showSeconds`, 0 if unknown), and at
+ * least half the file. Calling part of the show an ad is worse than missing
+ * one.
+ *
+ * A show can have short pieces of its own (its credits, joined on after the
+ * last ads). So while what's left is too short to be the show, the longest
+ * of the short segments is taken to be part of it after all; and if that
+ * leaves no ads worth the name, there are none.
  */
 export function findAds(segments: Segment[], showSeconds: number): Segment[] {
   const sum = (list: Segment[]) => list.reduce((n, s) => n + s.seconds, 0);
-  const ads = segments.filter((s) => s.seconds <= MAX_AD_SECONDS);
-  const removed = sum(ads);
-  const kept = sum(segments) - removed;
+  // Longest first.
+  const ads = segments.filter((s) => s.seconds <= MAX_AD_SECONDS)
+    .sort((a, b) => b.seconds - a.seconds);
+  let removed = sum(ads);
+  let kept = sum(segments) - removed;
+  // The feed says the file is all show.
+  if (showSeconds && kept + removed - showSeconds < MIN_REMOVED_SECONDS) {
+    return [];
+  }
+  while (ads.length && kept < showSeconds - HINT_SLACK_SECONDS) {
+    const back = ads.shift()!;
+    removed -= back.seconds;
+    kept += back.seconds;
+  }
   if (removed < MIN_REMOVED_SECONDS || kept < removed) return [];
-  if (kept < showSeconds - HINT_SLACK_SECONDS) return [];
-  return ads;
+  const found = new Set(ads);
+  return segments.filter((s) => found.has(s));
 }
 
 /** A stretch of a file's audio, in seconds from its start. */

@@ -129,6 +129,15 @@ Deno.test("adRanges gives the ads' times, joining those in a row", () => {
   assertEquals(adRanges(list, []), []);
 });
 
+Deno.test("findAds keeps the show's own short pieces", () => {
+  // An episode with its credits (173 s) joined on between the last ads: with
+  // them, what's left is as long as the feed says (2153 s).
+  const list = segments(60, 969, 60, 1074, 30, 173, 30);
+  assertEquals(findAds(list, 2153).map((s) => s.seconds), [60, 60, 30, 30]);
+  // Without a length to go by, every short piece is an ad.
+  assertEquals(findAds(list, 0).length, 5);
+});
+
 Deno.test("findAds removes nothing rather than part of the show", () => {
   // The feed says the episode is as long as the whole file.
   assertEquals(findAds(segments(30, 1200, 60, 900), 2190), []);
