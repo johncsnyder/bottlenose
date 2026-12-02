@@ -7,44 +7,19 @@ file: `feature-graphic.png`, `icon-512.png` and `screenshots/`.
 
 **App name** (30 characters at most)
 
-    Bottlenose: Podcast Player
+Bottlenose: Podcast Player
 
 **Short description** (80 at most)
 
-    A free, open-source podcast player. No account, no ads, no tracking.
+Podcasts for your pod🐬. No account, no ads, no tracking.
 
 **Full description** (4000 at most)
 
-    Bottlenose is a free and open-source podcast player, named for the dolphin that never goes anywhere without its pod.
+Bottlenose is a free and open-source podcast player. Podcasts for your pod🐬.
 
-    It does one thing: plays the shows you follow, without getting in the way. There is no account to create, no advertising, and nothing that watches what you listen to. Everything stays on your phone.
+Discover and follow new podcasts. Stream episodes or download them to listen offline. No account, no ads, no tracking. Your data stays yours.
 
-    FIND SHOWS
-    • Search for any podcast by name, topic or host
-    • Browse the charts in Explore, overall or by category
-    • Follow a show and its new episodes arrive in your Inbox
-
-    KEEP UP
-    • One Inbox for new episodes from all your shows, newest first
-    • Filter it to what's unplayed, downloaded or archived
-    • Archive what you're done with, or select several episodes at once
-    • Search the Inbox
-
-    LISTEN
-    • Line episodes up in a queue and drag them into order
-    • Download episodes to listen offline
-    • Play at 0.8× to 2× speed
-    • Skip back 10 seconds or forward 30
-    • Controls on the lock screen, in the notification shade and on your headphones
-    • Keeps playing with the screen off, and remembers where you stopped
-
-    YOURS
-    • No account, no sign-in
-    • No ads and no analytics
-    • Light and dark themes that follow your phone
-    • Open source under the MIT licence: github.com/johncsnyder/bottlenose
-
-    Bottlenose is in beta. If something doesn't work, or you'd like to see something added, open an issue on GitHub.
+Bottlenose is in beta. If something doesn't work, or you'd like to see something added, open an issue on GitHub: https://github.com/johncsnyder/bottlenose/issues
 
 **App category:** Music & Audio
 
