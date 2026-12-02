@@ -32,19 +32,15 @@ import * as store from "./store.ts";
 
 /** True while the subscribed shows' feeds are being fetched. */
 export const refreshing = signal(false);
-/**
- * True from the start of a refresh until another may be started: the
- * refresh button is out of use meanwhile, and comes back at the moment the
- * notice of how the refresh went goes.
- */
-export const refreshCooling = signal(false);
-/**
- * How long the notice of how a refresh went shows, and so how long after a
- * refresh another can't be asked for.
- */
-const REFRESH_NOTICE_MS = 4000;
-
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/** How long the notice of how a refresh went shows. */
+const REFRESH_NOTICE_MS = 4000;
+/**
+ * A refresh is seen to run for at least this long, however soon the feeds
+ * answer: long enough for its ring to go round once.
+ */
+const REFRESH_SHOWN_MS = 1000;
 
 /** A short message for the user, shown for a few seconds (ui/toast.tsx). */
 export const notice = signal<string | undefined>(undefined);
@@ -127,19 +123,20 @@ export function loadShowFeed(
 const listOf = (showId: string) => catalog.value.get(showId) ?? [];
 
 /**
- * Fetches the latest episodes of every subscribed show. Resolves once
- * another refresh may be started (see `refreshCooling`).
+ * Fetches the latest episodes of every subscribed show. One asked for while
+ * another is running is left to that one.
  */
 export async function refreshSubscriptions(): Promise<void> {
-  if (refreshing.value || refreshCooling.value) return;
+  if (refreshing.value) return;
   refreshing.value = true;
-  refreshCooling.value = true;
+  const began = Date.now();
   const shows = [...savedShows.value.values()].filter((s) =>
     s.feedUrl && isSubscribed(s.id)
   );
   const results = await Promise.allSettled(
     shows.map((s) => loadShowFeed(s, { fresh: true })),
   );
+  await pause(REFRESH_SHOWN_MS - (Date.now() - began));
   const failed = results.filter((r) => r.status === "rejected").length;
   // How it went, as a passing notice.
   if (failed) {
@@ -154,8 +151,6 @@ export async function refreshSubscriptions(): Promise<void> {
     showNotice("All shows refreshed.", REFRESH_NOTICE_MS);
   }
   refreshing.value = false;
-  await pause(REFRESH_NOTICE_MS);
-  refreshCooling.value = false;
 }
 
 /**

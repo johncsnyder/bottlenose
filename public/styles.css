@@ -441,8 +441,24 @@ button.show-older {
   border: 1.5px solid var(--outline);
   color: var(--on-surface);
 }
-/* The refresh icon while feeds are loading. */
-i.spinning {
+/*
+ * While feeds are loading: a ring round the refresh icon, with an arc of it
+ * lit that goes round. The icon itself keeps still.
+ */
+/* The button is out of use meanwhile: its icon greys, the ring doesn't. */
+.screen-header > button:disabled:has(> .refresh-ring) {
+  opacity: 1;
+}
+.screen-header > button:disabled:has(> .refresh-ring) > i {
+  opacity: 0.38;
+}
+.refresh-ring {
+  position: absolute;
+  inset: 0.3125rem;
+  border: 0.125rem solid color-mix(in srgb, var(--primary) 22%, transparent);
+  border-top-color: var(--primary);
+  border-radius: 50% !important; /* over the corners Beer hands down */
+  pointer-events: none;
   animation: spin 0.9s linear infinite;
 }
 @keyframes spin {
@@ -451,9 +467,8 @@ i.spinning {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  i.spinning {
+  .refresh-ring {
     animation: none;
-    opacity: 0.5;
   }
 }
 .empty {
@@ -2195,6 +2210,44 @@ body.dark :is(.peaceful-dolphin, .margarita-dolphin) {
   margin: 0 !important; /* over Beer's space above a paragraph */
   font-size: 0.90625rem;
   color: var(--on-surface-variant);
+}
+
+/*
+ * Pulling the Inbox down to refresh (ui/pull_refresh.ts). The list keeps a
+ * pull at its top to itself, so the browser neither reloads the page nor
+ * stretches the list. The indicator waits out of sight above the list and
+ * comes down with the finger, turning; its colour says when to let go.
+ */
+main.episode-list {
+  overscroll-behavior-y: none;
+}
+.pull-indicator {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.pull-indicator > i {
+  position: absolute;
+  top: -2.75rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+  box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 0.3);
+  opacity: var(--pull-show, 0);
+  transform: translateY(var(--pull, 0)) rotate(var(--pull-turn, 0deg));
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+.pull-indicator.pulling > i {
+  transition: none;
+}
+.pull-indicator.armed > i {
+  color: var(--primary);
 }
 
 /* More: settings, as sections of rows in cards. */
