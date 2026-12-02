@@ -9,18 +9,30 @@ const THEMES: { id: Theme; label: string }[] = [
 
 /**
  * More screen: the app's settings, in sections. Appearance: light or dark,
- * or as the device is set. Your data: the ways to Backup & restore and to OPML import & export.
+ * or as the device is set. Playback: whether ads are skipped. Your data: the ways to Backup & restore and to OPML import & export.
  * About:
  * the app, and which version of it this is.
  */
 export function MoreScreen(
-  { version, beta = false, theme, onTheme, onOpenBackup, onOpenOpml }: {
+  {
+    version,
+    beta = false,
+    theme,
+    onTheme,
+    skipAds,
+    onSkipAds,
+    onOpenBackup,
+    onOpenOpml,
+  }: {
     /** The app's version, as "1.2.3". */
     version: string;
     /** This version is a beta. */
     beta?: boolean;
     theme: Theme;
     onTheme: (theme: Theme) => void;
+    /** Playback passes over the ads found in downloaded episodes. */
+    skipAds: boolean;
+    onSkipAds: (on: boolean) => void;
     /** Opens Backup & restore. */
     onOpenBackup: () => void;
     /** Opens OPML import & export. */
@@ -59,6 +71,27 @@ export function MoreScreen(
                 ))}
               </div>
             </div>
+          </div>
+        </section>
+        <section aria-labelledby="playback-h">
+          <div class="group-heading">
+            <h2 id="playback-h">Playback</h2>
+          </div>
+          <div class="more-card">
+            <label class="more-row first more-switch">
+              <span class="more-row-text">
+                <span class="more-row-label">Skip ads</span>
+                <span class="more-row-detail">In downloaded episodes</span>
+              </span>
+              <span class="switch">
+                <input
+                  type="checkbox"
+                  checked={skipAds}
+                  onChange={(ev) => onSkipAds(ev.currentTarget.checked)}
+                />
+                <span />
+              </span>
+            </label>
           </div>
         </section>
         <section aria-labelledby="data-h">

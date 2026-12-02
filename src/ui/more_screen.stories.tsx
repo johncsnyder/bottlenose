@@ -11,6 +11,8 @@ const meta: Meta<typeof MoreScreen> = {
     version: "0.1.0",
     beta: true,
     theme: "system",
+    skipAds: false,
+    onSkipAds: fn(),
     onTheme: fn(),
     onOpenBackup: fn(),
     onOpenOpml: fn(),
@@ -25,6 +27,10 @@ const meta: Meta<typeof MoreScreen> = {
         onTheme={(theme) => {
           args.onTheme(theme);
           update({ theme });
+        }}
+        onSkipAds={(skipAds) => {
+          args.onSkipAds(skipAds);
+          update({ skipAds });
         }}
       />
     );

@@ -2263,6 +2263,27 @@ body.dark :is(.peaceful-dolphin, .margarita-dolphin) {
   font-weight: 500;
   color: var(--on-surface-strong);
 }
+/* A row with a switch: all of it is the label, so a tap anywhere flips it. */
+.more-row.more-switch {
+  min-height: 4rem;
+  cursor: pointer;
+}
+.more-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.more-row-detail {
+  font-size: 0.8125rem;
+  color: var(--on-surface-variant);
+}
+/* Back from .more-card's square corners. */
+.more-card .switch > span,
+.more-card .switch > span::before,
+.more-card .switch > span::after {
+  border-radius: 2rem;
+}
 /* A row that opens a page: all of it is the button. */
 .more-card button.more-link {
   box-sizing: border-box;

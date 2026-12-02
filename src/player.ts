@@ -151,6 +151,32 @@ export function removeFromQueue(e: Episode): void {
   queue.remove([e.id]);
 }
 
+/**
+ * Asked as an episode plays on from `from` to `to` (seconds, by itself and
+ * not by a seek): where to carry on from instead, if anywhere. See
+ * `setSkipper`.
+ */
+type Skipper = (
+  episodeId: string,
+  from: number,
+  to: number,
+) => number | undefined;
+let skipper: Skipper | undefined;
+/** Where the audio was at its last update, if it has played on since. */
+let lastTime: number | undefined;
+/** The audio has been put somewhere (a seek) since its last update. */
+let jumped = false;
+/** A skip to this close to the end (seconds) ends the episode instead. */
+const END_SECONDS = 0.5;
+
+/**
+ * Gives playback something to pass over (ads: see ad_marks.ts). Only what
+ * playback runs into is passed over: a seek into the middle of it plays on.
+ */
+export function setSkipper(fn: Skipper | undefined): void {
+  skipper = fn;
+}
+
 export function clearQueue(): void {
   queue.set([]);
 }
@@ -158,6 +184,8 @@ export function clearQueue(): void {
 function unload(): void {
   loaded?.stream?.close();
   loaded = undefined;
+  lastTime = undefined;
+  jumped = false;
   audio.pause();
   audio.removeAttribute("src");
   audio.load();
@@ -234,8 +262,24 @@ on("durationchange", () => {
 on("timeupdate", () => {
   const d = audio.duration;
   if (!loaded?.ready || audio.seeking || !(d > 0)) return;
-  setProgress(loaded.id, Math.min(1, audio.currentTime / d));
+  const now = audio.currentTime;
+  setProgress(loaded.id, Math.min(1, now / d));
+  // Playing on from where it was, or put somewhere else (a seek)?
+  const from = jumped ? undefined : lastTime ?? now - 1;
+  jumped = false;
+  lastTime = now;
+  if (from === undefined || !playing.value || scrub.value !== undefined) {
+    return;
+  }
+  const to = skipper?.(loaded.id, from, now);
+  if (to === undefined) return;
+  if (to < d - END_SECONDS) return seek(to);
+  // Nothing left after it: the episode is over.
+  setProgress(loaded.id, 1);
+  audio.pause();
+  finished();
 });
+on("seeking", () => (jumped = true));
 on("waiting", () => (buffering.value = true));
 on("canplay", () => (buffering.value = false));
 on("playing", () => (buffering.value = false));
