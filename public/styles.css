@@ -2265,18 +2265,30 @@ body.dark :is(.peaceful-dolphin, .margarita-dolphin) {
 }
 /* A row with a switch: all of it is the label, so a tap anywhere flips it. */
 .more-row.more-switch {
-  min-height: 4rem;
+  gap: 1rem;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
   cursor: pointer;
 }
+/* Out of use: what it depends on is turned off. */
+.more-row.more-switch.off {
+  opacity: 0.5;
+  cursor: default;
+}
+/* The row's name, with small print under it about what it does. */
 .more-row-text {
   display: flex;
   flex-direction: column;
-  gap: 0.125rem;
+  gap: 0.1875rem;
   min-width: 0;
 }
 .more-row-detail {
   font-size: 0.8125rem;
+  line-height: 1.4;
   color: var(--on-surface-variant);
+}
+.more-switch > .switch {
+  flex-shrink: 0;
 }
 /* Back from .more-card's square corners. */
 .more-card .switch > span,

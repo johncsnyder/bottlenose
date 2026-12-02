@@ -151,16 +151,17 @@ export function removeFromQueue(e: Episode): void {
   queue.remove([e.id]);
 }
 
-/**
- * Asked as an episode plays on from `from` to `to` (seconds, by itself and
- * not by a seek): where to carry on from instead, if anywhere. See
- * `setSkipper`.
- */
-type Skipper = (
-  episodeId: string,
-  from: number,
-  to: number,
-) => number | undefined;
+/** Something playback passes over (ads: see ad_marks.ts, `setSkipper`). */
+export interface Skipper {
+  /**
+   * Where to carry on from instead, if anywhere, now that the episode has
+   * played on from `from` to `to` (seconds, by itself and not by a seek);
+   * or, with `from` the same as `to`, is about to play from there.
+   */
+  past(episodeId: string, from: number, to: number): number | undefined;
+  /** Resolves once what's known of the episode is at hand to answer with. */
+  ready(episode: Episode): Promise<void>;
+}
 let skipper: Skipper | undefined;
 /** Where the audio was at its last update, if it has played on since. */
 let lastTime: number | undefined;
@@ -170,12 +171,21 @@ let jumped = false;
 const END_SECONDS = 0.5;
 
 /**
- * Gives playback something to pass over (ads: see ad_marks.ts). Only what
- * playback runs into is passed over: a seek into the middle of it plays on.
+ * Gives playback something to pass over. Only what playback runs into, or
+ * is started at the very beginning of, is passed over: a seek into the
+ * middle of it plays on.
  */
-export function setSkipper(fn: Skipper | undefined): void {
-  skipper = fn;
+export function setSkipper(to: Skipper | undefined): void {
+  skipper = to;
 }
+
+/**
+ * Where to play from, asked to play from `at`: past what's skipped, if `at`
+ * is the start of it. Decided before the audio starts, so none of it is
+ * heard.
+ */
+const startingAt = (episodeId: string, at: number): number =>
+  skipper?.past(episodeId, at, at) ?? at;
 
 export function clearQueue(): void {
   queue.set([]);
@@ -238,7 +248,14 @@ async function load(e: Episode): Promise<void> {
     );
     if (loaded !== entry) return;
     entry.stream = stream;
-    await stream.attach(audio, entry.startFraction * stream.duration);
+    let start = entry.startFraction * stream.duration;
+    if (playing.value && skipper && stream.duration > 0) {
+      await skipper.ready(e);
+      if (loaded !== entry) return stream.close();
+      start = Math.min(stream.duration, startingAt(e.id, start));
+      entry.startFraction = start / stream.duration;
+    }
+    await stream.attach(audio, start);
     if (loaded !== entry) return stream.close();
     if (playing.value) startPlayback();
   } catch (err) {
@@ -261,7 +278,9 @@ on("durationchange", () => {
 });
 on("timeupdate", () => {
   const d = audio.duration;
-  if (!loaded?.ready || audio.seeking || !(d > 0)) return;
+  // Not once paused: an update still on its way then would undo what the
+  // pause was for (marking the episode played, say).
+  if (!loaded?.ready || audio.seeking || audio.paused || !(d > 0)) return;
   const now = audio.currentTime;
   setProgress(loaded.id, Math.min(1, now / d));
   // Playing on from where it was, or put somewhere else (a seek)?
@@ -271,7 +290,7 @@ on("timeupdate", () => {
   if (from === undefined || !playing.value || scrub.value !== undefined) {
     return;
   }
-  const to = skipper?.(loaded.id, from, now);
+  const to = skipper?.past(loaded.id, from, now);
   if (to === undefined) return;
   if (to < d - END_SECONDS) return seek(to);
   // Nothing left after it: the episode is over.
@@ -308,7 +327,11 @@ on("error", () => {
 export function seek(seconds: number): void {
   const e = nowPlaying.value;
   if (!e || duration.value === 0) return;
-  const clamped = Math.min(duration.value, Math.max(0, seconds));
+  let clamped = Math.min(duration.value, Math.max(0, seconds));
+  // Playing: straight past anything skipped that this is the start of.
+  if (playing.value) {
+    clamped = Math.min(duration.value, startingAt(e.id, clamped));
+  }
   setProgress(e.id, clamped / duration.value);
   if (loaded?.id === e.id) {
     // The audio rebuffers at the new position.
@@ -356,11 +379,13 @@ export function endScrub(): void {
 
 export function togglePlay(): void {
   const e = nowPlaying.value;
+  // A played episode starts again from the beginning.
+  const again = !!e && e.progress >= 1;
   playing.value = !playing.value;
   if (playing.value && e) {
     // Starting an episode that was only cued: as `play` would.
     markSeen(e.id);
-    if (e.progress >= 1) setProgress(e.id, 0);
+    if (again) setProgress(e.id, 0);
     if (queue.ids.value.has(e.id)) queue.toggle(e.id);
   }
   if (!playing.value) {
@@ -370,7 +395,16 @@ export function togglePlay(): void {
   } else if (e?.audioUrl) {
     if (loaded?.id !== e.id) void load(e);
     else {
-      if (audio.ended) audio.currentTime = 0;
+      // The audio may be loaded partway through: when it was marked played
+      // where it had got to, rather than played to its end.
+      const rewind = again || audio.ended;
+      if (loaded.ready) {
+        const at = startingAt(e.id, rewind ? 0 : audio.currentTime);
+        if (at !== audio.currentTime) audio.currentTime = at;
+      } else if (rewind) {
+        loaded.startFraction = 0;
+        loaded.stream?.setStart(0);
+      }
       startPlayback();
     }
   }

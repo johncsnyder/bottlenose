@@ -14,7 +14,7 @@ startTheme();
 render(<App />, root);
 void loadPlayer();
 startMediaSession();
-startAdMarks();
+void startAdMarks();
 
 void store.requestPersistence();
 

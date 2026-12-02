@@ -9,7 +9,7 @@ const THEMES: { id: Theme; label: string }[] = [
 
 /**
  * More screen: the app's settings, in sections. Appearance: light or dark,
- * or as the device is set. Playback: whether ads are skipped. Your data: the ways to Backup & restore and to OPML import & export.
+ * or as the device is set. Playback: whether ads are looked for, and skipped. Your data: the ways to Backup & restore and to OPML import & export.
  * About:
  * the app, and which version of it this is.
  */
@@ -19,6 +19,8 @@ export function MoreScreen(
     beta = false,
     theme,
     onTheme,
+    detectAds,
+    onDetectAds,
     skipAds,
     onSkipAds,
     onOpenBackup,
@@ -30,7 +32,13 @@ export function MoreScreen(
     beta?: boolean;
     theme: Theme;
     onTheme: (theme: Theme) => void;
-    /** Playback passes over the ads found in downloaded episodes. */
+    /** Downloaded episodes are looked through for ads. */
+    detectAds: boolean;
+    onDetectAds: (on: boolean) => void;
+    /**
+     * Playback passes over the ads found in downloaded episodes. (Out of
+     * use while ads aren't detected.)
+     */
     skipAds: boolean;
     onSkipAds: (on: boolean) => void;
     /** Opens Backup & restore. */
@@ -80,13 +88,29 @@ export function MoreScreen(
           <div class="more-card">
             <label class="more-row first more-switch">
               <span class="more-row-text">
-                <span class="more-row-label">Skip ads</span>
-                <span class="more-row-detail">In downloaded episodes</span>
+                <span class="more-row-label">Auto-detect ads</span>
+                <span class="more-row-detail">In downloaded episodes.</span>
               </span>
               <span class="switch">
                 <input
                   type="checkbox"
-                  checked={skipAds}
+                  checked={detectAds}
+                  onChange={(ev) => onDetectAds(ev.currentTarget.checked)}
+                />
+                <span />
+              </span>
+            </label>
+            <label
+              class={detectAds
+                ? "more-row more-switch"
+                : "more-row more-switch off"}
+            >
+              <span class="more-row-label">Auto-skip ads</span>
+              <span class="switch">
+                <input
+                  type="checkbox"
+                  checked={skipAds && detectAds}
+                  disabled={!detectAds}
                   onChange={(ev) => onSkipAds(ev.currentTarget.checked)}
                 />
                 <span />

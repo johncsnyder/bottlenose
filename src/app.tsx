@@ -1,4 +1,4 @@
-import { setSkipAds, skipAds } from "./ad_marks.ts";
+import { detectAds, setDetectAds, setSkipAds, skipAds } from "./ad_marks.ts";
 import { EpisodeDetail } from "./episode_detail.tsx";
 import { Home } from "./home.tsx";
 import { Inbox } from "./inbox.tsx";
@@ -152,6 +152,8 @@ function Screen() {
           beta={BETA}
           theme={theme.value}
           onTheme={setTheme}
+          detectAds={detectAds.value}
+          onDetectAds={setDetectAds}
           skipAds={skipAds.value}
           onSkipAds={setSkipAds}
           onOpenBackup={() => openTransfer(backupSection)}
