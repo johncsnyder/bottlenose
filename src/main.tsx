@@ -1,6 +1,7 @@
 import "beercss/dist/cdn/beer.min.js"; // Beer CSS behaviors (dialogs, menus, light/dark mode)
 import { Capacitor } from "@capacitor/core";
 import { render } from "preact";
+import { startAdMarks } from "./ad_marks.ts";
 import { App } from "./app.tsx";
 import { startMediaSession } from "./media_session.ts";
 import { loadPlayer } from "./player.ts";
@@ -13,6 +14,7 @@ startTheme();
 render(<App />, root);
 void loadPlayer();
 startMediaSession();
+startAdMarks();
 
 void store.requestPersistence();
 

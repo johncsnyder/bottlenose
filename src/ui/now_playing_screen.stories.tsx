@@ -87,6 +87,18 @@ export const Favorite: Story = { args: { favorite: true } };
 /** While the audio downloads, a faint fill on the scrubber shows how much is in. */
 export const Downloading: Story = { args: { downloaded: 0.6 } };
 
+/** Downloaded, with the ads found in the file marked in red. */
+export const WithAds: Story = {
+  args: {
+    downloaded: 1,
+    ads: [
+      { start: 0, end: 0.03 },
+      { start: 0.42, end: 0.47 },
+      { start: 0.81, end: 0.83 },
+    ],
+  },
+};
+
 export const FasterSpeed: Story = { args: { speed: 1.5 } };
 
 /** Nothing queued after this episode: "Next" is disabled. */

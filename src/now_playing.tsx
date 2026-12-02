@@ -1,3 +1,4 @@
+import { adFractions } from "./ad_marks.ts";
 import { useState } from "preact/hooks";
 import { backThen } from "./nav.ts";
 import {
@@ -55,6 +56,7 @@ export function NowPlaying() {
       onCycleSpeed={cycleSpeed}
       // All of it once saved; how far along while it downloads.
       downloaded={savedAudio.value.has(e.id) ? 1 : downloading.value.get(e.id)}
+      ads={adFractions(e.id)}
       {...(previewed
         ? {
           playing: false,

@@ -16,6 +16,24 @@ function alongTrack(fraction: number): string {
   return `calc(${f} * (100% - var(--_thumb)) + var(--_thumb) / 2)`;
 }
 
+/**
+ * The ads' red on the scrubber's track, as a background: clear but for a
+ * red stretch from each ad's start to its end (fractions of the episode).
+ */
+function adsOnTrack(ads: readonly { start: number; end: number }[]): string {
+  const stops = ads.flatMap((ad) => {
+    // One at the very start begins at the track's own start.
+    const from = ad.start <= 0 ? "0%" : alongTrack(ad.start);
+    const to = alongTrack(ad.end);
+    return [
+      `transparent ${from}`,
+      `var(--ad) ${from} ${to}`,
+      `transparent ${to}`,
+    ];
+  });
+  return `linear-gradient(to right, ${stops.join(", ")})`;
+}
+
 /** Now Playing: the full-screen player, shown in place of the current screen. */
 export function NowPlayingScreen(
   {
@@ -28,6 +46,7 @@ export function NowPlayingScreen(
     position,
     duration,
     downloaded,
+    ads,
     hasNext,
     onClose,
     onToggleFavorite,
@@ -56,6 +75,12 @@ export function NowPlayingScreen(
      * on the scrubber; unset when there is no download to show.
      */
     downloaded?: number;
+    /**
+     * Where ads were found in the episode's downloaded file, each from
+     * `start` to `end` as fractions (0..1) of its length: red stretches of
+     * the scrubber.
+     */
+    ads?: readonly { start: number; end: number }[];
     /** There is an episode to play after this one. */
     hasNext: boolean;
     onClose: () => void;
@@ -188,10 +213,11 @@ export function NowPlayingScreen(
               downloaded === undefined
                 ? ""
                 : `, ${Math.round(downloaded * 100)}% downloaded`
-            }`}
+            }${ads?.length ? `, ${ads.length} ad breaks marked` : ""}`}
             style={{
               "--played": alongTrack(duration ? position / duration : 0),
               "--downloaded": alongTrack(downloaded ?? 0),
+              "--ads": ads?.length ? adsOnTrack(ads) : undefined,
             }}
             // "input" fires all through a drag, "change" once on release.
             onInput={(ev) => onScrub(Number(ev.currentTarget.value))}

@@ -4,6 +4,7 @@
  * from their feeds, and downloading episodes.
  */
 import { signal } from "@preact/signals";
+import { dropAdMarks, findAdMarks } from "./ad_marks.ts";
 import { dropArtwork, keepArtwork } from "./artwork_cache.ts";
 import { dropEpisode } from "./audio_cache.ts";
 import { ChunkStream } from "./audio_stream.ts";
@@ -209,13 +210,18 @@ function setDownloading(id: string, fraction: number | undefined): void {
 export async function toggleDownload(e: Episode): Promise<void> {
   if (!e.audioUrl) return downloads.toggle(e.id); // sample episode: a flag
   if (downloading.value.has(e.id) || pendingDownloads.value.has(e.id)) return;
-  if (savedAudio.value.has(e.id)) return dropEpisode(e.id);
+  if (savedAudio.value.has(e.id)) {
+    dropAdMarks(e.id);
+    return dropEpisode(e.id);
+  }
   setDownloading(e.id, 0);
   try {
     await ChunkStream.download(
       { id: e.id, url: e.audioUrl, durationHint: e.minutes * 60 },
       (fraction) => setDownloading(e.id, fraction),
     );
+    // The file is new: any ads in it are where this copy has them.
+    void findAdMarks(e, true);
   } catch (err) {
     console.warn("Download failed", e.audioUrl, err);
     showNotice(downloadFailure());

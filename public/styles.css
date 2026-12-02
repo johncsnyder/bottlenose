@@ -682,9 +682,12 @@ nav.bottom .badge {
  * The scrubber: one bar showing how much has played (primary) and, while the
  * audio is still downloading, how much is on the device (a faint neutral
  * fill beyond the played part). `--played` and `--downloaded` are set by
- * NowPlayingScreen as distances along the track.
+ * NowPlayingScreen as distances along the track. Over those, the stretches
+ * where ads were found in the downloaded file are red (`--ads`, a gradient
+ * NowPlayingScreen makes).
  */
 .np-scrubber > input {
+  --ad: #e5484d;
   --_track: 0.375rem;
   --_thumb: 1.125rem;
   appearance: none;
@@ -697,7 +700,9 @@ nav.bottom .badge {
 .np-scrubber > input::-webkit-slider-runnable-track {
   height: var(--_track);
   border-radius: var(--_track);
-  background: linear-gradient(
+  background:
+    var(--ads, linear-gradient(transparent, transparent)),
+    linear-gradient(
     to right,
     var(--primary) var(--played),
     color-mix(in srgb, var(--on-surface) 30%, transparent) var(--played)
@@ -708,7 +713,9 @@ nav.bottom .badge {
 .np-scrubber > input::-moz-range-track {
   height: var(--_track);
   border-radius: var(--_track);
-  background: linear-gradient(
+  background:
+    var(--ads, linear-gradient(transparent, transparent)),
+    linear-gradient(
     to right,
     var(--primary) var(--played),
     color-mix(in srgb, var(--on-surface) 30%, transparent) var(--played)
