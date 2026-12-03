@@ -15,6 +15,11 @@ const meta: Meta<typeof QueueScreen> = {
     playing: false,
     buffering: false,
     items: EPISODES.filter((_, i) => i !== 2).slice(0, 5),
+    // One started and downloaded, one downloaded only.
+    savedIds: new Set(
+      EPISODES.filter((_, i) => i !== 2).slice(0, 5)
+        .filter((e, i) => i === 1 || e.progress > 0).map((e) => e.id),
+    ),
     showOf,
     onOpenPlayer: fn(),
     onTogglePlay: fn(),
