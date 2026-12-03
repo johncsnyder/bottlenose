@@ -4,7 +4,7 @@
  */
 import { computed, type Signal, signal } from "@preact/signals";
 import { dropUnfinished, watchSaved } from "./audio_cache.ts";
-import { keepArtwork, withLocalArtwork } from "./artwork_cache.ts";
+import { loadArtwork, withLocalArtwork } from "./artwork_cache.ts";
 import {
   type Episode,
   type Filter,
@@ -419,5 +419,5 @@ export async function loadState(): Promise<void> {
   watchSaved((ids) => (savedAudio.value = ids));
   void dropUnfinished().catch(() => {});
   // Subscribed shows' covers: read from the device, or fetched if missing.
-  for (const show of savedShows.value.values()) void keepArtwork(show);
+  await loadArtwork([...savedShows.value.values()]);
 }
