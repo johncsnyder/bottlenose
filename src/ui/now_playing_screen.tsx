@@ -46,6 +46,8 @@ export function NowPlayingScreen(
     speed,
     position,
     duration,
+    sleep,
+    onOpenSleep,
     downloaded,
     saved = false,
     downloadProgress,
@@ -74,6 +76,13 @@ export function NowPlayingScreen(
     position: number;
     /** Episode length in seconds. */
     duration: number;
+    /**
+     * What the sleep timer is set to, to show beside its button: the time
+     * left ("14:32") or "End" (of the episode). Unset when it's off.
+     */
+    sleep?: string;
+    /** Opens the sleep timer's menu. */
+    onOpenSleep: () => void;
     /**
      * Fraction of the audio downloaded so far, 0..1, shown as a faint fill
      * on the scrubber; unset when there is no download to show.
@@ -135,12 +144,13 @@ export function NowPlayingScreen(
         </button>
         <button
           type="button"
-          class="circle transparent"
-          aria-label="Sleep timer"
-          // Not built yet.
-          disabled
+          class={sleep ? "np-sleep on" : "circle transparent"}
+          aria-label={sleep ? `Sleep timer: ${sleep}` : "Sleep timer"}
+          aria-haspopup="dialog"
+          onClick={onOpenSleep}
         >
           <SleepIcon />
+          {sleep && <span aria-hidden="true">{sleep}</span>}
         </button>
         <button
           type="button"

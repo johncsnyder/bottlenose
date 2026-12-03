@@ -98,6 +98,7 @@ export const NowPlayingOpen: StoryObj = {
         position={432}
         duration={960}
         hasNext
+        onOpenSleep={() => {}}
         onClose={noop}
         onToggleFavorite={noop}
         onOpenShow={noop}

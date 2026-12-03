@@ -23,6 +23,7 @@ const meta: Meta<typeof NowPlayingScreen> = {
     hasNext: true,
     onClose: fn(),
     onToggleFavorite: fn(),
+    onOpenSleep: fn(),
     onOpenShow: fn(),
     onOpenEpisode: fn(),
     onScrub: fn(),
@@ -103,6 +104,12 @@ export const WithAds: Story = {
     ],
   },
 };
+
+/** The sleep timer is set: the time left shows beside its icon. */
+export const SleepTimer: Story = { args: { sleep: "14:32" } };
+
+/** Set to stop at the end of the episode. */
+export const SleepAtEpisodeEnd: Story = { args: { sleep: "End" } };
 
 export const FasterSpeed: Story = { args: { speed: 1.5 } };
 
