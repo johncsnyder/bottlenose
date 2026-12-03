@@ -10,7 +10,7 @@ const THEMES: { id: Theme; label: string }[] = [
 /**
  * More screen: the app's settings, in sections. Appearance: light or dark,
  * or as the device is set. Playback: whether ads are looked for, and skipped. Downloads: whether what's queued
- * is downloaded. Refresh: how often the app refreshes by itself. Notifications: whether new episodes are told of. Your data: the ways to Backup & restore and to OPML import & export.
+ * is downloaded, and whether archiving an episode removes its download. Refresh: how often the app refreshes by itself. Notifications: whether new episodes are told of. Your data: the ways to Backup & restore and to OPML import & export.
  * About:
  * the app, and which version of it this is.
  */
@@ -24,6 +24,8 @@ export function MoreScreen(
     onAutoDownload,
     autoDownloadWifi,
     onAutoDownloadWifi,
+    removeOnArchive,
+    onRemoveOnArchive,
     refreshEvery,
     refreshChoices,
     onRefreshEvery,
@@ -51,6 +53,9 @@ export function MoreScreen(
      */
     autoDownloadWifi?: boolean;
     onAutoDownloadWifi?: (on: boolean) => void;
+    /** Archiving an episode removes its download from the device. */
+    removeOnArchive: boolean;
+    onRemoveOnArchive: (on: boolean) => void;
     /** How often the app refreshes by itself, in minutes (0: never). */
     refreshEvery: number;
     /** The choices for that, in order. */
@@ -183,6 +188,19 @@ export function MoreScreen(
                 </span>
               </label>
             )}
+            <label class="more-row more-switch">
+              <span class="more-row-label">
+                Remove downloads when archiving
+              </span>
+              <span class="switch">
+                <input
+                  type="checkbox"
+                  checked={removeOnArchive}
+                  onChange={(ev) => onRemoveOnArchive(ev.currentTarget.checked)}
+                />
+                <span />
+              </span>
+            </label>
           </div>
         </section>
         <section aria-labelledby="refresh-h">

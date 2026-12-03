@@ -1,10 +1,12 @@
 import { useState } from "preact/hooks";
+import { toggleArchive } from "./archive.ts";
 import { type Episode, groupByRecency, matchesFilter } from "./episodes.ts";
 import { fuzzySearch } from "./fuzzy.ts";
 import {
   downloadAll,
   refreshing,
   refreshSubscriptions,
+  removeDownload,
   toggleDownload,
 } from "./library.ts";
 import { back, backThen, pushView } from "./nav.ts";
@@ -34,7 +36,6 @@ import {
   removeFromInbox,
   savedIds,
   showOf,
-  toggleArchived,
 } from "./state.ts";
 import { InboxScreen } from "./ui/inbox_screen.tsx";
 
@@ -85,6 +86,16 @@ export function Inbox() {
     )
     : shown.filter(matchesChip);
 
+  // The Inbox's own menu (the header's "more" button), which the back button
+  // closes. It acts on every episode under the chosen filter, not only those
+  // listed so far (the last two weeks'); in a search, on what was found.
+  const [inboxMenu, setInboxMenu] = useState(false);
+  const underFilter = searching ? listed : inboxAll.value.filter(matchesChip);
+  const withDownloads = underFilter.filter((e) =>
+    saved.has(e.id) || downloading.value.has(e.id) ||
+    pendingDownloads.value.has(e.id)
+  );
+
   const picked = listed.filter((e) => selected?.has(e.id));
   /** Runs `action` once the selection menu and the selection have closed. */
   const afterSelection = (action: () => void) =>
@@ -123,6 +134,20 @@ export function Inbox() {
         if (selected) backThen(() => (filter.value = f));
         else filter.value = f;
       }}
+      inboxMenu={inboxMenu}
+      downloadCount={withDownloads.length}
+      onOpenInboxMenu={() => {
+        setInboxMenu(true);
+        pushView(() => setInboxMenu(false));
+      }}
+      onRemoveDownloads={() =>
+        backThen(() => {
+          for (const e of withDownloads) {
+            void removeDownload(e).catch((err) =>
+              console.warn("Download not removed", e.id, err)
+            );
+          }
+        })}
       onShowOlder={showOlder}
       onOpenEpisode={(e) => {
         // Shows it in Now Playing; it starts when the user presses play.
@@ -169,7 +194,7 @@ export function Inbox() {
       }}
       onToggleArchive={(e) => {
         leaveMenu();
-        toggleArchived(e.id);
+        toggleArchive(e);
       }}
       onSelectStart={(e) => {
         setSelected(new Set([e.id]));
@@ -202,7 +227,7 @@ export function Inbox() {
         const allArchived = picked.every((e) => ids.has(e.id));
         const targets = picked.filter((e) => allArchived || !ids.has(e.id));
         afterSelection(() => {
-          for (const e of targets) toggleArchived(e.id);
+          for (const e of targets) toggleArchive(e);
         });
       }}
     />

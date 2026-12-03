@@ -1,4 +1,5 @@
 import { detectAds, setDetectAds, setSkipAds, skipAds } from "./ad_marks.ts";
+import { removeOnArchive, setRemoveOnArchive } from "./archive.ts";
 import {
   autoDownload,
   autoDownloadWifi,
@@ -169,6 +170,8 @@ function Screen() {
           onAutoDownload={setAutoDownload}
           autoDownloadWifi={canTellWifi ? autoDownloadWifi.value : undefined}
           onAutoDownloadWifi={setAutoDownloadWifi}
+          removeOnArchive={removeOnArchive.value}
+          onRemoveOnArchive={setRemoveOnArchive}
           refreshEvery={refreshEvery.value}
           refreshChoices={REFRESH_CHOICES}
           onRefreshEvery={setRefreshEvery}

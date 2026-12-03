@@ -46,6 +46,9 @@ const meta: Meta<typeof InboxScreen> = {
     onToggleSelect: fn(),
     onClearSelection: fn(),
     onOpenSelectionMenu: fn(),
+    downloadCount: 2,
+    onOpenInboxMenu: fn(),
+    onRemoveDownloads: fn(),
     onToggleDownloadSelected: fn(),
     onToggleArchiveSelected: fn(),
   },
@@ -241,6 +244,9 @@ export const MenuOpen: Story = { args: { menu: EPISODES[0] } };
 export const Selecting: Story = {
   args: { selectedIds: new Set(["e1", "e3"]) },
 };
+
+/** The Inbox's own menu, from the header's "more" button. */
+export const InboxMenuOpen: Story = { args: { inboxMenu: true } };
 
 /** The header's menu, with the actions that apply to several episodes. */
 export const SelectionMenuOpen: Story = {

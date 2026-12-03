@@ -15,6 +15,8 @@ const meta: Meta<typeof MoreScreen> = {
     onAutoDownload: fn(),
     autoDownloadWifi: false,
     onAutoDownloadWifi: fn(),
+    removeOnArchive: true,
+    onRemoveOnArchive: fn(),
     refreshEvery: 60,
     refreshChoices: [
       { minutes: 0, label: "Off" },
@@ -51,6 +53,10 @@ const meta: Meta<typeof MoreScreen> = {
         onAutoDownloadWifi={(autoDownloadWifi) => {
           args.onAutoDownloadWifi?.(autoDownloadWifi);
           update({ autoDownloadWifi });
+        }}
+        onRemoveOnArchive={(removeOnArchive) => {
+          args.onRemoveOnArchive(removeOnArchive);
+          update({ removeOnArchive });
         }}
         onRefreshEvery={(refreshEvery) => {
           args.onRefreshEvery(refreshEvery);
