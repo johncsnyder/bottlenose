@@ -1,5 +1,6 @@
 import { type Episode, formatClock, formatDate } from "../episodes.ts";
 import type { Show } from "../shows.ts";
+import { DownloadMark } from "./download_mark.tsx";
 import { HeroArt } from "./hero_art.tsx";
 import { SleepIcon } from "./icons.tsx";
 import { TransportControls } from "./transport_controls.tsx";
@@ -46,6 +47,9 @@ export function NowPlayingScreen(
     position,
     duration,
     downloaded,
+    saved = false,
+    downloadProgress,
+    downloadPending = false,
     ads,
     hasNext,
     onClose,
@@ -75,6 +79,14 @@ export function NowPlayingScreen(
      * on the scrubber; unset when there is no download to show.
      */
     downloaded?: number;
+    /**
+     * The episode's audio is on the device: a tick after the show and date.
+     * While it downloads (`downloadProgress`, 0..1) or waits its turn to
+     * (`downloadPending`), how far it has got is there instead.
+     */
+    saved?: boolean;
+    downloadProgress?: number;
+    downloadPending?: boolean;
     /**
      * Where ads were found in the episode's downloaded file, each from
      * `start` to `end` as fractions (0..1) of its length: red stretches of
@@ -177,17 +189,24 @@ export function NowPlayingScreen(
 
         <div class="np-meta">
           <div class="np-sub">
-            <a
-              href="#show"
-              class="np-show-link"
-              onClick={(ev) => {
-                ev.preventDefault();
-                onOpenShow();
-              }}
-            >
-              {show.name}
-            </a>{" "}
-            · {formatDate(e.publishedAt)}
+            <span>
+              <a
+                href="#show"
+                class="np-show-link"
+                onClick={(ev) => {
+                  ev.preventDefault();
+                  onOpenShow();
+                }}
+              >
+                {show.name}
+              </a>{" "}
+              · {formatDate(e.publishedAt)}
+            </span>
+            <DownloadMark
+              saved={saved}
+              progress={downloadProgress}
+              pending={downloadPending}
+            />
           </div>
           <h1 class="no-margin">
             <a
