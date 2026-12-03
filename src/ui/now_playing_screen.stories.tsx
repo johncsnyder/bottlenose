@@ -79,13 +79,18 @@ export const Paused: Story = {};
 
 export const Playing: Story = { args: { playing: true } };
 
+/** The episode's audio is on the device: a tick after the show and date. */
+export const Downloaded: Story = { args: { saved: true, downloaded: 1 } };
+
 /** The play button pulses while audio loads. */
 export const Buffering: Story = { args: { playing: true, buffering: true } };
 
 export const Favorite: Story = { args: { favorite: true } };
 
 /** While the audio downloads, a faint fill on the scrubber shows how much is in. */
-export const Downloading: Story = { args: { downloaded: 0.6 } };
+export const Downloading: Story = {
+  args: { downloaded: 0.6, downloadProgress: 0.6 },
+};
 
 /** Downloaded, with the ads found in the file marked in red. */
 export const WithAds: Story = {

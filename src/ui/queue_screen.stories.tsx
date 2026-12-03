@@ -15,11 +15,13 @@ const meta: Meta<typeof QueueScreen> = {
     playing: false,
     buffering: false,
     items: EPISODES.filter((_, i) => i !== 2).slice(0, 5),
-    // One started and downloaded, one downloaded only.
-    savedIds: new Set(
-      EPISODES.filter((_, i) => i !== 2).slice(0, 5)
+    // Downloaded: the one in the player, and two of those up next (one of
+    // them started).
+    savedIds: new Set([
+      EPISODES[2].id,
+      ...EPISODES.filter((_, i) => i !== 2).slice(0, 5)
         .filter((e, i) => i === 1 || e.progress > 0).map((e) => e.id),
-    ),
+    ]),
     downloading: new Map(),
     pendingIds: new Set(),
     showOf,
@@ -82,11 +84,11 @@ export const Default: Story = {};
 
 export const Playing: Story = { args: { playing: true } };
 
-/** One episode downloading, the next waiting its turn. */
+/** The episode in the player and one up next downloading, another waiting. */
 export const Downloading: Story = {
   args: {
     savedIds: new Set(),
-    downloading: new Map([[EPISODES[0].id, 0.62]]),
+    downloading: new Map([[EPISODES[2].id, 0.35], [EPISODES[0].id, 0.62]]),
     pendingIds: new Set([EPISODES[1].id]),
   },
 };

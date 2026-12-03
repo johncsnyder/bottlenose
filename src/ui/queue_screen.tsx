@@ -1,11 +1,13 @@
 import {
   type Episode,
   formatMinutes,
+  formatPublished,
   isStarted,
   pluralize,
   timeLabel,
 } from "../episodes.ts";
 import type { Show } from "../shows.ts";
+import { DownloadMark } from "./download_mark.tsx";
 import { PlayButton } from "./play_button.tsx";
 import { ProgressMini } from "./progress_mini.tsx";
 import { pulseTappedIcon } from "./pulse.ts";
@@ -19,8 +21,10 @@ const minutesLeft = (e: Episode) => Math.round(e.minutes * (1 - e.progress));
  * Queue screen: the episode in the player, then the episodes lined up to
  * play after it, in order. An episode's handle drags it to another place (a
  * tap moves it up one), tapping the episode plays it now, and its X takes it
- * out. Under an episode's title: how far it's been played, if started, and
- * a tick if it's downloaded (or, while it downloads, how far it has got). The
+ * out. Above an episode's title: its show and when it came out. Under it:
+ * how far it's been played, if started, how long it is (or has left), and
+ * a tick if it's downloaded (or, while it downloads, how far it has got);
+ * the episode in the player has the same after its show and time. The
  * X beside the episode in the player takes that one out, stopping
  * it. An empty queue shows the peaceful dolphin.
  */
@@ -113,8 +117,15 @@ export function QueueScreen(
                   <div class="queue-now-text">
                     <div class="queue-now-label">Now playing</div>
                     <div class="queue-now-title">{current.title}</div>
-                    <div class="queue-now-sub">
-                      {showOf(current).name} · {timeLabel(current)}
+                    <div class="queue-now-status">
+                      <div class="queue-now-sub">
+                        {showOf(current).name} · {timeLabel(current)}
+                      </div>
+                      <DownloadMark
+                        saved={savedIds.has(current.id)}
+                        progress={downloading.get(current.id)}
+                        pending={pendingIds.has(current.id)}
+                      />
                     </div>
                   </div>
                 </a>
@@ -181,30 +192,18 @@ export function QueueScreen(
                   <ShowArt show={show} class="queue-art" />
                   <span class="queue-item-text">
                     <span class="queue-item-sub">
-                      {show.name} · {timeLabel(e)}
+                      {show.name} · {formatPublished(e.publishedAt)}
                     </span>
                     <span class="queue-item-title">{e.title}</span>
-                    {(isStarted(e) || savedIds.has(e.id) ||
-                      downloading.has(e.id) || pendingIds.has(e.id)) && (
-                      <span class="queue-item-status">
-                        {isStarted(e) && <ProgressMini progress={e.progress} />}
-                        {savedIds.has(e.id)
-                          ? (
-                            <span
-                              class="downloaded-mark"
-                              role="img"
-                              aria-label="Downloaded"
-                            >
-                              <i aria-hidden="true">check</i>
-                            </span>
-                          )
-                          : (downloading.has(e.id) || pendingIds.has(e.id)) && (
-                            <DownloadPercent
-                              progress={downloading.get(e.id)}
-                            />
-                          )}
-                      </span>
-                    )}
+                    <span class="queue-item-status">
+                      {isStarted(e) && <ProgressMini progress={e.progress} />}
+                      <span class="queue-item-time">{timeLabel(e)}</span>
+                      <DownloadMark
+                        saved={savedIds.has(e.id)}
+                        progress={downloading.get(e.id)}
+                        pending={pendingIds.has(e.id)}
+                      />
+                    </span>
                   </span>
                 </button>
                 <button
@@ -235,28 +234,5 @@ export function QueueScreen(
         )}
       </main>
     </>
-  );
-}
-
-/**
- * A download under way: how far it has got, as a percentage, in the accent
- * color as on the Inbox (greyed while it waits its turn, with no `progress`
- * yet). Where the tick goes once it's done.
- */
-function DownloadPercent({ progress }: { progress?: number }) {
-  const percent = Math.round((progress ?? 0) * 100);
-  return (
-    <span
-      class={progress === undefined
-        ? "download-percent pending"
-        : "download-percent"}
-      role="img"
-      aria-label={progress === undefined
-        ? "Waiting to download"
-        : `Downloading ${percent}%`}
-    >
-      <i aria-hidden="true">downloading</i>
-      {percent}%
-    </span>
   );
 }

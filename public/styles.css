@@ -670,6 +670,10 @@ nav.bottom .badge {
   text-align: center;
 }
 .np-sub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
   font-size: 0.875rem;
   color: var(--on-surface-variant);
 }
@@ -2011,6 +2015,19 @@ a.queue-now-info {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The show and time, then the download mark (see .downloaded-mark). */
+.queue-now-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.queue-now-status > .queue-now-sub {
+  min-width: 0;
+}
+.queue-now-status > :not(.queue-now-sub) {
+  flex-shrink: 0;
+}
 button.play-toggle.queue-now-play {
   --_size: 3rem;
   margin: 0;
@@ -2145,6 +2162,11 @@ button.queue-item {
 }
 .queue-item-status > .progress-mini {
   width: 3rem;
+}
+.queue-item-time {
+  font-size: 0.78125rem;
+  line-height: 1.125rem;
+  color: var(--on-surface-variant);
 }
 /* Downloaded: the Inbox's grey disc and tick, small enough for a line. */
 .downloaded-mark {

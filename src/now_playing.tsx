@@ -22,7 +22,14 @@ import {
 } from "./player.ts";
 import { openEpisode } from "./episode_detail.tsx";
 import { openShow } from "./show_detail.tsx";
-import { downloading, favorites, savedAudio, showOf } from "./state.ts";
+import {
+  downloading,
+  favorites,
+  pendingDownloads,
+  savedAudio,
+  savedIds,
+  showOf,
+} from "./state.ts";
 import { NowPlayingScreen } from "./ui/now_playing_screen.tsx";
 
 /**
@@ -56,6 +63,9 @@ export function NowPlaying() {
       onCycleSpeed={cycleSpeed}
       // All of it once saved; how far along while it downloads.
       downloaded={savedAudio.value.has(e.id) ? 1 : downloading.value.get(e.id)}
+      saved={savedIds.value.has(e.id)}
+      downloadProgress={downloading.value.get(e.id)}
+      downloadPending={pendingDownloads.value.has(e.id)}
       ads={adFractions(e.id)}
       {...(previewed
         ? {
