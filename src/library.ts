@@ -233,29 +233,53 @@ function setDownloading(id: string, fraction: number | undefined): void {
 
 /**
  * The download button: saves an episode's whole audio file to the device,
- * or removes it if it's already saved.
+ * removes it if it's already saved, or cancels the download if it's under
+ * way (or waiting its turn).
  */
 export async function toggleDownload(e: Episode): Promise<void> {
   if (!e.audioUrl) return downloads.toggle(e.id); // sample episode: a flag
-  if (downloading.value.has(e.id) || pendingDownloads.value.has(e.id)) return;
+  if (downloading.value.has(e.id) || pendingDownloads.value.has(e.id)) {
+    return cancelDownload(e.id);
+  }
   if (savedAudio.value.has(e.id)) {
     dropAdMarks(e.id);
     return dropEpisode(e.id);
   }
   setDownloading(e.id, 0);
+  const stop = new AbortController();
+  stops.set(e.id, stop);
   try {
     await ChunkStream.download(
       { id: e.id, url: e.audioUrl, durationHint: e.minutes * 60 },
       (fraction) => setDownloading(e.id, fraction),
+      stop.signal,
     );
     // The file is new: any ads in it are where this copy has them.
     void findAdMarks(e, true);
   } catch (err) {
-    console.warn("Download failed", e.audioUrl, err);
-    showNotice(downloadFailure());
+    if (stop.signal.aborted) {
+      // Cancelled: what had been fetched of it goes too.
+      await dropEpisode(e.id).catch(() => {});
+    } else {
+      console.warn("Download failed", e.audioUrl, err);
+      showNotice(downloadFailure());
+    }
   } finally {
+    stops.delete(e.id);
     setDownloading(e.id, undefined);
   }
+}
+
+/** The ways to stop the downloads that are running, by episode id. */
+const stops = new Map<string, AbortController>();
+
+/**
+ * Cancels an episode's download: one that's running is stopped (and what it
+ * had fetched removed), one waiting its turn is taken out of the line.
+ */
+export function cancelDownload(episodeId: string): void {
+  setPending(episodeId, false);
+  stops.get(episodeId)?.abort();
 }
 
 function setPending(id: string, waiting: boolean): void {
@@ -276,6 +300,8 @@ export async function downloadAll(list: Episode[]): Promise<void> {
   );
   for (const e of wanted) setPending(e.id, true);
   for (const e of wanted) {
+    // Unless cancelled while it waited.
+    if (!pendingDownloads.value.has(e.id)) continue;
     setPending(e.id, false);
     await toggleDownload(e);
   }

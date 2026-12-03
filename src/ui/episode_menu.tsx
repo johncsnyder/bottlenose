@@ -4,9 +4,10 @@ import { ShowArt } from "./show_art.tsx";
 
 /**
  * An episode's menu of actions, as a sheet that slides up over the screen:
- * play, save for offline (or remove) and share, then whichever of the rest
- * the screen offers: the queue, played, favorite, archive, the Inbox. Each
- * of those is left out when its handler isn't given. Tapping outside the
+ * play, save for offline (or remove, or cancel while it downloads) and
+ * share, then whichever of the rest the screen offers: the queue, played,
+ * favorite, archive, the Inbox. Each of those is left out when its handler
+ * isn't given. Tapping outside the
  * sheet, or pressing Escape, closes it.
  */
 export function EpisodeMenu(
@@ -98,23 +99,22 @@ export function EpisodeMenu(
           type="button"
           class="sheet-action"
           aria-busy={downloading || waiting}
-          disabled={downloading || waiting}
           onClick={onToggleDownload}
         >
           <i>
             {saved
               ? "download_done"
               : downloading || waiting
-              ? "downloading"
+              ? "cancel"
               : "download"}
           </i>
           <span>
             {saved
               ? "Remove download"
               : downloading
-              ? `Saving… ${Math.round(downloadProgress * 100)}%`
+              ? `Cancel download (${Math.round(downloadProgress * 100)}%)`
               : waiting
-              ? "Waiting to save…"
+              ? "Cancel download"
               : "Save for offline"}
           </span>
         </button>
