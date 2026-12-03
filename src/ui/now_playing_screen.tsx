@@ -143,6 +143,8 @@ export function NowPlayingScreen(
           type="button"
           class="circle transparent"
           aria-label="Share episode"
+          // Not built yet.
+          disabled
         >
           <i>share</i>
         </button>
@@ -150,6 +152,8 @@ export function NowPlayingScreen(
           type="button"
           class="circle transparent"
           aria-label="More options"
+          // Not built yet.
+          disabled
         >
           <i>more_vert</i>
         </button>

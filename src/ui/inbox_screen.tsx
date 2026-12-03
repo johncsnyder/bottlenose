@@ -239,6 +239,8 @@ export function InboxScreen(
               type="button"
               class="circle transparent"
               aria-label="More options"
+              // Nothing in it yet: out of use until there is.
+              disabled
             >
               <i>more_vert</i>
             </button>
