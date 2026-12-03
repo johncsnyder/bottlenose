@@ -138,6 +138,8 @@ export function toggleArchived(id: string): void {
 /** Episodes lined up to play next, most recently added first. */
 export const queue = persistedSet("queue");
 export const subscriptions = persistedSet("subscriptions");
+/** Whether the bells of older subscriptions have been turned on (once). */
+const BELLS_KEY = "bellsOn";
 /** Shows the user wants new-episode notifications for. */
 export const notify = persistedSet("notify");
 
@@ -408,6 +410,12 @@ export async function loadState(): Promise<void> {
     [...next].map(([id, list]) => [id, list.map(withProgress)]),
   );
   if (!hadInbox) adoptOldInbox();
+  // Subscriptions made before a show's bell did anything have it off, not
+  // by choice: once, they are all turned on, as a new subscription's is.
+  if (!await store.get<boolean>(BELLS_KEY)) {
+    notify.add([...subscriptions.ids.value]);
+    void store.set(BELLS_KEY, true);
+  }
   watchSaved((ids) => (savedAudio.value = ids));
   void dropUnfinished().catch(() => {});
   // Subscribed shows' covers: read from the device, or fetched if missing.

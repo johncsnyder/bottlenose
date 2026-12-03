@@ -1,4 +1,5 @@
 import { detectAds, setDetectAds, setSkipAds, skipAds } from "./ad_marks.ts";
+import { canNotify, noticesOn, setNoticesOn } from "./episode_notices.ts";
 import { EpisodeDetail } from "./episode_detail.tsx";
 import { Home } from "./home.tsx";
 import { Inbox } from "./inbox.tsx";
@@ -152,6 +153,8 @@ function Screen() {
           beta={BETA}
           theme={theme.value}
           onTheme={setTheme}
+          notices={canNotify ? noticesOn.value : undefined}
+          onNotices={setNoticesOn}
           detectAds={detectAds.value}
           onDetectAds={setDetectAds}
           skipAds={skipAds.value}
