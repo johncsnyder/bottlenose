@@ -3,8 +3,10 @@ import { Capacitor } from "@capacitor/core";
 import { render } from "preact";
 import { startAdMarks } from "./ad_marks.ts";
 import { App } from "./app.tsx";
+import { startAutoRefresh } from "./auto_refresh.ts";
 import { startEpisodeNotices } from "./episode_notices.ts";
 import { startMediaSession } from "./media_session.ts";
+import { loadRefreshedAt } from "./library.ts";
 import { loadPlayer } from "./player.ts";
 import * as store from "./store.ts";
 import { startTheme } from "./theme.ts";
@@ -15,6 +17,7 @@ startTheme();
 render(<App />, root);
 const loaded = loadPlayer();
 startEpisodeNotices(loaded);
+void startAutoRefresh(Promise.all([loaded, loadRefreshedAt()]));
 startMediaSession();
 void startAdMarks();
 

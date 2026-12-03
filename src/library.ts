@@ -38,6 +38,10 @@ import * as store from "./store.ts";
 export const refreshing = signal(false);
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
+const REFRESHED_KEY = "refreshedAt";
+/** When the last refresh finished (ms; 0 if there hasn't been one). */
+export const refreshedAt = signal(0);
+
 /** How long the notice of how a refresh went shows. */
 const REFRESH_NOTICE_MS = 4000;
 /**
@@ -128,9 +132,12 @@ const listOf = (showId: string) => catalog.value.get(showId) ?? [];
 
 /**
  * Fetches the latest episodes of every subscribed show. One asked for while
- * another is running is left to that one.
+ * another is running is left to that one. With `quiet`, nothing is said of
+ * how it went (a refresh the app made by itself: auto_refresh.ts).
  */
-export async function refreshSubscriptions(): Promise<void> {
+export async function refreshSubscriptions(
+  { quiet = false } = {},
+): Promise<void> {
   if (refreshing.value) return;
   refreshing.value = true;
   const began = Date.now();
@@ -148,9 +155,11 @@ export async function refreshSubscriptions(): Promise<void> {
   );
   await pause(REFRESH_SHOWN_MS - (Date.now() - began));
   const failed = results.filter((r) => r.status === "rejected").length;
-  // How it went, as a passing notice.
-  if (failed) {
-    console.warn("Feeds failed to refresh", results);
+  // How it went, as a passing notice (unless nobody asked for it).
+  if (failed) console.warn("Feeds failed to refresh", results);
+  if (quiet) {
+    // Nothing said.
+  } else if (failed) {
     showNotice(
       failed === shows.length
         ? "Couldn’t refresh. Check your connection."
@@ -160,7 +169,17 @@ export async function refreshSubscriptions(): Promise<void> {
   } else if (shows.length > 0) {
     showNotice("All shows refreshed.", REFRESH_NOTICE_MS);
   }
+  // Done, as far as when the next is due: unless none of it got through.
+  if (shows.length === 0 || failed < shows.length) {
+    refreshedAt.value = Date.now();
+    void store.set(REFRESHED_KEY, refreshedAt.value);
+  }
   refreshing.value = false;
+}
+
+/** Reads when the last refresh was. Call once, as the app starts. */
+export async function loadRefreshedAt(): Promise<void> {
+  refreshedAt.value = await store.get<number>(REFRESHED_KEY) ?? 0;
 }
 
 /**
