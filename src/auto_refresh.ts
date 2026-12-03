@@ -118,7 +118,8 @@ function startBackground(ready: Promise<unknown>): void {
  * and episodes are loaded.
  */
 export async function startAutoRefresh(ready: Promise<unknown>): Promise<void> {
-  if (Capacitor.isNativePlatform()) startBackground(ready);
+  // Only the Android app looks for episodes in the background, so far.
+  if (Capacitor.getPlatform() === "android") startBackground(ready);
   const saved = await store.get<number>(KEY).catch(() => undefined);
   if (saved !== undefined && REFRESH_CHOICES.some((c) => c.minutes === saved)) {
     refreshEvery.value = saved;
