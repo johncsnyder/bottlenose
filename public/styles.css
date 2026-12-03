@@ -2130,9 +2130,30 @@ button.queue-item {
 .queue-item-title {
   font-size: 0.9375rem;
 }
-.queue-item-text > .progress-mini {
-  width: 3rem;
+/* Under the title: how far it's been played, and whether it's downloaded. */
+.queue-item-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   margin-top: 0.125rem;
+}
+.queue-item-status > .progress-mini {
+  width: 3rem;
+}
+/* Downloaded: the Inbox's grey disc and tick, small enough for a line. */
+.downloaded-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 50% !important; /* over the corners Beer hands down */
+  background: var(--surface-container-highest);
+  color: var(--on-surface);
+}
+.downloaded-mark > i {
+  --_size: 0.8125rem;
+  font-weight: 700;
 }
 button.queue-remove {
   --_size: 2.75rem;

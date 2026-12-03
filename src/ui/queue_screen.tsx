@@ -19,7 +19,8 @@ const minutesLeft = (e: Episode) => Math.round(e.minutes * (1 - e.progress));
  * Queue screen: the episode in the player, then the episodes lined up to
  * play after it, in order. An episode's handle drags it to another place (a
  * tap moves it up one), tapping the episode plays it now, and its X takes it
- * out. The X beside the episode in the player takes that one out, stopping
+ * out. Under an episode's title: how far it's been played, if started, and
+ * a tick if it's downloaded. The X beside the episode in the player takes that one out, stopping
  * it. An empty queue shows the peaceful dolphin.
  */
 export function QueueScreen(
@@ -28,6 +29,7 @@ export function QueueScreen(
     playing,
     buffering,
     items,
+    savedIds,
     showOf,
     onOpenPlayer,
     onTogglePlay,
@@ -44,6 +46,8 @@ export function QueueScreen(
     buffering: boolean;
     /** The episodes up next, first to play first. */
     items: Episode[];
+    /** Episodes whose audio is on the device. */
+    savedIds: ReadonlySet<string>;
     showOf: (e: Episode) => Show;
     onOpenPlayer: () => void;
     onTogglePlay: () => void;
@@ -171,7 +175,20 @@ export function QueueScreen(
                       {show.name} · {timeLabel(e)}
                     </span>
                     <span class="queue-item-title">{e.title}</span>
-                    {isStarted(e) && <ProgressMini progress={e.progress} />}
+                    {(isStarted(e) || savedIds.has(e.id)) && (
+                      <span class="queue-item-status">
+                        {isStarted(e) && <ProgressMini progress={e.progress} />}
+                        {savedIds.has(e.id) && (
+                          <span
+                            class="downloaded-mark"
+                            role="img"
+                            aria-label="Downloaded"
+                          >
+                            <i aria-hidden="true">check</i>
+                          </span>
+                        )}
+                      </span>
+                    )}
                   </span>
                 </button>
                 <button
