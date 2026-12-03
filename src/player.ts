@@ -110,12 +110,26 @@ export const upNext = computed((): Episode | undefined =>
 );
 
 /**
+ * Set to stop when the current episode ends, in place of going on to the
+ * queue's next (the sleep timer's "End of episode": sleep_timer.ts). It is
+ * cleared once playback has stopped for it.
+ */
+export const stopAtEpisodeEnd = signal(false);
+
+/**
  * The current episode has finished: goes on to the queue's next episode, and
- * stops when the queue has run out.
+ * stops when the queue has run out. Asked to stop here (`stopAtEpisodeEnd`),
+ * it does, with the next episode put in the player ready to be started.
  */
 function finished(): void {
   void saveProgress();
   const next = upNextList.value[0];
+  if (stopAtEpisodeEnd.value) {
+    stopAtEpisodeEnd.value = false;
+    playing.value = false;
+    if (next) cue(next);
+    return;
+  }
   if (next) play(next);
   else playing.value = false;
 }
@@ -408,6 +422,20 @@ export function togglePlay(): void {
       startPlayback();
     }
   }
+}
+
+/** Pauses playback, if it's on. */
+export function pause(): void {
+  if (playing.value) togglePlay();
+}
+
+/**
+ * Calls `listener` each time the audio reports its position while it plays
+ * (a few times a second), which goes on with the app in the background,
+ * where timers run late.
+ */
+export function onPlaybackTick(listener: () => void): void {
+  on("timeupdate", listener);
 }
 
 /** Marks an episode played, or unplayed if it already is. */

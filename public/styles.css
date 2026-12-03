@@ -596,6 +596,19 @@ nav.bottom .badge {
 .np-top > button.favorite {
   color: var(--primary);
 }
+/* The sleep timer, set: its icon and what it's set to, in the accent color.
+   Not Beer's .transparent, which forces color: inherit. */
+.np-top > button.np-sleep.on {
+  --_size: 2.75rem;
+  background: none;
+  box-shadow: none;
+  padding: 0 0.5rem;
+  gap: 0.3125rem;
+  color: var(--primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 .np-body {
   flex: 1;
   min-height: 0;
