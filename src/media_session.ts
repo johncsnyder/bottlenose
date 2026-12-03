@@ -41,6 +41,11 @@ interface Playback {
   title: string;
   show: string;
   artwork?: string;
+  /**
+   * The cover as kept on the device (a subscribed show's), which a web view
+   * can show where it won't fetch the one on the network.
+   */
+  artworkLocal?: string;
   playing: boolean;
   buffering: boolean;
   hasNext: boolean;
@@ -92,6 +97,7 @@ function current(): Playback | undefined {
     title: e.title,
     show: show?.name ?? "",
     artwork: show && artworkUrlFor(show, "large"),
+    artworkLocal: show?.artworkLocal?.large,
     playing: playing.value,
     buffering: buffering.value,
     hasNext: !!upNext.value,
@@ -162,11 +168,17 @@ function startWeb(): void {
       session.playbackState = "none";
       return;
     }
-    if (session.metadata?.title !== state.title) {
+    const cover = state.artworkLocal ?? state.artwork;
+    if (
+      session.metadata?.title !== state.title ||
+      session.metadata.artwork[0]?.src !== cover
+    ) {
       session.metadata = new MediaMetadata({
         title: state.title,
         artist: state.show,
-        artwork: state.artwork ? [{ src: state.artwork }] : [],
+        // The size is the one covers are asked for at; some systems want
+        // one said before they'll show the image.
+        artwork: cover ? [{ src: cover, sizes: "600x600" }] : [],
       });
     }
     session.playbackState = state.playing ? "playing" : "paused";
@@ -183,6 +195,8 @@ function startWeb(): void {
 
 /** Starts keeping the system up to date with the player. */
 export function startMediaSession(): void {
-  if (Capacitor.isNativePlatform()) startNative();
+  // The Android app has its own plugin for this (PlaybackPlugin.java); the
+  // iOS app's web view has the same Media Session as a browser.
+  if (Capacitor.getPlatform() === "android") startNative();
   else if ("mediaSession" in navigator) startWeb();
 }

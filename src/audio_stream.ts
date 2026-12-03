@@ -65,8 +65,21 @@ export interface StreamEvents {
 
 const infoKey = (episodeId: string) => `audioInfo:${episodeId}`;
 
+/**
+ * What feeds audio to the element from memory: MediaSource, or on an iPhone
+ * (which has none) its ManagedMediaSource, which does the same but may ask
+ * for less to be held at once.
+ */
+const Source: typeof MediaSource | undefined =
+  (globalThis as { MediaSource?: typeof MediaSource }).MediaSource ??
+    (globalThis as { ManagedMediaSource?: typeof MediaSource })
+      .ManagedMediaSource;
+/** Whether it's the iPhone's kind, which has conditions (see `attach`). */
+const managed = !("MediaSource" in globalThis);
+
 export class ChunkStream {
-  private readonly ms = new MediaSource();
+  /** Made when the stream is attached: downloading needs none. */
+  private ms!: MediaSource;
   private sb!: SourceBuffer;
   private audio!: HTMLAudioElement;
   private objectUrl = "";
@@ -103,7 +116,7 @@ export class ChunkStream {
     source: StreamSource,
     events: StreamEvents,
   ): Promise<ChunkStream> {
-    if (!("MediaSource" in globalThis) || !MediaSource.isTypeSupported(MIME)) {
+    if (!Source?.isTypeSupported(MIME)) {
       throw new Error("MediaSource MP3 playback isn't supported");
     }
     const saved = await store.get<AudioInfo>(infoKey(source.id));
@@ -183,6 +196,10 @@ export class ChunkStream {
   async attach(audio: HTMLAudioElement, startAt: number): Promise<void> {
     this.audio = audio;
     this.startAt = startAt;
+    this.ms = new Source!();
+    // The iPhone's kind only opens if the element can't be sent to another
+    // device to play (AirPlay), which couldn't be fed from here.
+    if (managed) audio.disableRemotePlayback = true;
     this.objectUrl = URL.createObjectURL(this.ms);
     audio.src = this.objectUrl;
     await new Promise((resolve) =>
@@ -215,6 +232,7 @@ export class ChunkStream {
     this.audio?.removeEventListener("waiting", this.pump);
     this.audio?.removeEventListener("seeking", this.onSeeking);
     if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
+    if (managed && this.audio) this.audio.disableRemotePlayback = false;
   }
 
   private onSeeking = (): void => {

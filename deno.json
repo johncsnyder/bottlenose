@@ -13,6 +13,9 @@
     "android:sync": "deno task build && deno run -A npm:@capacitor/cli sync android",
     "android:emulator": "$HOME/Library/Android/sdk/emulator/emulator -avd Medium_Phone_API_37.0",
     "android:run": "deno task android:sync && deno run -A npm:@capacitor/cli run android",
+    "ios:sync": "deno task build && deno run -A npm:@capacitor/cli sync ios",
+    "ios:run": "deno task ios:sync && deno run -A npm:@capacitor/cli run ios",
+    "ios:upload": "deno run --allow-read --allow-write --allow-run --allow-env scripts/ios_upload.ts",
     "android:bundle": "deno run --allow-read --allow-write --allow-run --allow-env scripts/android_bundle.ts"
   },
   "nodeModulesDir": "auto",
@@ -22,9 +25,11 @@
     "jsx": "react-jsx",
     "jsxImportSource": "preact"
   },
-  "fmt": { "exclude": ["dist/", "android/", "storybook-static/", "store/"] },
-  "lint": { "exclude": ["dist/", "android/", "storybook-static/"] },
-  "exclude": ["dist/", "android/", "storybook-static/"],
+  "fmt": {
+    "exclude": ["dist/", "android/", "ios/", "storybook-static/", "store/"]
+  },
+  "lint": { "exclude": ["dist/", "android/", "ios/", "storybook-static/"] },
+  "exclude": ["dist/", "android/", "ios/", "storybook-static/"],
   "imports": {
     "@fontsource-variable/inter": "npm:@fontsource-variable/inter@^5.3.0",
     "@fontsource-variable/space-grotesk": "npm:@fontsource-variable/space-grotesk@^5.3.0",
