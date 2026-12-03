@@ -118,13 +118,15 @@ export class ChunkStream {
    * Downloads the whole file to the device, carrying on from what an earlier
    * download left. Reads the file's size and duration first (saved per
    * episode, so it can be played without the network).
+   * `signal` stops it partway (it then rejects, as aborted).
    */
   static async download(
     source: StreamSource,
     onProgress: (fraction: number) => void,
+    signal?: AbortSignal,
   ): Promise<void> {
     const stream = await ChunkStream.begin(source, onProgress);
-    await stream.fill(stream.chunkCount - 1);
+    await stream.fill(stream.chunkCount - 1, signal);
   }
 
   private static async begin(
@@ -358,8 +360,10 @@ export class ChunkStream {
   }
 
   /** Downloads, in order, until chunk `index` is on the device. */
-  private async fill(index: number): Promise<void> {
+  private async fill(index: number, signal?: AbortSignal): Promise<void> {
     while (this.downloaded <= index) {
+      // Stopped between requests (each is a couple of megabytes).
+      signal?.throwIfAborted();
       const first = this.downloaded;
       const last = Math.min(index + 1, first + BATCH_CHUNKS, this.chunkCount) -
         1;

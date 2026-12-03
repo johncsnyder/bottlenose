@@ -11,7 +11,7 @@ import {
   togglePlay,
   upNextList,
 } from "./player.ts";
-import { savedIds, showOf } from "./state.ts";
+import { downloading, pendingDownloads, savedIds, showOf } from "./state.ts";
 import { QueueScreen } from "./ui/queue_screen.tsx";
 
 /** The Queue tab: the episode in the player and those lined up after it. */
@@ -23,6 +23,8 @@ export function QueueTab() {
       buffering={buffering.value}
       items={upNextList.value}
       savedIds={savedIds.value}
+      downloading={downloading.value}
+      pendingIds={pendingDownloads.value}
       showOf={showOf}
       onOpenPlayer={openPlayer}
       onTogglePlay={togglePlay}

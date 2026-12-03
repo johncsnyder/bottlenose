@@ -137,7 +137,13 @@ export function EpisodeActions(
         class={saved
           ? "circle sd-download on"
           : "circle transparent sd-download"}
-        aria-label={`${saved ? "Remove download" : "Download"}: ${e.title}`}
+        aria-label={`${
+          saved
+            ? "Remove download"
+            : downloading
+            ? "Cancel download"
+            : "Download"
+        }: ${e.title}`}
         aria-pressed={saved}
         aria-busy={downloading}
         onClick={onToggleDownload}

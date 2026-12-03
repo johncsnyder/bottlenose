@@ -11,6 +11,10 @@ const meta: Meta<typeof MoreScreen> = {
     version: "0.1.0",
     beta: true,
     theme: "system",
+    autoDownload: false,
+    onAutoDownload: fn(),
+    autoDownloadWifi: false,
+    onAutoDownloadWifi: fn(),
     refreshEvery: 60,
     refreshChoices: [
       { minutes: 0, label: "Off" },
@@ -39,6 +43,14 @@ const meta: Meta<typeof MoreScreen> = {
         onTheme={(theme) => {
           args.onTheme(theme);
           update({ theme });
+        }}
+        onAutoDownload={(autoDownload) => {
+          args.onAutoDownload(autoDownload);
+          update({ autoDownload });
+        }}
+        onAutoDownloadWifi={(autoDownloadWifi) => {
+          args.onAutoDownloadWifi?.(autoDownloadWifi);
+          update({ autoDownloadWifi });
         }}
         onRefreshEvery={(refreshEvery) => {
           args.onRefreshEvery(refreshEvery);

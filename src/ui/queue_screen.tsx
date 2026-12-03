@@ -20,7 +20,8 @@ const minutesLeft = (e: Episode) => Math.round(e.minutes * (1 - e.progress));
  * play after it, in order. An episode's handle drags it to another place (a
  * tap moves it up one), tapping the episode plays it now, and its X takes it
  * out. Under an episode's title: how far it's been played, if started, and
- * a tick if it's downloaded. The X beside the episode in the player takes that one out, stopping
+ * a tick if it's downloaded (or, while it downloads, how far it has got). The
+ * X beside the episode in the player takes that one out, stopping
  * it. An empty queue shows the peaceful dolphin.
  */
 export function QueueScreen(
@@ -30,6 +31,8 @@ export function QueueScreen(
     buffering,
     items,
     savedIds,
+    downloading,
+    pendingIds,
     showOf,
     onOpenPlayer,
     onTogglePlay,
@@ -48,6 +51,10 @@ export function QueueScreen(
     items: Episode[];
     /** Episodes whose audio is on the device. */
     savedIds: ReadonlySet<string>;
+    /** Fraction downloaded, 0..1, by episode id, for running downloads. */
+    downloading: ReadonlyMap<string, number>;
+    /** Episodes waiting their turn to download. */
+    pendingIds: ReadonlySet<string>;
     showOf: (e: Episode) => Show;
     onOpenPlayer: () => void;
     onTogglePlay: () => void;
@@ -177,18 +184,25 @@ export function QueueScreen(
                       {show.name} · {timeLabel(e)}
                     </span>
                     <span class="queue-item-title">{e.title}</span>
-                    {(isStarted(e) || savedIds.has(e.id)) && (
+                    {(isStarted(e) || savedIds.has(e.id) ||
+                      downloading.has(e.id) || pendingIds.has(e.id)) && (
                       <span class="queue-item-status">
                         {isStarted(e) && <ProgressMini progress={e.progress} />}
-                        {savedIds.has(e.id) && (
-                          <span
-                            class="downloaded-mark"
-                            role="img"
-                            aria-label="Downloaded"
-                          >
-                            <i aria-hidden="true">check</i>
-                          </span>
-                        )}
+                        {savedIds.has(e.id)
+                          ? (
+                            <span
+                              class="downloaded-mark"
+                              role="img"
+                              aria-label="Downloaded"
+                            >
+                              <i aria-hidden="true">check</i>
+                            </span>
+                          )
+                          : (downloading.has(e.id) || pendingIds.has(e.id)) && (
+                            <DownloadPercent
+                              progress={downloading.get(e.id)}
+                            />
+                          )}
                       </span>
                     )}
                   </span>
@@ -221,5 +235,28 @@ export function QueueScreen(
         )}
       </main>
     </>
+  );
+}
+
+/**
+ * A download under way: how far it has got, as a percentage, in the accent
+ * color as on the Inbox (greyed while it waits its turn, with no `progress`
+ * yet). Where the tick goes once it's done.
+ */
+function DownloadPercent({ progress }: { progress?: number }) {
+  const percent = Math.round((progress ?? 0) * 100);
+  return (
+    <span
+      class={progress === undefined
+        ? "download-percent pending"
+        : "download-percent"}
+      role="img"
+      aria-label={progress === undefined
+        ? "Waiting to download"
+        : `Downloading ${percent}%`}
+    >
+      <i aria-hidden="true">downloading</i>
+      {percent}%
+    </span>
   );
 }
