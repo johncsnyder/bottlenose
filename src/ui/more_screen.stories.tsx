@@ -11,6 +11,14 @@ const meta: Meta<typeof MoreScreen> = {
     version: "0.1.0",
     beta: true,
     theme: "system",
+    refreshEvery: 60,
+    refreshChoices: [
+      { minutes: 0, label: "Off" },
+      { minutes: 30, label: "Every 30 minutes" },
+      { minutes: 60, label: "Every hour" },
+      { minutes: 180, label: "Every 3 hours" },
+    ],
+    onRefreshEvery: fn(),
     notices: true,
     onNotices: fn(),
     detectAds: true,
@@ -31,6 +39,10 @@ const meta: Meta<typeof MoreScreen> = {
         onTheme={(theme) => {
           args.onTheme(theme);
           update({ theme });
+        }}
+        onRefreshEvery={(refreshEvery) => {
+          args.onRefreshEvery(refreshEvery);
+          update({ refreshEvery });
         }}
         onNotices={(notices) => {
           args.onNotices?.(notices);

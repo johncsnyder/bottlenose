@@ -1,4 +1,9 @@
 import { detectAds, setDetectAds, setSkipAds, skipAds } from "./ad_marks.ts";
+import {
+  REFRESH_CHOICES,
+  refreshEvery,
+  setRefreshEvery,
+} from "./auto_refresh.ts";
 import { canNotify, noticesOn, setNoticesOn } from "./episode_notices.ts";
 import { EpisodeDetail } from "./episode_detail.tsx";
 import { Home } from "./home.tsx";
@@ -153,6 +158,9 @@ function Screen() {
           beta={BETA}
           theme={theme.value}
           onTheme={setTheme}
+          refreshEvery={refreshEvery.value}
+          refreshChoices={REFRESH_CHOICES}
+          onRefreshEvery={setRefreshEvery}
           notices={canNotify ? noticesOn.value : undefined}
           onNotices={setNoticesOn}
           detectAds={detectAds.value}

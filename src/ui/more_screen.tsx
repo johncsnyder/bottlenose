@@ -9,8 +9,8 @@ const THEMES: { id: Theme; label: string }[] = [
 
 /**
  * More screen: the app's settings, in sections. Appearance: light or dark,
- * or as the device is set. Playback: whether ads are looked for, and skipped. Notifications: whether new
- * episodes are told of. Your data: the ways to Backup & restore and to OPML import & export.
+ * or as the device is set. Playback: whether ads are looked for, and skipped. Refresh: how often the
+ * app refreshes by itself. Notifications: whether new episodes are told of. Your data: the ways to Backup & restore and to OPML import & export.
  * About:
  * the app, and which version of it this is.
  */
@@ -20,6 +20,9 @@ export function MoreScreen(
     beta = false,
     theme,
     onTheme,
+    refreshEvery,
+    refreshChoices,
+    onRefreshEvery,
     notices,
     onNotices,
     detectAds,
@@ -35,6 +38,11 @@ export function MoreScreen(
     beta?: boolean;
     theme: Theme;
     onTheme: (theme: Theme) => void;
+    /** How often the app refreshes by itself, in minutes (0: never). */
+    refreshEvery: number;
+    /** The choices for that, in order. */
+    refreshChoices: readonly { minutes: number; label: string }[];
+    onRefreshEvery: (minutes: number) => void;
     /**
      * New episodes are told of, with a notification. Leave unset where there
      * are none to turn on (in a browser): the switch isn't shown.
@@ -124,6 +132,27 @@ export function MoreScreen(
                 />
                 <span />
               </span>
+            </label>
+          </div>
+        </section>
+        <section aria-labelledby="refresh-h">
+          <div class="group-heading">
+            <h2 id="refresh-h">Refresh</h2>
+          </div>
+          <div class="more-card">
+            <label class="more-row first more-choice">
+              <span class="more-row-label">Background refresh</span>
+              <select
+                value={String(refreshEvery)}
+                onChange={(ev) =>
+                  onRefreshEvery(Number(ev.currentTarget.value))}
+              >
+                {refreshChoices.map((c) => (
+                  <option key={c.minutes} value={String(c.minutes)}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
             </label>
           </div>
         </section>

@@ -7,7 +7,7 @@
  * They are the app's own (made on the device, when it refreshes), not sent
  * from a server: nothing arrives while the app isn't running.
  */
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { signal } from "@preact/signals";
 import type { Episode } from "./episodes.ts";
@@ -65,7 +65,15 @@ export function askToNotify(): void {
  */
 export async function announce(arrived: Episode[]): Promise<void> {
   if (!native || !noticesOn.value) return;
-  const episodes = arrived.filter((e) => notify.ids.value.has(e.showId));
+  // Not those already told of in the background (RefreshWorker.java).
+  const told = new Set(
+    await registerPlugin<{ told(): Promise<{ episodes: string[] }> }>(
+      "Refresh",
+    ).told().then((r) => r.episodes, () => []),
+  );
+  const episodes = arrived.filter((e) =>
+    notify.ids.value.has(e.showId) && !told.has(e.id)
+  );
   if (episodes.length === 0) return;
   try {
     await LocalNotifications.schedule({
@@ -90,11 +98,24 @@ export async function announce(arrived: Episode[]): Promise<void> {
  * Opens an episode in Now Playing, not playing. If something else is
  * playing it carries on, and the episode is only looked at (see `cue`).
  */
-function open(episodeId: unknown): void {
+function open(episodeId: unknown): boolean {
   const e = typeof episodeId === "string" ? findEpisode(episodeId) : undefined;
-  if (!e) return;
+  if (!e) return false;
   cue(e);
   openPlayer();
+  return true;
+}
+
+/**
+ * Opens the episode a notification was about. One told of in the background
+ * isn't in the app until it refreshes: so it does, if the episode isn't
+ * found, and then opens it.
+ */
+export async function openEpisodeNotice(episodeId: unknown): Promise<void> {
+  if (open(episodeId)) return;
+  const { refreshSubscriptions } = await import("./library.ts");
+  await refreshSubscriptions({ quiet: true });
+  open(episodeId);
 }
 
 /**
@@ -116,7 +137,7 @@ export function startEpisodeNotices(ready: Promise<unknown>): void {
   void LocalNotifications.addListener(
     "localNotificationActionPerformed",
     ({ notification }) => {
-      void ready.then(() => open(notification.extra?.episodeId));
+      void ready.then(() => openEpisodeNotice(notification.extra?.episodeId));
     },
   );
 }

@@ -50,9 +50,9 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- For telling of new episodes (src/episode_notices.ts). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- The notifications plugin asks for these, to show notifications at set
-         times and keep them across a restart. The app only ever shows them at
-         once, so they are left out. -->
+    <!-- The notifications plugin asks for this, to show notifications at set
+         times. The app only ever shows them at once, so it is left out. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
+    <!-- (RECEIVE_BOOT_COMPLETED stays: looking for new episodes in the
+         background, RefreshWorker, is taken up again after a restart.) -->
 </manifest>
