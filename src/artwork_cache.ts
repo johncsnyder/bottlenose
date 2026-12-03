@@ -31,14 +31,40 @@ const fresh = new Map<string, SavedImage>();
 /** Each cover is read or fetched once, however many times it's asked for. */
 const pending = new Map<string, Promise<void>>();
 
-function use(url: string, image: SavedImage): void {
-  if (local.value.has(url)) return;
+/**
+ * An image of each cover in use, kept loaded for as long as the app is open.
+ * A cover that is already loaded is drawn along with the rest of a screen;
+ * one that isn't comes a frame or two later, after its monogram.
+ */
+const held = new Map<string, HTMLImageElement>();
+
+/** Loads the image at `src` and keeps it; resolves once it can be drawn. */
+function hold(src: string): Promise<void> {
+  if (held.has(src)) return Promise.resolve();
+  const img = new Image();
+  held.set(src, img);
+  return new Promise((resolve) => {
+    // One that can't be loaded falls back to the monogram where it's shown.
+    img.onerror = () => resolve();
+    img.onload = () => {
+      resolve();
+      // Decoded ahead, without waiting, so its first drawing is quick.
+      void img.decode().catch(() => {});
+    };
+    img.src = src;
+  });
+}
+
+function use(url: string, image: SavedImage): Promise<void> {
+  if (local.value.has(url)) return Promise.resolve();
   const blob = new Blob([image.data], { type: image.type });
-  local.value = new Map(local.value).set(url, URL.createObjectURL(blob));
+  const src = URL.createObjectURL(blob);
+  local.value = new Map(local.value).set(url, src);
+  return hold(src);
 }
 
 addEventListener("offline", () => {
-  for (const [url, image] of fresh) use(url, image);
+  for (const [url, image] of fresh) void use(url, image);
   fresh.clear();
 });
 
@@ -47,12 +73,13 @@ function keep(url: string): Promise<void> {
   let job = pending.get(url);
   if (!job) {
     job = (async () => {
+      if (local.value.has(url)) return;
       const saved = await store.get<SavedImage>(key(url));
-      if (saved) return use(url, saved);
+      if (saved) return void use(url, saved);
       const image = await fetchBytes(url);
       await store.set(key(url), image);
       if (navigator.onLine) fresh.set(url, image);
-      else use(url, image);
+      else void use(url, image);
     })();
     pending.set(url, job);
     // A failure (offline, say) is retried the next time it's asked for.
@@ -64,6 +91,24 @@ function keep(url: string): Promise<void> {
 const urlsOf = (show: Show) =>
   [artworkUrlFor(show, "small"), artworkUrlFor(show, "large")]
     .filter((u): u is string => !!u);
+
+/**
+ * Brings in the covers of `shows` that are on the device, and resolves once
+ * they can be drawn: the app waits for this before it draws anything, so
+ * that covers neither swap in nor arrive after their screens. Covers that
+ * aren't on the device are then fetched, without waiting.
+ */
+export async function loadArtwork(shows: readonly Show[]): Promise<void> {
+  await Promise.all(
+    shows.flatMap(urlsOf).map(async (url) => {
+      const saved = await store.get<SavedImage>(key(url)).catch(() =>
+        undefined
+      );
+      if (saved) await use(url, saved);
+    }),
+  );
+  for (const show of shows) void keepArtwork(show);
+}
 
 /** Saves `show`'s covers to the device, if they aren't there already. */
 export async function keepArtwork(show: Show): Promise<void> {

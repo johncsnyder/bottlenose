@@ -6,7 +6,10 @@ const THUMBNAIL_SIZES = new Set(["small", "large", "featured", "ed-art"]);
 
 /**
  * Show artwork: the cover image when the show has one, over its monogram on
- * its color (shown while the image loads, or if it fails). Size and shape
+ * its color (shown while the image loads, or if it fails). A cover that has
+ * loaded is drawn in the same frame as the rest of its screen (`decoding`):
+ * left to the browser, a cover seen for the first time since the app opened
+ * comes a frame or more after its monogram. Size and shape
  * come from `class` (see `.artwork.*` in styles.css); the row-sized ones load
  * the cover's 100px thumbnail and the rest its full-size image. Children (badges,
  * buttons) are laid over the art.
@@ -30,8 +33,7 @@ export function ShowArt(
           class="artwork-img"
           src={src}
           alt=""
-          loading="lazy"
-          decoding="async"
+          decoding="sync"
           onError={(ev) => ev.currentTarget.remove()}
         />
       )}

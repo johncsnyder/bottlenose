@@ -9,14 +9,20 @@ import { startEpisodeNotices } from "./episode_notices.ts";
 import { startMediaSession } from "./media_session.ts";
 import { loadRefreshedAt } from "./library.ts";
 import { loadPlayer } from "./player.ts";
+import { prepareExplore } from "./shows_tab.tsx";
 import * as store from "./store.ts";
 import { startTheme } from "./theme.ts";
 
 const root = document.getElementById("app");
 if (!root) throw new Error("#app not found");
 startTheme();
-render(<App />, root);
 const loaded = loadPlayer();
+// Nothing is drawn until what's saved on the device has been read (covers
+// and the Shows tab's Explore row included): a screen drawn sooner says
+// there's nothing in it ("No episodes yet"), then fills. If reading fails
+// the app still opens, with nothing in it.
+const draw = () => render(<App />, root);
+Promise.all([loaded, prepareExplore()]).then(draw, draw);
 startEpisodeNotices(loaded);
 void startAutoDownload(loaded);
 void startAutoRefresh(Promise.all([loaded, loadRefreshedAt()]));

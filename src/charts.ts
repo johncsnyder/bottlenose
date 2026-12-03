@@ -138,6 +138,30 @@ function setChart(category: string, shows: Show[]): void {
   charts.value = new Map(charts.value).set(category, shows);
 }
 
+/**
+ * Brings a category's chart into `charts` from the device, if it's there
+ * and not in already. Returns the device's copy.
+ */
+async function readChart(
+  country: string,
+  category: string,
+): Promise<SavedChart | undefined> {
+  const saved = await store.get<SavedChart>(chartKey(country, category))
+    .catch(() => undefined);
+  if (saved && !charts.value.has(category)) setChart(category, saved.shows);
+  return saved;
+}
+
+/**
+ * Brings in the device's copy of a category's chart, without asking Apple
+ * for it: the app waits for this before it draws anything, so that the
+ * Shows tab opens with Explore in place.
+ */
+export async function loadSavedChart(category: string): Promise<void> {
+  if (!(category in GENRES)) return;
+  await readChart(chartCountry(globalThis.navigator?.language), category);
+}
+
 /** Categories being loaded, so a chart isn't asked for twice at once. */
 const loading = new Set<string>();
 
@@ -150,9 +174,7 @@ export async function loadChart(category: string): Promise<void> {
   loading.add(category);
   try {
     const preferred = chartCountry(globalThis.navigator?.language);
-    const saved = await store.get<SavedChart>(chartKey(preferred, category))
-      .catch(() => undefined);
-    if (saved && !charts.value.has(category)) setChart(category, saved.shows);
+    const saved = await readChart(preferred, category);
     if (saved && Date.now() - saved.at < CHART_FRESH_MS) return;
 
     if (!charts.value.has(category)) setStatus(category, "loading");
