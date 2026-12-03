@@ -81,6 +81,8 @@ export function QueueScreen(
           type="button"
           class="circle transparent"
           aria-label="Queue options"
+          // Nothing in it yet: out of use until there is.
+          disabled
         >
           <i>more_vert</i>
         </button>

@@ -1026,6 +1026,12 @@ button.sort-button {
 button.sort-button > i {
   font-size: 1.125rem;
 }
+/* No tint behind it after a tap, as for the other buttons that pulse instead
+   (Beer's hover and focus layer, which stays on after a tap on touch
+   screens). */
+button.sort-button::after {
+  display: none;
+}
 .show-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

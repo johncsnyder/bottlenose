@@ -104,10 +104,12 @@ export function ShowsScreen(
       <header class="screen-header" onClick={pulseTappedIcon}>
         <h1>Shows</h1>
         <span class="max" />
+        {/* Nothing in it yet: out of use until there is. */}
         <button
           type="button"
           class="circle transparent"
           aria-label="More options"
+          disabled
         >
           <i>more_vert</i>
         </button>
