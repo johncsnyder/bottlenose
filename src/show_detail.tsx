@@ -1,3 +1,4 @@
+import { askToNotify } from "./episode_notices.ts";
 import { useEffect, useState } from "preact/hooks";
 import { openEpisode } from "./episode_detail.tsx";
 import { notesFromText } from "./episodes.ts";
@@ -121,7 +122,10 @@ export function ShowDetail({ show }: { show: Show }) {
       }}
       onBack={back}
       onToggleSubscribe={() => toggleSubscription(show)}
-      onToggleNotify={() => notify.toggle(show.id)}
+      onToggleNotify={() => {
+        notify.toggle(show.id);
+        if (notify.ids.value.has(show.id)) askToNotify();
+      }}
       onToggleDescription={() => setDescriptionOpen(!descriptionOpen)}
       onToggleSort={() => setNewestFirst(!newestFirst)}
       onShowMore={() => setShown(shown + PAGE)}

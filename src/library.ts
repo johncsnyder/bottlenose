@@ -5,6 +5,7 @@
  */
 import { signal } from "@preact/signals";
 import { dropAdMarks, findAdMarks } from "./ad_marks.ts";
+import { announce } from "./episode_notices.ts";
 import { dropArtwork, keepArtwork } from "./artwork_cache.ts";
 import { dropEpisode } from "./audio_cache.ts";
 import { ChunkStream } from "./audio_stream.ts";
@@ -18,7 +19,10 @@ import {
   downloading,
   downloads,
   feedKey,
+  findEpisode,
+  inboxIds,
   isSampleShow,
+  notify,
   pendingDownloads,
   removeFromInbox,
   savedAudio,
@@ -130,11 +134,17 @@ export async function refreshSubscriptions(): Promise<void> {
   if (refreshing.value) return;
   refreshing.value = true;
   const began = Date.now();
+  const before = inboxIds.ids.value;
   const shows = [...savedShows.value.values()].filter((s) =>
     s.feedUrl && isSubscribed(s.id)
   );
   const results = await Promise.allSettled(
     shows.map((s) => loadShowFeed(s, { fresh: true })),
+  );
+  // The episodes this refresh has brought into the Inbox.
+  void announce(
+    [...inboxIds.ids.value].filter((id) => !before.has(id))
+      .map(findEpisode).filter((e): e is Episode => !!e),
   );
   await pause(REFRESH_SHOWN_MS - (Date.now() - began));
   const failed = results.filter((r) => r.status === "rejected").length;
@@ -159,11 +169,15 @@ export async function refreshSubscriptions(): Promise<void> {
  * and the Inbox can list them offline.
  *
  * Subscribing puts only the show's recent episodes in the Inbox (see
- * `releasedRecently`); unsubscribing takes the show's episodes out.
+ * `releasedRecently`), and turns its bell on; unsubscribing takes the show's
+ * episodes out.
  */
 export function toggleSubscription(show: Show): void {
   const adding = !isSubscribed(show.id);
   subscriptions.toggle(show.id);
+  // Its bell starts on: new episodes are told of, until it's turned off.
+  if (adding) notify.add([show.id]);
+  else notify.remove([show.id]);
   if (isSampleShow(show.id)) return; // made up: nothing to keep
   if (!adding) {
     removeFromInbox(listOf(show.id));

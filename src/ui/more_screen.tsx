@@ -9,7 +9,8 @@ const THEMES: { id: Theme; label: string }[] = [
 
 /**
  * More screen: the app's settings, in sections. Appearance: light or dark,
- * or as the device is set. Playback: whether ads are looked for, and skipped. Your data: the ways to Backup & restore and to OPML import & export.
+ * or as the device is set. Playback: whether ads are looked for, and skipped. Notifications: whether new
+ * episodes are told of. Your data: the ways to Backup & restore and to OPML import & export.
  * About:
  * the app, and which version of it this is.
  */
@@ -19,6 +20,8 @@ export function MoreScreen(
     beta = false,
     theme,
     onTheme,
+    notices,
+    onNotices,
     detectAds,
     onDetectAds,
     skipAds,
@@ -32,6 +35,12 @@ export function MoreScreen(
     beta?: boolean;
     theme: Theme;
     onTheme: (theme: Theme) => void;
+    /**
+     * New episodes are told of, with a notification. Leave unset where there
+     * are none to turn on (in a browser): the switch isn't shown.
+     */
+    notices?: boolean;
+    onNotices?: (on: boolean) => void;
     /** Downloaded episodes are looked through for ads. */
     detectAds: boolean;
     onDetectAds: (on: boolean) => void;
@@ -118,6 +127,26 @@ export function MoreScreen(
             </label>
           </div>
         </section>
+        {notices !== undefined && (
+          <section aria-labelledby="notices-h">
+            <div class="group-heading">
+              <h2 id="notices-h">Notifications</h2>
+            </div>
+            <div class="more-card">
+              <label class="more-row first more-switch">
+                <span class="more-row-label">New episodes</span>
+                <span class="switch">
+                  <input
+                    type="checkbox"
+                    checked={notices}
+                    onChange={(ev) => onNotices?.(ev.currentTarget.checked)}
+                  />
+                  <span />
+                </span>
+              </label>
+            </div>
+          </section>
+        )}
         <section aria-labelledby="data-h">
           <div class="group-heading">
             <h2 id="data-h">Your data</h2>

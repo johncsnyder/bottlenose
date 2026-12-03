@@ -3,6 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { render } from "preact";
 import { startAdMarks } from "./ad_marks.ts";
 import { App } from "./app.tsx";
+import { startEpisodeNotices } from "./episode_notices.ts";
 import { startMediaSession } from "./media_session.ts";
 import { loadPlayer } from "./player.ts";
 import * as store from "./store.ts";
@@ -12,7 +13,8 @@ const root = document.getElementById("app");
 if (!root) throw new Error("#app not found");
 startTheme();
 render(<App />, root);
-void loadPlayer();
+const loaded = loadPlayer();
+startEpisodeNotices(loaded);
 startMediaSession();
 void startAdMarks();
 
