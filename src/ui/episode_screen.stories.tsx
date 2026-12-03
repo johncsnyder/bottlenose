@@ -21,6 +21,7 @@ const meta: Meta<typeof EpisodeScreen> = {
     queued: false,
     favorite: false,
     onBack: fn(),
+    onShare: fn(),
     onOpenShow: fn(),
     onPlay: fn(),
     onToggleDownload: fn(),

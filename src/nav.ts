@@ -31,6 +31,13 @@ export function backThen(then: () => void): void {
   history.back();
 }
 
+/** Closes every open view, then runs `then`. */
+export function backToRootThen(then: () => void): void {
+  if (!closers.length) return then();
+  afterBack = then;
+  history.go(-closers.length);
+}
+
 // One popstate can cover several entries (history.go(-n)), so close every
 // view above the depth we landed on.
 addEventListener("popstate", () => {

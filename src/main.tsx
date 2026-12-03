@@ -8,6 +8,7 @@ import { startAutoRefresh } from "./auto_refresh.ts";
 import { startEpisodeNotices } from "./episode_notices.ts";
 import { startMediaSession } from "./media_session.ts";
 import { loadRefreshedAt } from "./library.ts";
+import { startLinks } from "./open_link.ts";
 import { loadPlayer } from "./player.ts";
 import { prepareExplore } from "./shows_tab.tsx";
 import * as store from "./store.ts";
@@ -27,6 +28,7 @@ startEpisodeNotices(loaded);
 void startAutoDownload(loaded);
 void startAutoRefresh(Promise.all([loaded, loadRefreshedAt()]));
 startMediaSession();
+startLinks(loaded);
 void startAdMarks();
 
 void store.requestPersistence();

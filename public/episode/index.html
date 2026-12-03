@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Bottlenose</title>
+  </head>
+  <body>
+    <!--
+      Where links to an episode point (src/share_link.ts). The Android app
+      opens them itself, where it's installed; anywhere else they land here,
+      and are handed to the web app, which opens the episode.
+    -->
+    <script>
+    location.replace("../#episode" + location.search);
+    </script>
+    <noscript><a href="../">Open Bottlenose</a></noscript>
+  </body>
+</html>

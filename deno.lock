@@ -17,6 +17,7 @@
     "jsr:@std/path@^1.1.6": "1.1.6",
     "jsr:@std/streams@^1.2.0": "1.2.0",
     "npm:@capacitor/android@^8.6.0": "8.6.2_@capacitor+core@8.6.2",
+    "npm:@capacitor/app@8": "8.1.2_@capacitor+core@8.6.2",
     "npm:@capacitor/cli@*": "8.6.2",
     "npm:@capacitor/cli@^8.6.0": "8.6.2",
     "npm:@capacitor/core@^8.6.0": "8.6.2",
@@ -115,6 +116,12 @@
     },
     "@capacitor/android@8.6.2_@capacitor+core@8.6.2": {
       "integrity": "sha512-dWXnXmOVTtxU91n5h11MzoQ7PAMjyzU1qguw0mBJZiwSuhGvLKTG/IlsQ75H8qeE0a1acV2f573x15wYvyzuVA==",
+      "dependencies": [
+        "@capacitor/core"
+      ]
+    },
+    "@capacitor/app@8.1.2_@capacitor+core@8.6.2": {
+      "integrity": "sha512-uKBlsrXH0IdvUn69e/KKYbZ32A06pcrUdG8LWuZ/6y33YMXZXLEEdNSwl+jKS/SrsTWqnePs8EqSWaiQM3mUGA==",
       "dependencies": [
         "@capacitor/core"
       ]
@@ -1931,6 +1938,7 @@
     "packageJson": {
       "dependencies": [
         "npm:@capacitor/android@^8.6.0",
+        "npm:@capacitor/app@8",
         "npm:@capacitor/cli@^8.6.0",
         "npm:@capacitor/core@^8.6.0",
         "npm:@capacitor/filesystem@^8.1.0",

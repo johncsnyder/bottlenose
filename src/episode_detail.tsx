@@ -8,6 +8,7 @@ import {
   togglePlayed,
   toggleQueued,
 } from "./player.ts";
+import { shareEpisode } from "./share.ts";
 import { openShow } from "./show_detail.tsx";
 import type { Episode } from "./episodes.ts";
 import {
@@ -50,6 +51,7 @@ export function EpisodeDetail() {
       queued={queue.ids.value.has(e.id)}
       favorite={favorites.ids.value.has(e.id)}
       onBack={back}
+      onShare={() => void shareEpisode(e, show)}
       onOpenShow={() => {
         // Usually opened from the show's page, which is right underneath.
         if (detailShow.value?.id === show.id) back();
