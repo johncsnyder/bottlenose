@@ -5,7 +5,7 @@ import { ShowArt } from "./show_art.tsx";
 /**
  * An episode's menu of actions, as a sheet that slides up over the screen:
  * play, save for offline (or remove) and share, then whichever of the rest
- * the screen offers: the Inbox, the queue, played, favorite, archive. Each
+ * the screen offers: the queue, played, favorite, archive, the Inbox. Each
  * of those is left out when its handler isn't given. Tapping outside the
  * sheet, or pressing Escape, closes it.
  */
@@ -122,14 +122,6 @@ export function EpisodeMenu(
           <i>share</i>
           <span>Share</span>
         </button>
-        {onToggleInbox && (
-          <button type="button" class="sheet-action" onClick={onToggleInbox}>
-            <i class={inInbox ? "fill" : undefined}>
-              {inInbox ? "inbox" : "move_to_inbox"}
-            </i>
-            <span>{inInbox ? "Remove from Inbox" : "Add to Inbox"}</span>
-          </button>
-        )}
         {onToggleQueue && (
           <button type="button" class="sheet-action" onClick={onToggleQueue}>
             <i>{queued ? "playlist_add_check" : "playlist_add"}</i>
@@ -154,6 +146,14 @@ export function EpisodeMenu(
           <button type="button" class="sheet-action" onClick={onToggleArchive}>
             <i>{archived ? "unarchive" : "archive"}</i>
             <span>{archived ? "Unarchive" : "Archive"}</span>
+          </button>
+        )}
+        {onToggleInbox && (
+          <button type="button" class="sheet-action" onClick={onToggleInbox}>
+            <i class={inInbox ? "fill" : undefined}>
+              {inInbox ? "inbox" : "move_to_inbox"}
+            </i>
+            <span>{inInbox ? "Remove from Inbox" : "Add to Inbox"}</span>
           </button>
         )}
       </div>

@@ -22,7 +22,7 @@
     "jsx": "react-jsx",
     "jsxImportSource": "preact"
   },
-  "fmt": { "exclude": ["dist/", "android/", "storybook-static/"] },
+  "fmt": { "exclude": ["dist/", "android/", "storybook-static/", "store/"] },
   "lint": { "exclude": ["dist/", "android/", "storybook-static/"] },
   "exclude": ["dist/", "android/", "storybook-static/"],
   "imports": {
