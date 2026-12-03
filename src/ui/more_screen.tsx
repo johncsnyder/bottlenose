@@ -9,8 +9,8 @@ const THEMES: { id: Theme; label: string }[] = [
 
 /**
  * More screen: the app's settings, in sections. Appearance: light or dark,
- * or as the device is set. Playback: whether ads are looked for, and skipped. Refresh: how often the
- * app refreshes by itself. Notifications: whether new episodes are told of. Your data: the ways to Backup & restore and to OPML import & export.
+ * or as the device is set. Playback: whether ads are looked for, and skipped. Downloads: whether what's queued
+ * is downloaded. Refresh: how often the app refreshes by itself. Notifications: whether new episodes are told of. Your data: the ways to Backup & restore and to OPML import & export.
  * About:
  * the app, and which version of it this is.
  */
@@ -20,6 +20,10 @@ export function MoreScreen(
     beta = false,
     theme,
     onTheme,
+    autoDownload,
+    onAutoDownload,
+    autoDownloadWifi,
+    onAutoDownloadWifi,
     refreshEvery,
     refreshChoices,
     onRefreshEvery,
@@ -38,6 +42,15 @@ export function MoreScreen(
     beta?: boolean;
     theme: Theme;
     onTheme: (theme: Theme) => void;
+    /** Episodes are downloaded as they're added to the queue. */
+    autoDownload: boolean;
+    onAutoDownload: (on: boolean) => void;
+    /**
+     * And only on Wi-Fi. Leave unset where the kind of connection can't be
+     * told: the switch isn't shown.
+     */
+    autoDownloadWifi?: boolean;
+    onAutoDownloadWifi?: (on: boolean) => void;
     /** How often the app refreshes by itself, in minutes (0: never). */
     refreshEvery: number;
     /** The choices for that, in order. */
@@ -133,6 +146,43 @@ export function MoreScreen(
                 <span />
               </span>
             </label>
+          </div>
+        </section>
+        <section aria-labelledby="downloads-h">
+          <div class="group-heading">
+            <h2 id="downloads-h">Downloads</h2>
+          </div>
+          <div class="more-card">
+            <label class="more-row first more-switch">
+              <span class="more-row-label">Auto-download queued episodes</span>
+              <span class="switch">
+                <input
+                  type="checkbox"
+                  checked={autoDownload}
+                  onChange={(ev) => onAutoDownload(ev.currentTarget.checked)}
+                />
+                <span />
+              </span>
+            </label>
+            {autoDownloadWifi !== undefined && (
+              <label
+                class={autoDownload
+                  ? "more-row more-switch"
+                  : "more-row more-switch off"}
+              >
+                <span class="more-row-label">Auto-download only on Wi-Fi</span>
+                <span class="switch">
+                  <input
+                    type="checkbox"
+                    checked={autoDownloadWifi && autoDownload}
+                    disabled={!autoDownload}
+                    onChange={(ev) =>
+                      onAutoDownloadWifi?.(ev.currentTarget.checked)}
+                  />
+                  <span />
+                </span>
+              </label>
+            )}
           </div>
         </section>
         <section aria-labelledby="refresh-h">

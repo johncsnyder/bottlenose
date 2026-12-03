@@ -20,6 +20,8 @@ const meta: Meta<typeof QueueScreen> = {
       EPISODES.filter((_, i) => i !== 2).slice(0, 5)
         .filter((e, i) => i === 1 || e.progress > 0).map((e) => e.id),
     ),
+    downloading: new Map(),
+    pendingIds: new Set(),
     showOf,
     onOpenPlayer: fn(),
     onTogglePlay: fn(),
@@ -79,6 +81,15 @@ type Story = StoryObj<typeof QueueScreen>;
 export const Default: Story = {};
 
 export const Playing: Story = { args: { playing: true } };
+
+/** One episode downloading, the next waiting its turn. */
+export const Downloading: Story = {
+  args: {
+    savedIds: new Set(),
+    downloading: new Map([[EPISODES[0].id, 0.62]]),
+    pendingIds: new Set([EPISODES[1].id]),
+  },
+};
 
 /** Nothing queued: the peaceful dolphin, and where episodes come from. */
 export const Empty: Story = { args: { items: [] } };

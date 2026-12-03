@@ -1,5 +1,12 @@
 import { detectAds, setDetectAds, setSkipAds, skipAds } from "./ad_marks.ts";
 import {
+  autoDownload,
+  autoDownloadWifi,
+  canTellWifi,
+  setAutoDownload,
+  setAutoDownloadWifi,
+} from "./auto_download.ts";
+import {
   REFRESH_CHOICES,
   refreshEvery,
   setRefreshEvery,
@@ -158,6 +165,10 @@ function Screen() {
           beta={BETA}
           theme={theme.value}
           onTheme={setTheme}
+          autoDownload={autoDownload.value}
+          onAutoDownload={setAutoDownload}
+          autoDownloadWifi={canTellWifi ? autoDownloadWifi.value : undefined}
+          onAutoDownloadWifi={setAutoDownloadWifi}
           refreshEvery={refreshEvery.value}
           refreshChoices={REFRESH_CHOICES}
           onRefreshEvery={setRefreshEvery}

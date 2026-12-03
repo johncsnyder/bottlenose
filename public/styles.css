@@ -2157,6 +2157,25 @@ button.queue-item {
   background: var(--surface-container-highest);
   color: var(--on-surface);
 }
+/* A download under way, there instead: how far it has got, as on the Inbox
+   (greyed while it waits behind other downloads). */
+.download-percent {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1875rem;
+  font-size: 0.78125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.125rem;
+  color: var(--primary);
+}
+.download-percent > i {
+  --_size: 0.9375rem;
+}
+.download-percent.pending {
+  color: var(--on-surface-variant);
+  opacity: 0.7;
+}
 .downloaded-mark > i {
   --_size: 0.8125rem;
   font-weight: 700;
