@@ -3,6 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { render } from "preact";
 import { startAdMarks } from "./ad_marks.ts";
 import { App } from "./app.tsx";
+import { loadArchiveSettings } from "./archive.ts";
 import { startAutoDownload } from "./auto_download.ts";
 import { startAutoRefresh } from "./auto_refresh.ts";
 import { startEpisodeNotices } from "./episode_notices.ts";
@@ -30,6 +31,7 @@ void startAutoRefresh(Promise.all([loaded, loadRefreshedAt()]));
 startMediaSession();
 startLinks(loaded);
 void startAdMarks();
+void loadArchiveSettings();
 
 void store.requestPersistence();
 

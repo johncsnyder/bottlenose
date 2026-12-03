@@ -12,6 +12,7 @@ import { EpisodeMenu } from "./episode_menu.tsx";
 import { EpisodeRow } from "./episode_row.tsx";
 import { pullToRefresh } from "./pull_refresh.ts";
 import { pulseTappedIcon } from "./pulse.ts";
+import { InboxMenu } from "./inbox_menu.tsx";
 import { SelectionMenu } from "./selection_menu.tsx";
 
 /** Scrolling this close to the bottom (px) asks for older episodes. */
@@ -46,6 +47,10 @@ export function InboxScreen(
     menu,
     selectedIds,
     selectionMenu = false,
+    inboxMenu = false,
+    downloadCount,
+    onOpenInboxMenu,
+    onRemoveDownloads,
     search,
     onRefresh,
     onOpenSearch,
@@ -105,6 +110,16 @@ export function InboxScreen(
     selectedIds?: ReadonlySet<string>;
     /** The menu of actions for the selected episodes is open. */
     selectionMenu?: boolean;
+    /** The Inbox's own menu (the header's "more" button) is open. */
+    inboxMenu?: boolean;
+    /**
+     * How many of the episodes under the chosen filter are downloaded, or
+     * being: what that menu's "Remove all downloads" would remove.
+     */
+    downloadCount: number;
+    onOpenInboxMenu: () => void;
+    /** Removes those downloads. */
+    onRemoveDownloads: () => void;
     /**
      * The search box's text, while the Inbox is being searched; leave unset
      * otherwise.
@@ -239,8 +254,8 @@ export function InboxScreen(
               type="button"
               class="circle transparent"
               aria-label="More options"
-              // Nothing in it yet: out of use until there is.
-              disabled
+              aria-haspopup="dialog"
+              onClick={onOpenInboxMenu}
             >
               <i>more_vert</i>
             </button>
@@ -365,6 +380,14 @@ export function InboxScreen(
         />
       )}
 
+      {inboxMenu && (
+        <InboxMenu
+          filterLabel={FILTERS.find((f) => f.id === filter)?.label ?? ""}
+          downloads={downloadCount}
+          onClose={onCloseMenu}
+          onRemoveDownloads={onRemoveDownloads}
+        />
+      )}
       {selectedIds && selectionMenu && (
         <SelectionMenu
           count={selectedIds.size}

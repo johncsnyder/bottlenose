@@ -270,6 +270,18 @@ export async function toggleDownload(e: Episode): Promise<void> {
   }
 }
 
+/**
+ * Takes an episode's audio off the device, if it's there, and stops its
+ * download if one is under way (or waiting its turn).
+ */
+export async function removeDownload(e: Episode): Promise<void> {
+  if (!e.audioUrl) return downloads.remove([e.id]); // sample episode: a flag
+  cancelDownload(e.id);
+  if (!savedAudio.value.has(e.id)) return;
+  dropAdMarks(e.id);
+  await dropEpisode(e.id);
+}
+
 /** The ways to stop the downloads that are running, by episode id. */
 const stops = new Map<string, AbortController>();
 

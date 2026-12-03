@@ -60,6 +60,9 @@ const inboxShell = (menu?: Episode) => (
       onOpenSelectionMenu={noop}
       onToggleDownloadSelected={noop}
       onToggleArchiveSelected={noop}
+      downloadCount={0}
+      onOpenInboxMenu={() => {}}
+      onRemoveDownloads={() => {}}
     />
     <MiniPlayer
       episode={EPISODE}
