@@ -5,14 +5,17 @@
 import { Capacitor } from "@capacitor/core";
 import { Share } from "@capacitor/share";
 import type { Episode } from "./episodes.ts";
+import { episodeShareText } from "./share_link.ts";
 import type { Show } from "./shows.ts";
 
-/** Shares an episode: its title and show, with its web page (or audio file). */
+/**
+ * Shares an episode: its show and title, with the link that opens it in
+ * Bottlenose and its own web page (see `episodeShareText`).
+ */
 export function shareEpisode(e: Episode, show: Show): Promise<void> {
   return share({
     title: e.title,
-    text: `${e.title} · ${show.name}`,
-    url: e.link ?? e.audioUrl,
+    text: episodeShareText(e, show),
     dialogTitle: "Share episode",
   });
 }

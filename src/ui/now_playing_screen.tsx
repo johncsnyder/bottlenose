@@ -48,6 +48,7 @@ export function NowPlayingScreen(
     duration,
     sleep,
     onOpenSleep,
+    onShare,
     downloaded,
     saved = false,
     downloadProgress,
@@ -83,6 +84,8 @@ export function NowPlayingScreen(
     sleep?: string;
     /** Opens the sleep timer's menu. */
     onOpenSleep: () => void;
+    /** Shares the episode. */
+    onShare: () => void;
     /**
      * Fraction of the audio downloaded so far, 0..1, shown as a faint fill
      * on the scrubber; unset when there is no download to show.
@@ -165,8 +168,7 @@ export function NowPlayingScreen(
           type="button"
           class="circle transparent"
           aria-label="Share episode"
-          // Not built yet.
-          disabled
+          onClick={onShare}
         >
           <i>share</i>
         </button>

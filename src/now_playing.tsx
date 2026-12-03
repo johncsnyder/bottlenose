@@ -22,6 +22,7 @@ import {
   upNext,
 } from "./player.ts";
 import { openEpisode } from "./episode_detail.tsx";
+import { shareEpisode } from "./share.ts";
 import { openShow } from "./show_detail.tsx";
 import {
   downloading,
@@ -91,6 +92,7 @@ export function NowPlaying() {
           setSleepMenu(true);
           pushView(() => setSleepMenu(false));
         }}
+        onShare={() => void shareEpisode(e, show)}
         episode={e}
         show={show}
         favorite={favorites.ids.value.has(e.id)}

@@ -79,3 +79,20 @@ export async function searchPodcasts(
   cache.set(q, shows);
   return shows;
 }
+
+/**
+ * The show the directory has under `itunesId` (the number in a directory
+ * show's id, "itunes:1200361736"); nothing if it has none, or none with a
+ * feed.
+ */
+export async function lookupPodcast(
+  itunesId: string,
+): Promise<Show | undefined> {
+  const url = new URL("https://itunes.apple.com/lookup");
+  url.search = new URLSearchParams({ entity: "podcast", id: itunesId })
+    .toString();
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Podcast lookup failed (${res.status})`);
+  const body = await res.json() as { results?: ItunesPodcast[] };
+  return (body.results ?? []).map(fromItunes).find((s) => !!s);
+}

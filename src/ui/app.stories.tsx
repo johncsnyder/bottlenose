@@ -99,6 +99,7 @@ export const NowPlayingOpen: StoryObj = {
         duration={960}
         hasNext
         onOpenSleep={() => {}}
+        onShare={() => {}}
         onClose={noop}
         onToggleFavorite={noop}
         onOpenShow={noop}

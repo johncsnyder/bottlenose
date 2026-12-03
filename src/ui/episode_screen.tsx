@@ -29,6 +29,7 @@ export function EpisodeScreen(
     queued,
     favorite,
     onBack,
+    onShare,
     onOpenShow,
     onPlay,
     onToggleDownload,
@@ -52,6 +53,7 @@ export function EpisodeScreen(
     queued: boolean;
     favorite: boolean;
     onBack: () => void;
+    onShare: () => void;
     onOpenShow: () => void;
     /** Plays the episode, or toggles play/pause when it's the current one. */
     onPlay: () => void;
@@ -83,6 +85,7 @@ export function EpisodeScreen(
           type="button"
           class="circle transparent"
           aria-label="Share episode"
+          onClick={onShare}
         >
           <i>share</i>
         </button>

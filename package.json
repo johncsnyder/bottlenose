@@ -5,6 +5,7 @@
   "description": "Lists the Capacitor packages for its CLI, which finds plugins here. Everything else is in deno.json.",
   "dependencies": {
     "@capacitor/android": "^8.6.0",
+    "@capacitor/app": "^8.0.0",
     "@capacitor/core": "^8.6.0",
     "@capacitor/filesystem": "^8.1.0",
     "@capacitor/local-notifications": "^8.3.1",
