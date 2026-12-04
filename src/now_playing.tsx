@@ -5,7 +5,6 @@ import { back, backThen, pushView } from "./nav.ts";
 import {
   buffering,
   closePlayer,
-  cycleSpeed,
   duration,
   endScrub,
   nowPlaying,
@@ -16,8 +15,10 @@ import {
   preview,
   scrubTo,
   seekPreview,
+  setSpeed,
   skip,
   speed,
+  SPEEDS,
   togglePlay,
   upNext,
 } from "./player.ts";
@@ -42,6 +43,7 @@ import {
 } from "./sleep_timer.ts";
 import { NowPlayingScreen } from "./ui/now_playing_screen.tsx";
 import { SleepMenu } from "./ui/sleep_menu.tsx";
+import { SpeedMenu } from "./ui/speed_menu.tsx";
 
 /**
  * Now Playing: replaces the current screen (above the nav) while `playerOpen`.
@@ -56,6 +58,8 @@ export function NowPlaying() {
   const [scrub, setScrub] = useState<number>();
   // The sleep timer's menu is open. Android's back button closes it.
   const [sleepMenu, setSleepMenu] = useState(false);
+  // The playback speed's menu is open. The same goes for it.
+  const [speedMenu, setSpeedMenu] = useState(false);
   const sleepLeft = sleepSecondsLeft.value;
   const sleepAtEnding = sleepAtEpisodeEnd.value;
   /** Closes the sleep timer's menu, then does what was chosen in it. */
@@ -82,6 +86,17 @@ export function NowPlaying() {
           onOff={() => chooseSleep(cancelSleep)}
         />
       )}
+      {speedMenu && (
+        <SpeedMenu
+          speeds={SPEEDS}
+          value={speed.value}
+          onChoose={(s) => {
+            setSpeed(s);
+            back();
+          }}
+          onClose={() => back()}
+        />
+      )}
       <NowPlayingScreen
         sleep={sleepLeft !== undefined
           ? formatClock(sleepLeft)
@@ -102,7 +117,10 @@ export function NowPlaying() {
         // Close the player, then open the page beneath it.
         onOpenShow={() => backThen(() => openShow(show))}
         onOpenEpisode={() => backThen(() => openEpisode(e))}
-        onCycleSpeed={cycleSpeed}
+        onOpenSpeed={() => {
+          setSpeedMenu(true);
+          pushView(() => setSpeedMenu(false));
+        }}
         // All of it once saved; how far along while it downloads.
         downloaded={savedAudio.value.has(e.id)
           ? 1

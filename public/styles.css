@@ -394,6 +394,13 @@ button.sheet-action {
   font-size: 1rem;
   font-weight: 500;
 }
+/* The one in use, of a sheet's choices (ui/speed_menu.tsx): tinted, as a
+   selected episode's row is. */
+button.sheet-action.chosen {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+  font-weight: 600;
+}
 button.sheet-action:disabled {
   opacity: 0.6;
 }

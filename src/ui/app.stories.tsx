@@ -110,7 +110,7 @@ export const NowPlayingOpen: StoryObj = {
         onScrub={noop}
         onScrubEnd={noop}
         onSkip={noop}
-        onCycleSpeed={noop}
+        onOpenSpeed={noop}
         onTogglePlay={noop}
         onNext={noop}
       />

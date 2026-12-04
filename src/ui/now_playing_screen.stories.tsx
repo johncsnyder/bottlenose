@@ -6,7 +6,7 @@ import { EPISODE, showOf } from "./stories_data.ts";
 import { phone } from "./stories_frame.tsx";
 
 type Props = Parameters<typeof NowPlayingScreen>[0];
-const SPEEDS = [1, 1.25, 1.5, 1.75, 2, 0.8];
+const SPEEDS = [0.8, 1, 1.25, 1.5, 1.75, 2];
 
 const meta: Meta<typeof NowPlayingScreen> = {
   title: "Screens/NowPlaying",
@@ -30,7 +30,7 @@ const meta: Meta<typeof NowPlayingScreen> = {
     onScrub: fn(),
     onScrubEnd: fn(),
     onSkip: fn(),
-    onCycleSpeed: fn(),
+    onOpenSpeed: fn(),
     onTogglePlay: fn(),
     onNext: fn(),
   },
@@ -55,8 +55,9 @@ const meta: Meta<typeof NowPlayingScreen> = {
           args.onTogglePlay();
           update({ playing: !args.playing });
         }}
-        onCycleSpeed={() => {
-          args.onCycleSpeed();
+        onOpenSpeed={() => {
+          args.onOpenSpeed();
+          // Stands in for the menu: goes on to the next speed.
           const next = (SPEEDS.indexOf(args.speed) + 1) % SPEEDS.length;
           update({ speed: SPEEDS[next] });
         }}

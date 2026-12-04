@@ -23,7 +23,7 @@ export function TransportControls(
     bufferingStyle,
     speed,
     hasNext,
-    onCycleSpeed,
+    onOpenSpeed,
     onSkip,
     onTogglePlay,
     onNext,
@@ -36,8 +36,8 @@ export function TransportControls(
     speed: number;
     /** There is an episode to play after this one. */
     hasNext: boolean;
-    /** Moves to the next playback rate. */
-    onCycleSpeed: () => void;
+    /** Opens the menu of playback speeds. */
+    onOpenSpeed: () => void;
     /** Moves by a number of seconds (negative goes back). */
     onSkip: (seconds: number) => void;
     onTogglePlay: () => void;
@@ -50,9 +50,10 @@ export function TransportControls(
         type="button"
         class="transparent np-ctl np-speed"
         aria-label={`Playback speed ${formatSpeed(speed)}, tap to change`}
+        aria-haspopup="dialog"
         onClick={(ev) => {
           pulseIcon(ev.currentTarget);
-          onCycleSpeed();
+          onOpenSpeed();
         }}
       >
         <SpeedIcon />
