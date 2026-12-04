@@ -2109,6 +2109,10 @@ button.queue-handle {
   color: var(--outline);
   cursor: grab;
   touch-action: none; /* a drag here moves the item, not the page */
+  /* Held, it is neither selected as text nor given the system's menu. */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 button.queue-handle::after,
 button.queue-item::after,

@@ -1,8 +1,11 @@
 /**
  * Reordering the items of a list by dragging a handle, without any state in
- * the component: the drag is kept against the handle itself. The dragged
- * item follows the pointer and the others slide out of its way.
+ * the component: the drag is kept against the handle itself. The item is
+ * lifted as soon as its handle is pressed, to show it has been taken hold
+ * of; it then follows the pointer and the others slide out of its way.
  */
+import { hapticGrab } from "../haptic.ts";
+
 interface Drag {
   pointer: number;
   y: number;
@@ -18,8 +21,6 @@ interface Drag {
 }
 
 const drags = new WeakMap<Element, Drag>();
-/** Handles whose current press turned into a drag. */
-const dragged = new WeakSet<Element>();
 
 /** How far a press may wander before it's a drag (px). */
 const SLOP = 4;
@@ -39,19 +40,19 @@ function finish(handle: Element, drop: boolean): Drag | undefined {
 /**
  * Event handlers for an item's drag handle. Dragging it moves the item, and
  * `onMove` is called with where it was and where it was dropped (indexes
- * among its siblings) when that differs. A tap (or Enter, or Space) calls
- * `onTap` instead. Spread them onto the handle, which needs
- * `touch-action: none` so a drag isn't taken as a scroll. While a drag runs,
- * the list has the class "reordering" and the item "dragging".
+ * among its siblings) when that differs. A tap does nothing; Enter or Space, with
+ * the handle focused, calls `onKey` instead, as the keyboard's way to move
+ * an item. Spread them onto the handle, which needs
+ * `touch-action: none` so a drag isn't taken as a scroll. From the press to
+ * its end, the list has the class "reordering" and the item "dragging".
  */
 export function reorderHandle(
   onMove: (from: number, to: number) => void,
-  onTap: () => void,
+  onKey: () => void,
 ) {
   return {
     onPointerDown(ev: PointerEvent) {
       const handle = ev.currentTarget as HTMLElement;
-      dragged.delete(handle);
       const item = handle.closest("li");
       const list = item?.parentElement;
       if (ev.button !== 0 || !item || !list || drags.has(handle)) return;
@@ -70,6 +71,12 @@ export function reorderHandle(
         to: from,
         moved: false,
       });
+      // Lifted at once, with a buzz where there is one, not when it first
+      // moves: a press that waits to see it taken hold of would wait for
+      // nothing.
+      item.classList.add("dragging");
+      list.classList.add("reordering");
+      hapticGrab();
       try {
         handle.setPointerCapture(ev.pointerId);
       } catch { /* the pointer is already gone */ }
@@ -82,9 +89,6 @@ export function reorderHandle(
       if (!drag.moved) {
         if (Math.abs(dy) <= SLOP) return;
         drag.moved = true;
-        dragged.add(handle);
-        drag.item.classList.add("dragging");
-        drag.item.parentElement?.classList.add("reordering");
       }
       const { item, items, centres, from } = drag;
       const centre = centres[from] + dy;
@@ -109,10 +113,14 @@ export function reorderHandle(
     },
     onPointerCancel: (ev: PointerEvent) =>
       void finish(ev.currentTarget as Element, false),
-    onClick(ev: Event) {
-      // The click that ends a drag has already been acted on.
-      if (dragged.delete(ev.currentTarget as Element)) return;
-      onTap();
+    // A touch on the handle is all ours: the browser makes nothing of it.
+    // Held still, it would otherwise be a long press, with the system's own
+    // buzz for one, well after ours.
+    onTouchStart: (ev: TouchEvent) => ev.preventDefault(),
+    onClick(ev: MouseEvent) {
+      // Only the keyboard's click (it counts no presses): a tap or a
+      // mouse's click leaves the item where it is.
+      if (ev.detail === 0) onKey();
     },
   };
 }
