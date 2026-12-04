@@ -335,6 +335,8 @@ export function InboxScreen(
                   ? "No matches."
                   : filter === "archived"
                   ? "No archived episodes."
+                  : filter === "favorites"
+                  ? "No favorites yet. Star an episode to keep it here."
                   : "Nothing here. Try another filter."}
               </p>
             ))}

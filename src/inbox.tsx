@@ -59,7 +59,9 @@ export function Inbox() {
   const [selectionMenu, setSelectionMenu] = useState(false);
   const saved = savedIds.value;
   const shown = inboxWithin(days);
-  const hasOlder = shown.length < inboxAll.value.length;
+  // Favorites are listed however old: they are few, and kept to be found.
+  const everything = filter.value === "favorites";
+  const hasOlder = !everything && shown.length < inboxAll.value.length;
 
   /** Widens the window by two weeks at a time until it adds an episode. */
   const showOlder = () => {
@@ -77,14 +79,20 @@ export function Inbox() {
   const [query, setQuery] = useState<string>();
   const searching = !!query?.trim();
   const matchesChip = (e: Episode) =>
-    matchesFilter(e, filter.value, saved, archived.ids.value);
+    matchesFilter(
+      e,
+      filter.value,
+      saved,
+      archived.ids.value,
+      favorites.ids.value,
+    );
   const listed = searching
     ? fuzzySearch(
       query!,
       inboxAll.value.filter(matchesChip),
       (e) => `${showOf(e).name} ${e.title}`,
     )
-    : shown.filter(matchesChip);
+    : (everything ? inboxAll.value : shown).filter(matchesChip);
 
   // The Inbox's own menu (the header's "more" button), which the back button
   // closes. It acts on every episode under the chosen filter, not only those
