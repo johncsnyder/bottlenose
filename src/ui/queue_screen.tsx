@@ -19,8 +19,8 @@ const minutesLeft = (e: Episode) => Math.round(e.minutes * (1 - e.progress));
 
 /**
  * Queue screen: the episode in the player, then the episodes lined up to
- * play after it, in order. An episode's handle drags it to another place (a
- * tap moves it up one), tapping the episode plays it now, and its X takes it
+ * play after it, in order. An episode's handle drags it to another place (from
+ * the keyboard, Enter moves it up one), tapping the episode plays it now, and its X takes it
  * out. Above an episode's title: its show and when it came out. Under it:
  * how far it's been played, if started, how long it is (or has left), and
  * a tick if it's downloaded (or, while it downloads, how far it has got);
@@ -175,7 +175,7 @@ export function QueueScreen(
                   class="queue-handle"
                   aria-label={i === 0
                     ? `Reorder ${e.title} (drag to move)`
-                    : `Reorder ${e.title} (drag to move, or tap to move up)`}
+                    : `Reorder ${e.title} (drag to move, or press Enter to move up)`}
                   {...reorderHandle(
                     (_from, to) => onMove(e, to),
                     () => i > 0 && onMove(e, i - 1),

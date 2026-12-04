@@ -1,10 +1,11 @@
 import UIKit
 import Capacitor
 
-/// The web view, with the app's own plugin beside those Capacitor finds.
+/// The web view, with the app's own plugins beside those Capacitor finds.
 class BridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(RefreshPlugin())
+        bridge?.registerPluginInstance(HapticPlugin())
     }
 }
 

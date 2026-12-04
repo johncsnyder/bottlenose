@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(PlaybackPlugin.class);
         registerPlugin(RefreshPlugin.class);
+        registerPlugin(HapticPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
