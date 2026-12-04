@@ -1,10 +1,12 @@
 import type { Show } from "../shows.ts";
 import { ShowArt } from "./show_art.tsx";
+import { sheetSwipe } from "./sheet_swipe.ts";
 
 /**
  * A show's menu of actions, as a sheet that slides up over the screen:
  * subscribe (or unsubscribe), new-episode notifications on or off, and
- * share. Tapping outside the sheet, or pressing Escape, closes it.
+ * share. Tapping outside the sheet, swiping it down, or pressing Escape,
+ * closes it.
  */
 export function ShowMenu(
   {
@@ -39,6 +41,7 @@ export function ShowMenu(
         // Clicks inside the sheet aren't clicks on the scrim behind it.
         onClick={(ev) => ev.stopPropagation()}
         onKeyDown={(ev) => ev.key === "Escape" && onClose()}
+        {...sheetSwipe(onClose)}
       >
         <div class="sheet-head">
           <ShowArt show={show} class="small" />
