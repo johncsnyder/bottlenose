@@ -11,14 +11,24 @@ import { searchPodcasts } from "./directory.ts";
 import { toggleSubscription } from "./library.ts";
 import { back, pushView } from "./nav.ts";
 import { openShow } from "./show_detail.tsx";
-import { CATEGORIES, inCategory, type Show } from "./shows.ts";
+import {
+  CATEGORIES,
+  inCategory,
+  nextShowSort,
+  type Show,
+  SHOW_SORTS,
+  sortShows,
+} from "./shows.ts";
 import {
   exploreCategory,
   exploreOpen,
   featured,
   findShow,
   newByShow,
+  setShowsSort,
   showsQuery,
+  showsSort,
+  showUpdatedAt,
   subscriptions,
 } from "./state.ts";
 import { ExploreScreen } from "./ui/explore_screen.tsx";
@@ -164,9 +174,16 @@ function Shows() {
   const query = showsQuery.value;
   const search = useSettledArtwork(useDirectorySearch(query));
   const explore = useExplore({ row: true });
-  const subscribed = [...subscriptions.ids.value]
-    .map(findShow)
-    .filter((s): s is Show => !!s);
+  const sort = showsSort.value;
+  const updatedAt = showUpdatedAt.value;
+  // As subscribed to, the latest first: how ties are left.
+  const subscribed = sortShows(
+    [...subscriptions.ids.value]
+      .map(findShow)
+      .filter((s): s is Show => !!s),
+    sort,
+    (s) => updatedAt.get(s.id) ?? 0,
+  );
 
   return (
     <ShowsScreen
@@ -177,6 +194,8 @@ function Shows() {
       explore={explore.shows}
       exploreStatus={explore.status}
       mine={subscribed}
+      sort={SHOW_SORTS.find((s) => s.id === sort)!.label}
+      onNextSort={() => setShowsSort(nextShowSort(sort))}
       newByShow={newByShow.value}
       subscribedIds={subscriptions.ids.value}
       onQuery={(q) => (showsQuery.value = q)}

@@ -57,7 +57,8 @@ const EXPLORE_SKELETONS = 3;
 
 /**
  * Shows tab: a search box, then Explore (popular shows) and the user's own
- * shows, or, once something is typed, only the directory's results for it.
+ * shows (in the order the button beside their heading names; pressing it
+ * goes on to the next order), or, once something is typed, only the directory's results for it.
  */
 export function ShowsScreen(
   {
@@ -68,9 +69,11 @@ export function ShowsScreen(
     explore,
     exploreStatus,
     mine,
+    sort,
     newByShow,
     subscribedIds,
     onQuery,
+    onNextSort,
     onCategory,
     onSeeAll,
     onOpenShow,
@@ -85,12 +88,16 @@ export function ShowsScreen(
     explore: Show[];
     /** Those shows are being fetched, or couldn't be. */
     exploreStatus?: ExploreStatus;
-    /** The shows the user subscribes to. */
+    /** The shows the user subscribes to, in the order to list them. */
     mine: Show[];
+    /** What that order is called ("Recently updated"). */
+    sort: string;
     /** Unplayed new episodes, by show id. */
     newByShow: ReadonlyMap<string, number>;
     onQuery: (query: string) => void;
     onCategory: (category: string) => void;
+    /** Lists the user's shows in the next order, of those there are. */
+    onNextSort: () => void;
     /** Opens the Explore screen. */
     onSeeAll: () => void;
   },
@@ -218,9 +225,17 @@ export function ShowsScreen(
                 <h2 id="mine-h">Your shows</h2>
                 <span>{mine.length}</span>
               </div>
-              <button type="button" class="transparent sort-button">
+              <button
+                type="button"
+                class="transparent sort-button"
+                aria-label={`Sorted: ${sort}. Change the order`}
+                onClick={(ev) => {
+                  pulseTappedIcon(ev);
+                  onNextSort();
+                }}
+              >
                 <i>sort</i>
-                <span>Recently updated</span>
+                <span>{sort}</span>
               </button>
             </div>
             <div class="show-grid">
