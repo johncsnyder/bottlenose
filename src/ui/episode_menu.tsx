@@ -1,6 +1,7 @@
 import type { Episode } from "../episodes.ts";
 import type { Show } from "../shows.ts";
 import { ShowArt } from "./show_art.tsx";
+import { sheetSwipe } from "./sheet_swipe.ts";
 
 /**
  * An episode's menu of actions, as a sheet that slides up over the screen:
@@ -8,7 +9,7 @@ import { ShowArt } from "./show_art.tsx";
  * share, then whichever of the rest the screen offers: the queue, played,
  * favorite, archive, the Inbox. Each of those is left out when its handler
  * isn't given. Tapping outside the
- * sheet, or pressing Escape, closes it.
+ * sheet, swiping it down, or pressing Escape, closes it.
  */
 export function EpisodeMenu(
   {
@@ -70,6 +71,7 @@ export function EpisodeMenu(
         // Clicks inside the sheet aren't clicks on the scrim behind it.
         onClick={(ev) => ev.stopPropagation()}
         onKeyDown={(ev) => ev.key === "Escape" && onClose()}
+        {...sheetSwipe(onClose)}
       >
         <div class="sheet-head">
           <ShowArt show={show} class="small" />

@@ -1,11 +1,12 @@
 import { formatClock } from "../episodes.ts";
+import { sheetSwipe } from "./sheet_swipe.ts";
 
 /**
  * The sleep timer's menu, as a sheet that slides up over Now Playing: stop
  * playback after one of a few lengths of time, or at the end of the
  * episode. While a timer is set, the sheet says when it will stop, and
  * offers to turn it off; choosing again replaces it. Tapping outside the
- * sheet, or pressing Escape, closes it.
+ * sheet, swiping it down, or pressing Escape, closes it.
  */
 export function SleepMenu(
   { minutes, left, atEpisodeEnd, onClose, onMinutes, onEpisodeEnd, onOff }: {
@@ -39,6 +40,7 @@ export function SleepMenu(
         // Clicks inside the sheet aren't clicks on the scrim behind it.
         onClick={(ev) => ev.stopPropagation()}
         onKeyDown={(ev) => ev.key === "Escape" && onClose()}
+        {...sheetSwipe(onClose)}
       >
         <div class="sheet-head">
           <div class="sheet-head-text">

@@ -1,10 +1,11 @@
 import { pluralize } from "../episodes.ts";
+import { sheetSwipe } from "./sheet_swipe.ts";
 
 /**
  * The Inbox's own menu, as a sheet that slides up over the screen: what can
  * be done with every episode listed under the chosen filter at once. For
- * now, that is removing their downloads. Tapping outside the sheet, or
- * pressing Escape, closes it.
+ * now, that is removing their downloads. Tapping outside the sheet, swiping
+ * it down, or pressing Escape, closes it.
  */
 export function InboxMenu(
   { filterLabel, downloads, onClose, onRemoveDownloads }: {
@@ -27,6 +28,7 @@ export function InboxMenu(
         // Clicks inside the sheet aren't clicks on the scrim behind it.
         onClick={(ev) => ev.stopPropagation()}
         onKeyDown={(ev) => ev.key === "Escape" && onClose()}
+        {...sheetSwipe(onClose)}
       >
         <div class="sheet-head">
           <div class="sheet-head-text">

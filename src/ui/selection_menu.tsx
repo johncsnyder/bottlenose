@@ -1,11 +1,12 @@
 import { pluralize } from "../episodes.ts";
+import { sheetSwipe } from "./sheet_swipe.ts";
 
 /**
  * The menu of actions for a group of selected episodes, as a sheet that
  * slides up over the screen. It has only the actions that make sense for
  * several episodes at once: saving for offline (or removing downloads) and
- * archiving (or unarchiving). Tapping outside it, or pressing Escape, closes
- * it.
+ * archiving (or unarchiving). Tapping outside it, swiping it down, or
+ * pressing Escape, closes it.
  */
 export function SelectionMenu(
   { count, allSaved, allArchived, onClose, onToggleDownload, onToggleArchive }:
@@ -33,6 +34,7 @@ export function SelectionMenu(
         // Clicks inside the sheet aren't clicks on the scrim behind it.
         onClick={(ev) => ev.stopPropagation()}
         onKeyDown={(ev) => ev.key === "Escape" && onClose()}
+        {...sheetSwipe(onClose)}
       >
         <div class="sheet-head">
           <div class="sheet-head-text">

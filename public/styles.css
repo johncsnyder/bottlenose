@@ -337,6 +337,19 @@ body {
   border-radius: 1.5rem 1.5rem 0 0;
   background: var(--surface-container);
   animation: sheet-up 0.25s cubic-bezier(0.2, 0, 0, 1);
+  /* A swipe down closes it (ui/sheet_swipe.ts), and isn't a scroll. */
+  touch-action: none;
+}
+/* The grip at its top: it can be taken hold of and pulled down. */
+.sheet::before {
+  content: "";
+  align-self: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 0.25rem;
+  margin-bottom: 0.25rem;
+  border-radius: 0.125rem;
+  background: var(--outline-variant);
 }
 .sheet-head {
   /* Beer makes every element inherit its parent's corner radius; without
