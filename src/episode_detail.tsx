@@ -41,7 +41,7 @@ export function EpisodeDetail() {
     <EpisodeScreen
       episode={e}
       show={show}
-      isNew={newIds.ids.value.has(e.id)}
+      isNew={newIds.value.has(e.id)}
       current={current}
       playing={playing.value}
       saved={savedIds.value.has(e.id)}

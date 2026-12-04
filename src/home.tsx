@@ -17,7 +17,6 @@ import {
   newByShow,
   newCount,
   newIds,
-  savedIds,
   showOf,
   subscriptions,
   tab,
@@ -35,7 +34,7 @@ const minutesLeft = (e: Episode) => Math.round(e.minutes * (1 - e.progress));
 export function Home() {
   const upNext = upNextList.value;
   const newest = inbox.value
-    .filter((e) => matchesFilter(e, "all", savedIds.value, archived.ids.value))
+    .filter((e) => matchesFilter(e, "all", { archived: archived.ids.value }))
     .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
   const currentId = nowPlaying.value?.id;
   return (
@@ -46,7 +45,7 @@ export function Home() {
       inbox={newest.slice(0, INBOX_SHOWN)}
       inboxCount={newest.length}
       newCount={newCount.value}
-      newIds={newIds.ids.value}
+      newIds={newIds.value}
       shows={[...subscriptions.ids.value]
         .map(findShow)
         .filter((s): s is Show => !!s)}

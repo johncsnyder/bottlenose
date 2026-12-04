@@ -10,11 +10,16 @@ import {
   SAMPLE_SUBSCRIPTIONS,
 } from "./sample_data.ts";
 import {
+  addedAt,
+  addToInbox,
+  clock,
   episodesOfShow,
   inboxIds,
   inboxWithin,
+  markSeen,
   newCount,
   newIds,
+  removeFromInbox,
   savedShows,
   setCatalog,
   showOf,
@@ -96,11 +101,15 @@ Deno.test("the Inbox lists subscribed feeds' episodes within the window", () => 
     );
   assertEquals(ids(14), ["new", "started"]);
   assertEquals(ids(28), ["new", "old", "started"]);
-  // One marked new is listed however old it is.
-  newIds.ids.value = new Set(["old"]);
+  // One that is new (put in within the day) is listed however old it is.
+  addedAt.value = new Map([["old", clock.value - 23 * 60 * 60 * 1000]]);
   assertEquals(ids(14), ["new", "old", "started"]);
   assertEquals(newCount.value, 1);
-  newIds.ids.value = new Set();
+  // Put in more than a day ago, it is new no longer.
+  addedAt.value = new Map([["old", clock.value - 25 * 60 * 60 * 1000]]);
+  assertEquals(ids(14), ["new", "started"]);
+  assertEquals(newCount.value, 0);
+  addedAt.value = new Map();
   // Not subscribed: nothing from that show.
   subscriptions.ids.value = new Set();
   assertEquals(ids(28), []);
@@ -171,4 +180,45 @@ Deno.test("showUpdatedAt is each show's newest episode, Inbox or catalog", () =>
     showUpdatedAt.value.get(show.id),
     Math.max(...all.map((e) => e.publishedAt.getTime())),
   );
+});
+
+// There is no IndexedDB here: what the state would save is let go, not
+// taken for a failure of the test that changed it.
+addEventListener("unhandledrejection", (ev) => {
+  if (String(ev.reason).includes("indexedDB")) ev.preventDefault();
+});
+
+Deno.test("an episode is new for a day from being put in the Inbox", () => {
+  const day = 24 * 60 * 60 * 1000;
+  const ep = (id: string, progress = 0): Episode => ({
+    ...SAMPLE_EPISODES[0],
+    id,
+    progress,
+  });
+  const [was, time] = [addedAt.value, clock.value];
+  addedAt.value = new Map();
+  const at = time - 2 * 60 * 60 * 1000;
+  addToInbox([ep("x|fresh"), ep("x|started", 0.3)], at);
+  // Not one already started.
+  assertEquals([...newIds.value], ["x|fresh"]);
+  // Put in again later, it keeps when it first was.
+  addToInbox([ep("x|fresh")], time);
+  assertEquals(addedAt.value.get("x|fresh"), at);
+  // The day runs out.
+  clock.value = at + day - 1;
+  assertEquals(newIds.value.has("x|fresh"), true);
+  clock.value = at + day + 1;
+  assertEquals(newIds.value.has("x|fresh"), false);
+  // Played (or archived) within the day, it is new no longer.
+  clock.value = time;
+  assertEquals(newIds.value.has("x|fresh"), true);
+  markSeen("x|fresh");
+  assertEquals(newIds.value.has("x|fresh"), false);
+  // Taken out and put in again, it is new again.
+  removeFromInbox([ep("x|fresh"), ep("x|started")]);
+  addToInbox([ep("x|fresh")], time);
+  assertEquals(newIds.value.has("x|fresh"), true);
+  removeFromInbox([ep("x|fresh")]);
+  assertEquals(addedAt.value.size, 0);
+  [addedAt.value, clock.value] = [was, time];
 });

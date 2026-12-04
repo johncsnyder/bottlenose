@@ -5,12 +5,7 @@
 import { computed, type Signal, signal } from "@preact/signals";
 import { dropUnfinished, watchSaved } from "./audio_cache.ts";
 import { loadArtwork, withLocalArtwork } from "./artwork_cache.ts";
-import {
-  type Episode,
-  type Filter,
-  isStarted,
-  releasedRecently,
-} from "./episodes.ts";
+import { type Episode, type Filter, isStarted } from "./episodes.ts";
 import { type Show, SHOW_SORTS, type ShowSort } from "./shows.ts";
 import * as store from "./store.ts";
 
@@ -71,9 +66,9 @@ export const catalog = signal<ReadonlyMap<string, Episode[]>>(new Map());
 /** Shows to suggest under Explore on the Shows tab; empty hides it. */
 export const featured = signal<Show[]>([]);
 
-/** Inbox badge: the Inbox's episodes still marked new. */
+/** Inbox badge: the Inbox's episodes that are new. */
 export const newCount = computed(() =>
-  inbox.value.filter((e) => newIds.ids.value.has(e.id)).length
+  inbox.value.filter((e) => newIds.value.has(e.id)).length
 );
 
 /**
@@ -129,28 +124,77 @@ export const archived = persistedSet("archived");
  * library.ts); the rest of a show's episodes are only on its page.
  */
 export const inboxIds = persistedSet("inbox");
-/**
- * Episodes marked new: those the Inbox has gained, until they are played or
- * archived (see `markSeen`).
- */
-export const newIds = persistedSet("new");
 
-/** Puts feed episodes in the Inbox, marked new unless already started. */
-export function addToInbox(list: Episode[]): void {
+/**
+ * The time (ms), for what depends on it (which episodes are new). It moves
+ * on once `startClock` has been called.
+ */
+export const clock = signal(Date.now());
+
+/** Keeps `clock` right: each minute, and as the app comes back into view. */
+export function startClock(): void {
+  const tick = () => (clock.value = Date.now());
+  setInterval(tick, 60_000);
+  document.addEventListener("visibilitychange", tick);
+}
+
+const ADDED_KEY = "inboxAdded";
+/**
+ * When each episode was last put in the Inbox (ms), by episode id: kept
+ * while it may be new, which is until it's played or archived (see
+ * `markSeen`), or taken out again.
+ */
+export const addedAt = signal<ReadonlyMap<string, number>>(new Map());
+
+/** Replaces what is known of when episodes were put in the Inbox. */
+export function setAddedAt(next: ReadonlyMap<string, number>): void {
+  addedAt.value = next;
+  void store.set(ADDED_KEY, Object.fromEntries(next));
+}
+
+/** Changes `addedAt` by what `change` does to a copy of it. */
+function changeAddedAt(change: (next: Map<string, number>) => void): void {
+  const next = new Map(addedAt.value);
+  change(next);
+  setAddedAt(next);
+}
+
+/**
+ * The episodes that are new: those put in the Inbox in the last 24 hours,
+ * and not played or archived since.
+ */
+export const newIds = computed((): ReadonlySet<string> => {
+  const since = clock.value - DAY_MS;
+  return new Set(
+    [...addedAt.value].filter(([, at]) => at > since).map(([id]) => id),
+  );
+});
+
+/**
+ * Puts feed episodes in the Inbox. Those that weren't in it are noted as put
+ * in at `at` (so, new for a day), unless already started.
+ */
+export function addToInbox(list: Episode[], at = Date.now()): void {
+  const fresh = list.filter((e) =>
+    e.progress === 0 && !inboxIds.ids.value.has(e.id)
+  );
   inboxIds.add(list.map((e) => e.id));
-  newIds.add(list.filter((e) => e.progress === 0).map((e) => e.id));
+  if (fresh.length) {
+    changeAddedAt((next) => fresh.forEach((e) => next.set(e.id, at)));
+  }
 }
 
 /** Takes feed episodes out of the Inbox (their show was unsubscribed). */
 export function removeFromInbox(list: Episode[]): void {
-  const ids = list.map((e) => e.id);
-  inboxIds.remove(ids);
-  newIds.remove(ids);
+  inboxIds.remove(list.map((e) => e.id));
+  if (list.some((e) => addedAt.value.has(e.id))) {
+    changeAddedAt((next) => list.forEach((e) => next.delete(e.id)));
+  }
 }
 
 /** An episode stops being new once it's played or archived. */
 export function markSeen(id: string): void {
-  newIds.remove([id]);
+  if (addedAt.value.has(id)) changeAddedAt((next) => next.delete(id));
 }
 
 /** Archives an episode, or brings it back; archiving ends its being new. */
@@ -216,8 +260,10 @@ export function installSamples(samples: Samples): void {
   }
   featured.value = samples.featured;
   episodes.value = samples.episodes;
-  newIds.ids.value = new Set(
-    samples.episodes.filter((e) => e.progress === 0).map((e) => e.id),
+  // New, as if just put in the Inbox.
+  const now = Date.now();
+  addedAt.value = new Map(
+    samples.episodes.filter((e) => e.progress === 0).map((e) => [e.id, now]),
   );
   catalog.value = Map.groupBy(samples.catalog, (e) => e.showId);
   downloads.ids.value = new Set(samples.downloaded);
@@ -271,7 +317,7 @@ export function inboxWithin(days: number, now = Date.now()): Episode[] {
   const cutoff = now - days * DAY_MS;
   return inboxAll.value.filter((e) =>
     e.publishedAt.getTime() >= cutoff || isStarted(e) ||
-    newIds.ids.value.has(e.id)
+    newIds.value.has(e.id)
   );
 }
 
@@ -282,7 +328,7 @@ export const inbox = computed(() => inboxWithin(INBOX_DAYS));
 export const newByShow = computed(() => {
   const counts = new Map<string, number>();
   for (const e of inbox.value) {
-    if (!newIds.ids.value.has(e.id)) continue;
+    if (!newIds.value.has(e.id)) continue;
     counts.set(e.showId, (counts.get(e.showId) ?? 0) + 1);
   }
   return counts;
@@ -401,7 +447,7 @@ export function findEpisode(id: string | undefined): Episode | undefined {
 /**
  * For subscriptions made before the Inbox kept its own list of episodes
  * (when it showed every recent episode of a subscribed show): puts in what
- * it showed then, and marks new what it counted as new.
+ * it showed then.
  */
 function adoptOldInbox(now = Date.now()): void {
   const shown = [...savedShows.value.keys()]
@@ -412,18 +458,44 @@ function adoptOldInbox(now = Date.now()): void {
     );
   if (!shown.length) return;
   inboxIds.add(shown.map((e) => e.id));
-  newIds.add(
-    releasedRecently(shown, now)
-      .filter((e) => e.progress === 0 && !archived.ids.value.has(e.id))
-      .map((e) => e.id),
+  noteJustOut(shown, now);
+}
+
+/**
+ * For episodes in the Inbox from before it was noted when each was put in:
+ * those out in the last 24 hours are taken to have been put in as they came
+ * out (so they are new for what is left of their day). Not those played or
+ * archived.
+ */
+function noteJustOut(list: Episode[], now = Date.now()): void {
+  const just = list.filter((e) =>
+    e.publishedAt.getTime() > now - DAY_MS && e.progress === 0 &&
+    !archived.ids.value.has(e.id)
   );
+  changeAddedAt((next) =>
+    just.forEach((e) => next.set(e.id, e.publishedAt.getTime()))
+  );
+}
+
+/**
+ * For an Inbox from when "new" was a mark that stayed until an episode was
+ * played or archived: of the episodes so marked, those just out are noted
+ * as put in then; the mark itself is forgotten.
+ */
+async function adoptOldNew(): Promise<void> {
+  const marked = new Set(await store.get<string[]>("new") ?? []);
+  noteJustOut(inboxAll.value.filter((e) => marked.has(e.id)));
+  void store.del("new");
 }
 
 /** Restores persisted state from IndexedDB. */
 export async function loadState(): Promise<void> {
-  const [hadInbox] = await Promise.all([
+  const [hadInbox, hadAdded] = await Promise.all([
     inboxIds.load(),
-    newIds.load(),
+    store.get<Record<string, number>>(ADDED_KEY).then((saved) => {
+      if (saved) addedAt.value = new Map(Object.entries(saved));
+      return !!saved;
+    }),
     downloads.load(),
     favorites.load(),
     queue.load(),
@@ -448,6 +520,7 @@ export async function loadState(): Promise<void> {
     [...next].map(([id, list]) => [id, list.map(withProgress)]),
   );
   if (!hadInbox) adoptOldInbox();
+  if (!hadAdded) await adoptOldNew();
   // Subscriptions made before a show's bell did anything have it off, not
   // by choice: once, they are all turned on, as a new subscription's is.
   if (!await store.get<boolean>(BELLS_KEY)) {

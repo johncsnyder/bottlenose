@@ -109,7 +109,7 @@ export function ShowDetail({ show }: { show: Show }) {
       feed={feedState.status}
       currentId={currentId}
       playing={playing.value}
-      newIds={newIds.ids.value}
+      newIds={newIds.value}
       // The Inbox only lists subscribed shows' episodes.
       inboxIds={subscriptions.ids.value.has(show.id) && !isSampleShow(show.id)
         ? inboxIds.ids.value
