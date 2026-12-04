@@ -5,7 +5,7 @@ import { phoneWidth } from "./stories_frame.tsx";
 import { TransportControls } from "./transport_controls.tsx";
 
 type Props = Parameters<typeof TransportControls>[0];
-const SPEEDS = [1, 1.25, 1.5, 1.75, 2, 0.8];
+const SPEEDS = [0.8, 1, 1.25, 1.5, 1.75, 2];
 
 const meta: Meta<typeof TransportControls> = {
   title: "Components/TransportControls",
@@ -16,7 +16,7 @@ const meta: Meta<typeof TransportControls> = {
     bufferingStyle: "pulse",
     speed: 1,
     hasNext: true,
-    onCycleSpeed: fn(),
+    onOpenSpeed: fn(),
     onSkip: fn(),
     onTogglePlay: fn(),
     onNext: fn(),
@@ -36,8 +36,9 @@ const meta: Meta<typeof TransportControls> = {
           args.onTogglePlay();
           update({ playing: !args.playing });
         }}
-        onCycleSpeed={() => {
-          args.onCycleSpeed();
+        onOpenSpeed={() => {
+          args.onOpenSpeed();
+          // Stands in for the menu: goes on to the next speed.
           const next = (SPEEDS.indexOf(args.speed) + 1) % SPEEDS.length;
           update({ speed: SPEEDS[next] });
         }}

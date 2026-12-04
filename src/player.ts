@@ -25,14 +25,15 @@ import {
 } from "./state.ts";
 import * as store from "./store.ts";
 
-export const SPEEDS = [1, 1.25, 1.5, 1.75, 2, 0.8];
+/** The speeds there are to play at, as multiples of normal, slowest first. */
+export const SPEEDS = [0.8, 1, 1.25, 1.5, 1.75, 2];
 /** Kept as the episode in the player once the user has emptied it. */
 const NOTHING = "";
 
 const nowPlayingId = signal<string | undefined>(undefined);
 export const nowPlaying = computed(() => findEpisode(nowPlayingId.value));
 export const playing = signal(false);
-export const speed = signal(SPEEDS[0]);
+export const speed = signal(1);
 /** Whether the full-screen Now Playing view is open. */
 export const playerOpen = signal(false);
 
@@ -444,10 +445,6 @@ export function togglePlayed(e: Episode): void {
   if (nowPlayingId.value === e.id && playing.value) togglePlay();
   setProgress(e.id, e.progress >= 1 ? 0 : 1);
   void saveProgress();
-}
-
-export function cycleSpeed(): void {
-  setSpeed(SPEEDS[(SPEEDS.indexOf(speed.value) + 1) % SPEEDS.length]);
 }
 
 /** Plays at `value` times normal speed, if that's one of `SPEEDS`. */

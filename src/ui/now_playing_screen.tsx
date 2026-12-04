@@ -62,7 +62,7 @@ export function NowPlayingScreen(
     onScrub,
     onScrubEnd,
     onSkip,
-    onCycleSpeed,
+    onOpenSpeed,
     onTogglePlay,
     onNext,
   }: {
@@ -119,7 +119,8 @@ export function NowPlayingScreen(
     onScrubEnd: () => void;
     /** Moves by a number of seconds (negative goes back). */
     onSkip: (seconds: number) => void;
-    onCycleSpeed: () => void;
+    /** Opens the menu of playback speeds. */
+    onOpenSpeed: () => void;
     onTogglePlay: () => void;
     onNext: () => void;
   },
@@ -269,7 +270,7 @@ export function NowPlayingScreen(
           buffering={buffering}
           speed={speed}
           hasNext={hasNext}
-          onCycleSpeed={onCycleSpeed}
+          onOpenSpeed={onOpenSpeed}
           onSkip={onSkip}
           onTogglePlay={onTogglePlay}
           onNext={onNext}
