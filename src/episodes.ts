@@ -43,12 +43,19 @@ export interface Episode {
 export const isPlayed = (e: Episode) => e.progress >= 1;
 export const isStarted = (e: Episode) => e.progress > 0 && e.progress < 1;
 
-export type Filter = "all" | "unplayed" | "downloaded" | "archived";
+export type Filter =
+  | "all"
+  | "unplayed"
+  | "downloaded"
+  | "favorites"
+  | "archived";
 
-export const FILTERS: { id: Filter; label: string }[] = [
+/** The Inbox's filters. One with an `icon` is shown as that, not its name. */
+export const FILTERS: { id: Filter; label: string; icon?: string }[] = [
   { id: "all", label: "All" },
   { id: "unplayed", label: "Unplayed" },
   { id: "downloaded", label: "Offline" },
+  { id: "favorites", label: "Favorites", icon: "star" },
   { id: "archived", label: "Archived" },
 ];
 
@@ -73,6 +80,7 @@ export function matchesFilter(
   filter: Filter,
   downloaded: ReadonlySet<string>,
   archived: ReadonlySet<string> = new Set(),
+  favorites: ReadonlySet<string> = new Set(),
 ): boolean {
   if (archived.has(e.id)) return filter === "archived";
   switch (filter) {
@@ -80,6 +88,8 @@ export function matchesFilter(
       return e.progress === 0;
     case "downloaded":
       return downloaded.has(e.id);
+    case "favorites":
+      return favorites.has(e.id);
     case "archived":
       return false;
     case "all":

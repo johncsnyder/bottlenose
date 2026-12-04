@@ -133,6 +133,13 @@ body {
   white-space: nowrap;
   color: var(--on-surface);
 }
+/* One that is an icon, not a word: narrower, the icon the text's size. */
+.filter-chips > .chip.icon {
+  --_padding: 0.75rem;
+}
+.filter-chips > .chip.icon > i {
+  --_size: 1.25rem;
+}
 :is(.filter-chips, .theme-options) > .chip.selected {
   border-color: var(--primary);
   background: var(--primary);

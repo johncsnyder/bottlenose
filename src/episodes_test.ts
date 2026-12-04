@@ -36,6 +36,21 @@ Deno.test("matchesFilter", () => {
   assertEquals(matchesFilter(ep({ id: "a" }), "downloaded", dl), true);
   assertEquals(matchesFilter(ep({ id: "b" }), "downloaded", dl), false);
   assertEquals(matchesFilter(ep({ progress: 0.5 }), "unplayed", dl), false);
+  const none = new Set<string>();
+  const fav = new Set(["a"]);
+  assertEquals(
+    matchesFilter(ep({ id: "a" }), "favorites", dl, none, fav),
+    true,
+  );
+  assertEquals(
+    matchesFilter(ep({ id: "b" }), "favorites", dl, none, fav),
+    false,
+  );
+  // Put away, a favorite is under Archived like any other.
+  assertEquals(
+    matchesFilter(ep({ id: "a" }), "favorites", dl, fav, fav),
+    false,
+  );
 });
 
 Deno.test("matchesFilter keeps archived episodes to the Archived filter", () => {
