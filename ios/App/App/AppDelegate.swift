@@ -15,6 +15,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         } catch {
             print("Audio session: \(error)")
         }
+        // Looking for new episodes while the app isn't in view.
+        BackgroundRefresh.register()
         return true
     }
 

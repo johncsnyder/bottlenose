@@ -5,12 +5,15 @@
  * While the app is open, it refreshes when one is due: as it opens, as it
  * comes back into view, and as time passes with it in view.
  *
- * While it isn't running, the Android app has new episodes looked for in the
- * background (RefreshWorker.java) and tells of them. That isn't a refresh:
- * the episodes come into the Inbox when the app is next opened and does one.
- * It only has something to do for shows with their bell on, since telling of
- * new episodes is all it does. It is told here what to look at and how
- * often, whenever that changes.
+ * While it isn't in view, the Android and iOS apps have new episodes looked
+ * for in the background (RefreshWorker.java, BackgroundRefresh.swift) and
+ * tell of them. That isn't a refresh: the episodes come into the Inbox when
+ * the app is next opened and does one. It only has something to do for shows
+ * with their bell on, since telling of new episodes is all it does. It is
+ * told here what to look at and how often, whenever that changes.
+ *
+ * How often is the least wait between looks. Android keeps close to it; iOS
+ * looks when it sees fit, more often the more the app is used.
  */
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import type { PluginListenerHandle } from "@capacitor/core";
@@ -74,9 +77,12 @@ interface RefreshPlugin {
   ): Promise<PluginListenerHandle>;
 }
 
-/** Keeps the background's looking in step with the app, in the Android app. */
+/** Keeps the background's looking in step with the app, in the apps. */
 function startBackground(ready: Promise<unknown>): void {
   const plugin = registerPlugin<RefreshPlugin>("Refresh");
+  // (From the Android app. In the iOS app a tap on one of the background's
+  // notifications is heard as a tap on one of the app's own is: see
+  // episode_notices.ts.)
   void plugin.addListener("open", ({ episodeId }) => {
     void ready.then(() => openEpisodeNotice(episodeId));
   });
@@ -118,8 +124,8 @@ function startBackground(ready: Promise<unknown>): void {
  * and episodes are loaded.
  */
 export async function startAutoRefresh(ready: Promise<unknown>): Promise<void> {
-  // Only the Android app looks for episodes in the background, so far.
-  if (Capacitor.getPlatform() === "android") startBackground(ready);
+  // The apps look for episodes in the background; a web page can't.
+  if (Capacitor.isNativePlatform()) startBackground(ready);
   const saved = await store.get<number>(KEY).catch(() => undefined);
   if (saved !== undefined && REFRESH_CHOICES.some((c) => c.minutes === saved)) {
     refreshEvery.value = saved;

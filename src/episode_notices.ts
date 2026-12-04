@@ -1,11 +1,13 @@
 /**
- * Notifications of new episodes, in the Android app: one for each episode a
- * refresh brings into the Inbox, of the shows whose bell is on (on a show's
- * page), unless they've been turned off altogether (in More). Tapping one opens the app at that episode in Now Playing, without
- * starting it.
+ * Notifications of new episodes, in the Android and iOS apps: one for each
+ * episode a refresh brings into the Inbox, of the shows whose bell is on (on
+ * a show's page), unless they've been turned off altogether (in More).
+ * Tapping one opens the app at that episode in Now Playing, without starting
+ * it.
  *
- * They are the app's own (made on the device, when it refreshes), not sent
- * from a server: nothing arrives while the app isn't running.
+ * They are the app's own (made on the device), not sent from a server. While
+ * the app isn't in view they are made by its looking for new episodes in the
+ * background (see auto_refresh.ts), and a tap on one of those comes here too.
  */
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
@@ -15,16 +17,16 @@ import { cue, openPlayer } from "./player.ts";
 import { findEpisode, findShow, notify } from "./state.ts";
 import * as store from "./store.ts";
 
-/** The channel they are posted on: what Android's settings call them. */
+/** The channel they are posted on: what Android's settings call them. (iOS has none.) */
 const CHANNEL = "new-episodes";
-/** Bundles them together in the notification shade. */
+/** Bundles them together, in Android's notification shade and on iOS. */
 const GROUP = "new-episodes";
 /** The icon in the status bar (the dolphin, as for playback). */
 const ICON = "ic_playback_notification";
 
 const native = Capacitor.isNativePlatform();
 
-/** Whether this is somewhere new episodes can be told of (the Android app). */
+/** Whether this is somewhere new episodes can be told of (the apps). */
 export const canNotify = native;
 
 const KEY = "notices";
@@ -65,7 +67,7 @@ export function askToNotify(): void {
  */
 export async function announce(arrived: Episode[]): Promise<void> {
   if (!native || !noticesOn.value) return;
-  // Not those already told of in the background (RefreshWorker.java).
+  // Not those already told of in the background (see auto_refresh.ts).
   const told = new Set(
     await registerPlugin<{ told(): Promise<{ episodes: string[] }> }>(
       "Refresh",
@@ -83,6 +85,7 @@ export async function announce(arrived: Episode[]): Promise<void> {
         body: e.title,
         channelId: CHANNEL,
         group: GROUP,
+        threadIdentifier: GROUP,
         smallIcon: ICON,
         extra: { episodeId: e.id },
         // Shown now, not at a set time: no alarm, and none to be allowed.
@@ -127,13 +130,16 @@ export function startEpisodeNotices(ready: Promise<unknown>): void {
   void store.get<boolean>(KEY).then((on) => {
     if (on === false) noticesOn.value = false;
   });
-  LocalNotifications.createChannel({
-    id: CHANNEL,
-    name: "New episodes",
-    description: "Episodes that have come into your Inbox",
-    importance: 3,
-    visibility: 1,
-  }).catch((err) => console.warn("Notification channel:", err));
+  // Android's; iOS has no channels, and says so.
+  if (Capacitor.getPlatform() === "android") {
+    LocalNotifications.createChannel({
+      id: CHANNEL,
+      name: "New episodes",
+      description: "Episodes that have come into your Inbox",
+      importance: 3,
+      visibility: 1,
+    }).catch((err) => console.warn("Notification channel:", err));
+  }
   void LocalNotifications.addListener(
     "localNotificationActionPerformed",
     ({ notification }) => {
