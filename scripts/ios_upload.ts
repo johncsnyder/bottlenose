@@ -8,7 +8,8 @@
  * It needs Xcode, signed in to the Apple account of the team the project
  * names (Settings > Accounts): Xcode makes the certificate and profile the
  * upload is signed with. Each upload needs a build number higher than the
- * last (CURRENT_PROJECT_VERSION in the Xcode project).
+ * last (CURRENT_PROJECT_VERSION in the Xcode project): `deno task bump`
+ * raises it, with the app's version.
  *
  * The archive is built unsigned and signed when it's exported: signing it
  * as it's built wants a development profile, which Apple only makes for a

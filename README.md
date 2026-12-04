@@ -90,7 +90,8 @@ it before publishing a new version:
 deno task bump        # 0.1.0 -> 0.1.1; or: deno task bump minor, bump major
 ```
 
-That also updates the Android project's version.
+That also updates the Android and iOS projects' versions, and raises the Android
+version code and the iOS build number by one.
 
 Pushing a new version to `main` also builds the Android app, signs it and
 publishes the APK as a

@@ -28,10 +28,17 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<!-- Audio keeps playing with the app in the background, or the screen off. -->
+	<!-- The task that looks for new episodes in the background (BackgroundRefresh.swift). -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>app.bottlenose.refresh</string>
+	</array>
+	<!-- Audio keeps playing with the app in the background, or the screen off;
+	     and new episodes are looked for there (fetch). -->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
+		<string>fetch</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
