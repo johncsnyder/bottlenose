@@ -18,6 +18,7 @@ import {
   savedShows,
   setCatalog,
   showOf,
+  showUpdatedAt,
   subscriptions,
 } from "./state.ts";
 import {
@@ -25,7 +26,9 @@ import {
   CATEGORIES,
   inCategory,
   matchesQuery,
+  nextShowSort,
   type Show,
+  sortShows,
 } from "./shows.ts";
 
 Deno.test("every sample episode and subscription has a show", () => {
@@ -132,4 +135,40 @@ Deno.test("artworkFor picks the thumbnail for lists and the full cover otherwise
   const local = { ...show, artworkLocal: { small: "blob:s" } };
   assertEquals(artworkFor(local, "small"), "blob:s");
   assertEquals(artworkFor(local, "large"), `${apple}/600x600bb.jpg`);
+});
+
+Deno.test("sortShows orders by name or by the newest episode", () => {
+  const base = getShow("pocket-science")!;
+  const named = (id: string, name: string): Show => ({ ...base, id, name });
+  const shows = [
+    named("d", "the daily"),
+    named("a", "An Arm and a Leg"),
+    named("s", "Serial"),
+    named("n", "99% Invisible"),
+    named("r", "Radiolab"),
+  ];
+  const ids = (list: Show[]) => list.map((s) => s.id).join("");
+  // Filed without "The" or "An", whatever the case; numbers first.
+  assertEquals(ids(sortShows(shows, "az", () => 0)), "nadrs");
+  assertEquals(ids(sortShows(shows, "za", () => 0)), "srdan");
+  // The newest episode first; those with none known stay as they came, last.
+  const at: Record<string, number> = { s: 30, r: 10, a: 20 };
+  assertEquals(ids(sortShows(shows, "updated", (s) => at[s.id] ?? 0)), "sardn");
+  assertEquals(ids(shows), "dasnr");
+  // Stepped through, round to the first again.
+  assertEquals(
+    [nextShowSort("updated"), nextShowSort("az"), nextShowSort("za")],
+    ["az", "za", "updated"],
+  );
+});
+
+Deno.test("showUpdatedAt is each show's newest episode, Inbox or catalog", () => {
+  const show = getShow("pocket-science")!;
+  const all = [...SAMPLE_EPISODES, ...SAMPLE_CATALOG]
+    .filter((e) => e.showId === show.id);
+  assert(all.length > 0);
+  assertEquals(
+    showUpdatedAt.value.get(show.id),
+    Math.max(...all.map((e) => e.publishedAt.getTime())),
+  );
 });

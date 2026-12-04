@@ -11,7 +11,7 @@ import {
   isStarted,
   releasedRecently,
 } from "./episodes.ts";
-import type { Show } from "./shows.ts";
+import { type Show, SHOW_SORTS, type ShowSort } from "./shows.ts";
 import * as store from "./store.ts";
 
 export type Tab = "home" | "queue" | "inbox" | "shows" | "more";
@@ -22,6 +22,29 @@ export const tab = signal<Tab>("inbox");
 export const showsQuery = signal("");
 export const exploreCategory = signal("All");
 export const exploreOpen = signal(false);
+
+const SHOWS_SORT_KEY = "showsSort";
+
+function savedShowsSort(): ShowSort {
+  try {
+    const value = localStorage.getItem(SHOWS_SORT_KEY);
+    return SHOW_SORTS.find((s) => s.id === value)?.id ?? "updated";
+  } catch {
+    return "updated"; // storage is off limits (private browsing, say)
+  }
+}
+
+/** The order "Your shows" is listed in: kept from one visit to the next. */
+export const showsSort = signal<ShowSort>(savedShowsSort());
+
+export function setShowsSort(sort: ShowSort): void {
+  showsSort.value = sort;
+  try {
+    localStorage.setItem(SHOWS_SORT_KEY, sort);
+  } catch {
+    // Not kept, then: it lasts until the app is closed.
+  }
+}
 
 /** The show whose page is open (see openShow in show_detail.tsx). */
 export const detailShow = signal<Show | undefined>(undefined);
@@ -263,6 +286,21 @@ export const newByShow = computed(() => {
     counts.set(e.showId, (counts.get(e.showId) ?? 0) + 1);
   }
   return counts;
+});
+
+/**
+ * When each show's newest episode came out (ms), by show id: of every
+ * episode known, in the Inbox or on the show's page.
+ */
+export const showUpdatedAt = computed(() => {
+  const newest = new Map<string, number>();
+  const see = (e: Episode) => {
+    const at = e.publishedAt.getTime();
+    if (at > (newest.get(e.showId) ?? 0)) newest.set(e.showId, at);
+  };
+  episodes.value.forEach(see);
+  for (const list of catalog.value.values()) list.forEach(see);
+  return newest;
 });
 
 /** Every episode of a show we know about (Inbox and catalog), unsorted. */

@@ -83,3 +83,44 @@ export function matchesQuery(s: Show, query: string): boolean {
 
 export const inCategory = (s: Show, category: string) =>
   category === "All" || s.category === category;
+
+/** The orders "Your shows" can be listed in. */
+export type ShowSort = "updated" | "az" | "za";
+
+/** Each order, with what to call it, in the order they are stepped through. */
+export const SHOW_SORTS: readonly { id: ShowSort; label: string }[] = [
+  { id: "updated", label: "Recently updated" },
+  { id: "az", label: "A–Z" },
+  { id: "za", label: "Z–A" },
+];
+
+/** The order after `sort`, going round. */
+export function nextShowSort(sort: ShowSort): ShowSort {
+  const at = SHOW_SORTS.findIndex((s) => s.id === sort);
+  return SHOW_SORTS[(at + 1) % SHOW_SORTS.length].id;
+}
+
+const byName = new Intl.Collator(undefined, {
+  sensitivity: "base",
+  numeric: true,
+});
+/** A show's name as it's filed: without a leading "The", "A" or "An". */
+const filedAs = (s: Show) => s.name.trim().replace(/^(the|an?)\s+/i, "");
+
+/**
+ * `shows` in the order `sort`: by name, or the show with the newest episode
+ * first. `updatedAt` says when a show's newest episode came out (ms); shows
+ * that tie, or have no episodes known, keep the order they came in.
+ */
+export function sortShows(
+  shows: readonly Show[],
+  sort: ShowSort,
+  updatedAt: (show: Show) => number,
+): Show[] {
+  const sorted = [...shows];
+  if (sort === "updated") {
+    return sorted.sort((a, b) => updatedAt(b) - updatedAt(a));
+  }
+  sorted.sort((a, b) => byName.compare(filedAs(a), filedAs(b)));
+  return sort === "za" ? sorted.reverse() : sorted;
+}
