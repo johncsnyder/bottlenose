@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { toggleArchive } from "./archive.ts";
+import { archive, toggleArchive } from "./archive.ts";
 import { type Episode, groupByRecency, matchesFilter } from "./episodes.ts";
 import { fuzzySearch } from "./fuzzy.ts";
 import {
@@ -235,7 +235,9 @@ export function Inbox() {
         const allArchived = picked.every((e) => ids.has(e.id));
         const targets = picked.filter((e) => allArchived || !ids.has(e.id));
         afterSelection(() => {
-          for (const e of targets) toggleArchive(e);
+          // Brought back one by one; archived together, to be undone so.
+          if (allArchived) targets.forEach(toggleArchive);
+          else archive(targets);
         });
       }}
     />

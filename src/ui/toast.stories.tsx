@@ -26,3 +26,8 @@ export const DownloadNotSupported: StoryObj<typeof Toast> = {
 export const Short: StoryObj<typeof Toast> = {
   args: { message: "Couldn’t download. Check your connection." },
 };
+
+/** With something to do about it: the button beside the message. */
+export const WithUndo: StoryObj<typeof Toast> = {
+  args: { message: "Episode archived", action: "Undo" },
+};

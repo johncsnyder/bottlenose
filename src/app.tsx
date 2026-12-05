@@ -26,7 +26,7 @@ import {
   playing,
   togglePlay,
 } from "./player.ts";
-import { notice } from "./library.ts";
+import { dismissNotice, notice } from "./library.ts";
 import { back, backToRoot } from "./nav.ts";
 import { ShowDetail } from "./show_detail.tsx";
 import { ShowsTab } from "./shows_tab.tsx";
@@ -204,9 +204,25 @@ function Nav() {
   );
 }
 
-/** A passing message (a failed download), above the mini player and nav. */
+/**
+ * A passing message (a failed download; an episode archived, with a way to
+ * undo it), above the mini player and nav.
+ */
 function Notice() {
-  return notice.value ? <Toast message={notice.value} /> : null;
+  const said = notice.value;
+  if (!said) return null;
+  const { message, action } = said;
+  return (
+    <Toast
+      message={message}
+      action={action?.label}
+      // Done once: the notice goes as it's done.
+      onAction={() => {
+        dismissNotice();
+        action?.run();
+      }}
+    />
+  );
 }
 
 function Mini() {

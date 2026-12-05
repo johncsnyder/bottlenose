@@ -451,6 +451,30 @@ button.sheet-action:disabled {
   box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.25);
   animation: toast-in 0.2s ease-out;
 }
+.toast > p {
+  margin: 0;
+}
+/* With a button beside the message ("Undo"): it can be pressed, though the
+   rest of the toast's row lets presses through to what is under it. */
+.toast.with-action {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.25rem 0.25rem 1rem;
+  pointer-events: auto;
+}
+button.toast-action {
+  --_size: 2.5rem;
+  --_padding: 0.75rem;
+  margin: 0;
+  flex-shrink: 0;
+  border-radius: 0.5rem;
+  background: none;
+  box-shadow: none;
+  color: var(--primary);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
 @keyframes toast-in {
   from {
     opacity: 0;
