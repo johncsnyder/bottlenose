@@ -2310,7 +2310,7 @@ button.queue-remove:is(:active, .active) {
 .peaceful-dolphin {
   width: 7rem;
   height: 7rem;
-  background: url("peaceful-dolphin.png") center / contain no-repeat;
+  background: url("peaceful-dolphin.webp") center / contain no-repeat;
 }
 body.dark :is(.peaceful-dolphin, .margarita-dolphin, .happy-dolphin) {
   filter: drop-shadow(0 0 0.5rem rgb(110 165 225 / 0.55));
@@ -2331,7 +2331,7 @@ body.dark :is(.peaceful-dolphin, .margarita-dolphin, .happy-dolphin) {
   /* Wider than the Queue's dolphin, to look its size: this one is lying down. */
   width: 9rem;
   aspect-ratio: 400 / 241;
-  background: url("margarita-dolphin.png") center / contain no-repeat;
+  background: url("margarita-dolphin.webp") center / contain no-repeat;
 }
 /* The dolphin leaping, in headphones: after the last episode in the Queue. */
 .happy-dolphin {
@@ -2339,7 +2339,7 @@ body.dark :is(.peaceful-dolphin, .margarita-dolphin, .happy-dolphin) {
      has room round it, for the splashes. */
   width: 8.5rem;
   height: 8.5rem;
-  background: url("happy-dolphin.png") center / contain no-repeat;
+  background: url("happy-dolphin.webp") center / contain no-repeat;
 }
 
 /* The end of the Inbox's list: the same dolphin, and a word. Likewise the
