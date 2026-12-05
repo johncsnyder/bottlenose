@@ -32,6 +32,9 @@ const meta: Meta<typeof QueueScreen> = {
     onRemove: fn(),
     onMove: fn(),
     onClear: fn(),
+    onOpenMenu: fn(),
+    onCloseMenu: fn(),
+    onDownloadAll: fn(),
   },
   argTypes: { current: { control: false }, items: { control: false } },
   // Stands in for the app: playing, removing, reordering and clearing
@@ -67,9 +70,27 @@ const meta: Meta<typeof QueueScreen> = {
           items.splice(to, 0, e);
           update({ items });
         }}
+        onOpenMenu={() => {
+          args.onOpenMenu();
+          update({ menu: true });
+        }}
+        onCloseMenu={() => {
+          args.onCloseMenu();
+          update({ menu: false });
+        }}
+        onDownloadAll={() => {
+          args.onDownloadAll();
+          update({
+            menu: false,
+            savedIds: new Set([
+              ...args.savedIds,
+              ...args.items.map((e) => e.id),
+            ]),
+          });
+        }}
         onClear={() => {
           args.onClear();
-          update({ items: [] });
+          update({ items: [], menu: false });
         }}
       />
     );
@@ -92,6 +113,9 @@ export const Downloading: Story = {
     pendingIds: new Set([EPISODES[1].id]),
   },
 };
+
+/** The header's "more" button opens the queue's own menu. */
+export const MenuOpen: Story = { args: { menu: true } };
 
 /** Nothing queued: the peaceful dolphin, and where episodes come from. */
 export const Empty: Story = { args: { items: [] } };

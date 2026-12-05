@@ -16,7 +16,14 @@ const meta: Meta<typeof EpisodeMenu> = {
     onPlay: fn(),
     onToggleDownload: fn(),
     onShare: fn(),
+    onQueueNext: fn(),
+    onQueueLast: fn(),
+    onRemoveFromQueue: fn(),
+    onTogglePlayed: fn(),
+    onToggleFavorite: fn(),
     onToggleArchive: fn(),
+    onToggleInbox: fn(),
+    onOpenShow: fn(),
   },
   argTypes: {
     show: { control: false },
@@ -26,7 +33,7 @@ const meta: Meta<typeof EpisodeMenu> = {
     },
   },
   // The sheet covers the app, so it's shown in an (empty) phone-sized one.
-  parameters: { phoneHeight: "420px" },
+  parameters: { phoneHeight: "720px" },
   decorators: [phone],
 };
 export default meta;
@@ -46,5 +53,26 @@ export const Downloading: Story = { args: { downloadProgress: 0.4 } };
 /** Queued behind other downloads: the action waits, and can't be pressed. */
 export const DownloadPending: Story = { args: { downloadPending: true } };
 
-/** An archived episode: the last action brings it back. */
+/** An archived episode: its action brings it back. */
 export const Archived: Story = { args: { archived: true } };
+
+/** In the queue: one action takes it out, in place of the two to add it. */
+export const Queued: Story = { args: { queued: true } };
+
+/**
+ * As Now Playing has it: only what the player's own buttons don't do, with
+ * the way to the episode's page and its show's.
+ */
+export const FromThePlayer: Story = {
+  args: {
+    onPlay: undefined,
+    onShare: undefined,
+    onQueueNext: undefined,
+    onQueueLast: undefined,
+    onRemoveFromQueue: undefined,
+    onToggleFavorite: undefined,
+    onToggleArchive: undefined,
+    onToggleInbox: undefined,
+    onOpenEpisode: fn(),
+  },
+};

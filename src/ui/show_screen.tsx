@@ -50,10 +50,13 @@ export function ShowScreen(
     onOpenMenu,
     onCloseMenu,
     onShareShow,
+    unplayedCount,
+    onMarkAllPlayed,
     onOpenShowMenu,
     onCloseShowMenu,
     onShare,
     onToggleQueue,
+    onQueue,
     onTogglePlayed,
     onToggleFavorite,
   }: {
@@ -115,10 +118,16 @@ export function ShowScreen(
     onOpenMenu: (e: Episode) => void;
     onCloseMenu: () => void;
     onShareShow: () => void;
+    /** How many of all the show's episodes aren't played, for its menu. */
+    unplayedCount: number;
+    /** Marks every episode of the show played. */
+    onMarkAllPlayed: () => void;
     onOpenShowMenu: () => void;
     onCloseShowMenu: () => void;
     onShare: (e: Episode) => void;
     onToggleQueue: (e: Episode) => void;
+    /** Queues the episode to play next, or after everything else queued. */
+    onQueue: (e: Episode, where: "next" | "last") => void;
     /** Marks the episode played, or unplayed if it already is. */
     onTogglePlayed: (e: Episode) => void;
     onToggleFavorite: (e: Episode) => void;
@@ -293,6 +302,11 @@ export function ShowScreen(
             onCloseShowMenu();
             onShareShow();
           }}
+          unplayed={unplayedCount}
+          onMarkAllPlayed={() => {
+            onCloseShowMenu();
+            onMarkAllPlayed();
+          }}
         />
       )}
 
@@ -312,7 +326,9 @@ export function ShowScreen(
           onToggleDownload={fromMenu(onToggleDownload)}
           onShare={fromMenu(onShare)}
           onToggleInbox={inboxIds && fromMenu(onToggleInbox)}
-          onToggleQueue={fromMenu(onToggleQueue)}
+          onQueueNext={fromMenu((e) => onQueue(e, "next"))}
+          onQueueLast={fromMenu((e) => onQueue(e, "last"))}
+          onRemoveFromQueue={fromMenu(onToggleQueue)}
           onTogglePlayed={fromMenu(onTogglePlayed)}
           onToggleFavorite={fromMenu(onToggleFavorite)}
         />

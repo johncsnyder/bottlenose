@@ -26,6 +26,10 @@ const meta: Meta<typeof EpisodeScreen> = {
     onPlay: fn(),
     onToggleDownload: fn(),
     onToggleQueue: fn(),
+    onQueue: fn(),
+    onToggleInbox: fn(),
+    onOpenMenu: fn(),
+    onCloseMenu: fn(),
     onTogglePlayed: fn(),
     onToggleFavorite: fn(),
   },
@@ -100,6 +104,9 @@ export const Downloading: Story = { args: { downloadProgress: 0.4 } };
 export const QueuedAndFavorite: Story = {
   args: { queued: true, favorite: true },
 };
+
+/** The header's "more" button opens the episode's menu over the page. */
+export const MenuOpen: Story = { args: { menu: true, inInbox: true } };
 
 /** A feed that gives no season or episode number, size or notes. */
 export const Bare: Story = {

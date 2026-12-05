@@ -8,6 +8,7 @@ import {
   playLabel,
 } from "../episodes.ts";
 import type { Show } from "../shows.ts";
+import { EpisodeMenu } from "./episode_menu.tsx";
 import { Notes } from "./notes.tsx";
 import { pulse } from "./pulse.ts";
 import { ShowArt } from "./show_art.tsx";
@@ -15,7 +16,8 @@ import { pulseTappedIcon } from "./pulse.ts";
 
 /**
  * An episode's page: its show, title and details, a play button, a row of
- * actions (download, queue, played, favorite) and the full show notes.
+ * actions (download, queue, played, favorite) and the full show notes. The
+ * header's "more" button opens the episode's menu of actions over the page.
  */
 export function EpisodeScreen(
   {
@@ -28,14 +30,20 @@ export function EpisodeScreen(
     downloadProgress,
     queued,
     favorite,
+    inInbox,
+    menu = false,
     onBack,
     onShare,
     onOpenShow,
     onPlay,
     onToggleDownload,
     onToggleQueue,
+    onQueue,
     onTogglePlayed,
     onToggleFavorite,
+    onToggleInbox,
+    onOpenMenu,
+    onCloseMenu,
   }: {
     episode: Episode;
     show: Show;
@@ -52,6 +60,13 @@ export function EpisodeScreen(
     /** Lined up to play next. */
     queued: boolean;
     favorite: boolean;
+    /**
+     * Whether the episode is in the Inbox. Leave unset where the Inbox
+     * doesn't apply: the menu's action for it is left out.
+     */
+    inInbox?: boolean;
+    /** The episode's menu of actions is open. */
+    menu?: boolean;
     onBack: () => void;
     onShare: () => void;
     onOpenShow: () => void;
@@ -62,6 +77,12 @@ export function EpisodeScreen(
     /** Marks the episode played, or unplayed if it already is. */
     onTogglePlayed: () => void;
     onToggleFavorite: () => void;
+    /** Queues the episode to play next, or after everything else queued. */
+    onQueue: (where: "next" | "last") => void;
+    /** Adds the episode to the Inbox, or takes it out. */
+    onToggleInbox: () => void;
+    onOpenMenu: () => void;
+    onCloseMenu: () => void;
   },
 ) {
   const isPlaying = current && playing;
@@ -93,6 +114,8 @@ export function EpisodeScreen(
           type="button"
           class="circle transparent"
           aria-label="More options"
+          aria-haspopup="dialog"
+          onClick={onOpenMenu}
         >
           <i>more_vert</i>
         </button>
@@ -187,6 +210,30 @@ export function EpisodeScreen(
           </section>
         )}
       </main>
+
+      {menu && (
+        <EpisodeMenu
+          episode={e}
+          show={show}
+          saved={saved}
+          downloadProgress={downloadProgress}
+          inInbox={inInbox}
+          queued={queued}
+          played={played}
+          favorite={favorite}
+          onClose={onCloseMenu}
+          onPlay={current ? undefined : onPlay}
+          onToggleDownload={onToggleDownload}
+          onShare={onShare}
+          onToggleInbox={inInbox === undefined ? undefined : onToggleInbox}
+          onQueueNext={() => onQueue("next")}
+          onQueueLast={() => onQueue("last")}
+          onRemoveFromQueue={onToggleQueue}
+          onTogglePlayed={onTogglePlayed}
+          onToggleFavorite={onToggleFavorite}
+          onOpenShow={onOpenShow}
+        />
+      )}
     </>
   );
 }

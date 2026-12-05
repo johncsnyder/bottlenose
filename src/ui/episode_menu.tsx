@@ -5,11 +5,12 @@ import { sheetSwipe } from "./sheet_swipe.ts";
 
 /**
  * An episode's menu of actions, as a sheet that slides up over the screen:
- * play, save for offline (or remove, or cancel while it downloads) and
- * share, then whichever of the rest the screen offers: the queue, played,
- * favorite, archive, the Inbox. Each of those is left out when its handler
- * isn't given. Tapping outside the
- * sheet, swiping it down, or pressing Escape, closes it.
+ * save for offline (or remove, or cancel while it downloads), and whichever
+ * of the rest the screen offers: play, share, the queue (play next or last,
+ * or take it out), played, favorite, archive, the Inbox, and going to the
+ * episode's own page or its show's. Each of those is left out when its
+ * handler isn't given. Tapping outside the sheet, swiping it down, or
+ * pressing Escape, closes it.
  */
 export function EpisodeMenu(
   {
@@ -28,10 +29,14 @@ export function EpisodeMenu(
     onToggleDownload,
     onShare,
     onToggleInbox,
-    onToggleQueue,
+    onQueueNext,
+    onQueueLast,
+    onRemoveFromQueue,
     onTogglePlayed,
     onToggleFavorite,
     onToggleArchive,
+    onOpenEpisode,
+    onOpenShow,
   }: {
     episode: Episode;
     show: Show;
@@ -47,16 +52,25 @@ export function EpisodeMenu(
     favorite?: boolean;
     archived?: boolean;
     onClose: () => void;
-    onPlay: () => void;
+    onPlay?: () => void;
     onToggleDownload: () => void;
-    onShare: () => void;
+    onShare?: () => void;
     /** Adds the episode to the Inbox, or takes it out. */
     onToggleInbox?: () => void;
-    onToggleQueue?: () => void;
+    /** Queues the episode to play next. Offered while it isn't queued. */
+    onQueueNext?: () => void;
+    /** Queues the episode after everything else in the queue. Likewise. */
+    onQueueLast?: () => void;
+    /** Offered in place of those two while the episode is queued. */
+    onRemoveFromQueue?: () => void;
     /** Marks the episode played, or unplayed if it already is. */
     onTogglePlayed?: () => void;
     onToggleFavorite?: () => void;
     onToggleArchive?: () => void;
+    /** Opens the episode's own page. */
+    onOpenEpisode?: () => void;
+    /** Opens the page of the episode's show. */
+    onOpenShow?: () => void;
   },
 ) {
   const downloading = downloadProgress !== undefined;
@@ -71,6 +85,15 @@ export function EpisodeMenu(
         // Clicks inside the sheet aren't clicks on the scrim behind it.
         onClick={(ev) => ev.stopPropagation()}
         onKeyDown={(ev) => ev.key === "Escape" && onClose()}
+        // Focus starts on the first action, for keyboards and screen readers.
+        // Without scrolling: the sheet is still below the screen as it
+        // slides in, and focusing it would drag the whole app up to meet it.
+        // And only once, not on every re-render (a download's progress).
+        ref={(sheet) => {
+          if (sheet && !sheet.contains(document.activeElement)) {
+            sheet.querySelector("button")?.focus({ preventScroll: true });
+          }
+        }}
         {...sheetSwipe(onClose)}
       >
         <div class="sheet-head">
@@ -80,23 +103,12 @@ export function EpisodeMenu(
             <div class="sheet-title">{e.title}</div>
           </div>
         </div>
-        <button
-          type="button"
-          class="sheet-action"
-          // Focus starts on the first action, for keyboards and screen readers.
-          // Without scrolling: the sheet is still below the screen as it
-          // slides in, and focusing it would drag the whole app up to meet it.
-          // And only once, not on every re-render (a download's progress).
-          ref={(b) => {
-            if (b && !b.closest(".sheet")?.contains(document.activeElement)) {
-              b.focus({ preventScroll: true });
-            }
-          }}
-          onClick={onPlay}
-        >
-          <i class="fill">play_arrow</i>
-          <span>Play</span>
-        </button>
+        {onPlay && (
+          <button type="button" class="sheet-action" onClick={onPlay}>
+            <i class="fill">play_arrow</i>
+            <span>Play</span>
+          </button>
+        )}
         <button
           type="button"
           class="sheet-action"
@@ -120,14 +132,32 @@ export function EpisodeMenu(
               : "Save for offline"}
           </span>
         </button>
-        <button type="button" class="sheet-action" onClick={onShare}>
-          <i>share</i>
-          <span>Share</span>
-        </button>
-        {onToggleQueue && (
-          <button type="button" class="sheet-action" onClick={onToggleQueue}>
-            <i>{queued ? "playlist_add_check" : "playlist_add"}</i>
-            <span>{queued ? "Remove from queue" : "Add to queue"}</span>
+        {onShare && (
+          <button type="button" class="sheet-action" onClick={onShare}>
+            <i>share</i>
+            <span>Share</span>
+          </button>
+        )}
+        {!queued && onQueueNext && (
+          <button type="button" class="sheet-action" onClick={onQueueNext}>
+            <i>playlist_play</i>
+            <span>Play next</span>
+          </button>
+        )}
+        {!queued && onQueueLast && (
+          <button type="button" class="sheet-action" onClick={onQueueLast}>
+            <i>playlist_add</i>
+            <span>Play last</span>
+          </button>
+        )}
+        {queued && onRemoveFromQueue && (
+          <button
+            type="button"
+            class="sheet-action"
+            onClick={onRemoveFromQueue}
+          >
+            <i>playlist_remove</i>
+            <span>Remove from queue</span>
           </button>
         )}
         {onTogglePlayed && (
@@ -156,6 +186,18 @@ export function EpisodeMenu(
               {inInbox ? "inbox" : "move_to_inbox"}
             </i>
             <span>{inInbox ? "Remove from Inbox" : "Add to Inbox"}</span>
+          </button>
+        )}
+        {onOpenEpisode && (
+          <button type="button" class="sheet-action" onClick={onOpenEpisode}>
+            <i>article</i>
+            <span>Go to episode</span>
+          </button>
+        )}
+        {onOpenShow && (
+          <button type="button" class="sheet-action" onClick={onOpenShow}>
+            <i>podcasts</i>
+            <span>Go to show</span>
           </button>
         )}
       </div>

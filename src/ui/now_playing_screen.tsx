@@ -49,6 +49,7 @@ export function NowPlayingScreen(
     sleep,
     onOpenSleep,
     onShare,
+    onOpenMenu,
     downloaded,
     saved = false,
     downloadProgress,
@@ -86,6 +87,8 @@ export function NowPlayingScreen(
     onOpenSleep: () => void;
     /** Shares the episode. */
     onShare: () => void;
+    /** Opens the episode's menu of actions. */
+    onOpenMenu: () => void;
     /**
      * Fraction of the audio downloaded so far, 0..1, shown as a faint fill
      * on the scrubber; unset when there is no download to show.
@@ -177,8 +180,8 @@ export function NowPlayingScreen(
           type="button"
           class="circle transparent"
           aria-label="More options"
-          // Not built yet.
-          disabled
+          aria-haspopup="dialog"
+          onClick={onOpenMenu}
         >
           <i>more_vert</i>
         </button>

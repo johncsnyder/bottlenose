@@ -49,6 +49,8 @@ const inboxShell = (menu?: Episode) => (
       onShare={noop}
       onRemoveFromInbox={noop}
       onToggleQueue={noop}
+      onQueue={noop}
+      onOpenShow={noop}
       onTogglePlayed={noop}
       onToggleFavorite={noop}
       onToggleArchive={noop}
@@ -60,7 +62,15 @@ const inboxShell = (menu?: Episode) => (
       onOpenSelectionMenu={noop}
       onToggleDownloadSelected={noop}
       onToggleArchiveSelected={noop}
+      onToggleQueueSelected={noop}
+      onTogglePlayedSelected={noop}
+      onRemoveSelectedFromInbox={noop}
       downloadCount={0}
+      filterCount={0}
+      unplayedCount={0}
+      unarchivedCount={0}
+      onMarkAllPlayed={() => {}}
+      onArchiveAll={() => {}}
       onOpenInboxMenu={() => {}}
       onRemoveDownloads={() => {}}
     />
@@ -103,6 +113,7 @@ export const NowPlayingOpen: StoryObj = {
         hasNext
         onOpenSleep={() => {}}
         onShare={() => {}}
+        onOpenMenu={() => {}}
         onClose={noop}
         onToggleFavorite={noop}
         onOpenShow={noop}
