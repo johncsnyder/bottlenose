@@ -38,18 +38,19 @@ import {
 } from "./player.ts";
 import type { Show } from "./shows.ts";
 import {
+  addedAt,
   allProgress,
   archived,
   favorites,
   findEpisode,
   inboxIds,
-  newIds,
   notify,
   queue,
   replaceProgress,
   savedAudio,
   savedShows,
   saveShow,
+  setAddedAt,
   subscriptions,
 } from "./state.ts";
 import { setTheme, theme } from "./theme.ts";
@@ -262,7 +263,7 @@ async function gather(): Promise<Backup> {
     ...place.keys(),
     ...(inPlayer ? [inPlayer] : []),
     ...inboxIds.ids.value,
-    ...newIds.ids.value,
+    ...addedAt.value.keys(),
     ...archived.ids.value,
     ...favorites.ids.value,
     ...Object.keys(progress).filter((id) => progress[id] > 0),
@@ -282,7 +283,9 @@ async function gather(): Promise<Backup> {
         id: id.slice(prefix.length),
         title: findEpisode(id)?.title,
         inbox: inboxIds.ids.value.has(id),
-        isNew: newIds.ids.value.has(id),
+        added: addedAt.value.has(id)
+          ? new Date(addedAt.value.get(id)!)
+          : undefined,
         archived: archived.ids.value.has(id),
         favorite: favorites.ids.value.has(id),
         progress: progress[id] ?? 0,
@@ -386,10 +389,12 @@ export async function restore(): Promise<void> {
   }
 
   const fresh: Show[] = [];
-  const sets = { inbox: [], isNew: [], archived: [], favorite: [] } as Record<
-    "inbox" | "isNew" | "archived" | "favorite",
+  const sets = { inbox: [], archived: [], favorite: [] } as Record<
+    "inbox" | "archived" | "favorite",
     string[]
   >;
+  // When each episode was put in the Inbox, of those it says for.
+  const added = new Map<string, number>();
   const wantNotice: string[] = [];
   const queued: { id: string; place: number }[] = [];
   let inPlayer: string | undefined;
@@ -416,8 +421,12 @@ export async function restore(): Promise<void> {
     if (saved.notify) wantNotice.push(id);
     for (const e of saved.episodes) {
       const episode = `${id}|${e.id}`;
-      for (const key of ["inbox", "isNew", "archived", "favorite"] as const) {
+      for (const key of ["inbox", "archived", "favorite"] as const) {
         if (e[key]) sets[key].push(episode);
+      }
+      // Nothing archived is new (see `toggleArchived`), nor out of the Inbox.
+      if (e.added && e.inbox && !e.archived) {
+        added.set(episode, e.added.getTime());
       }
       if (e.progress) progress[episode] = e.progress;
       if (e.queue) queued.push({ id: episode, place: e.queue });
@@ -430,9 +439,7 @@ export async function restore(): Promise<void> {
   inboxIds.set(sets.inbox);
   archived.set(sets.archived);
   favorites.set(sets.favorite);
-  // Nothing archived is new (see `toggleArchived`).
-  const put = new Set(sets.archived);
-  newIds.set(sets.isNew.filter((id) => !put.has(id)));
+  setAddedAt(added);
   replaceProgress(progress);
   const { theme: savedTheme, speed: savedSpeed } = backup.settings;
   if (

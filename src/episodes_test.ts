@@ -32,37 +32,41 @@ Deno.test("timeLabel shows remaining time once started", () => {
 });
 
 Deno.test("matchesFilter", () => {
-  const dl = new Set(["a"]);
-  assertEquals(matchesFilter(ep({ id: "a" }), "downloaded", dl), true);
-  assertEquals(matchesFilter(ep({ id: "b" }), "downloaded", dl), false);
-  assertEquals(matchesFilter(ep({ progress: 0.5 }), "unplayed", dl), false);
-  const none = new Set<string>();
-  const fav = new Set(["a"]);
-  assertEquals(
-    matchesFilter(ep({ id: "a" }), "favorites", dl, none, fav),
-    true,
-  );
-  assertEquals(
-    matchesFilter(ep({ id: "b" }), "favorites", dl, none, fav),
-    false,
-  );
-  // Put away, a favorite is under Archived like any other.
-  assertEquals(
-    matchesFilter(ep({ id: "a" }), "favorites", dl, fav, fav),
-    false,
-  );
+  const a = ep({ id: "a" });
+  const b = ep({ id: "b" });
+  const has = new Set(["a"]);
+  assertEquals(matchesFilter(a, "downloaded", { downloaded: has }), true);
+  assertEquals(matchesFilter(b, "downloaded", { downloaded: has }), false);
+  assertEquals(matchesFilter(ep({ progress: 0.5 }), "unplayed"), false);
+  assertEquals(matchesFilter(a, "favorites", { favorites: has }), true);
+  assertEquals(matchesFilter(b, "favorites", { favorites: has }), false);
+  assertEquals(matchesFilter(a, "new", { fresh: has }), true);
+  assertEquals(matchesFilter(b, "new", { fresh: has }), false);
+  // Nothing said of which are which: none are.
+  assertEquals(matchesFilter(a, "new"), false);
+  assertEquals(matchesFilter(a, "all"), true);
 });
 
 Deno.test("matchesFilter keeps archived episodes to the Archived filter", () => {
-  const dl = new Set(["a"]);
-  const archived = new Set(["a"]);
   const a = ep({ id: "a" });
-  assertEquals(matchesFilter(a, "all", dl, archived), false);
-  assertEquals(matchesFilter(a, "unplayed", dl, archived), false);
-  assertEquals(matchesFilter(a, "downloaded", dl, archived), false);
-  assertEquals(matchesFilter(a, "archived", dl, archived), true);
-  assertEquals(matchesFilter(ep({ id: "b" }), "archived", dl, archived), false);
-  assertEquals(matchesFilter(ep({ id: "b" }), "all", dl, archived), true);
+  const b = ep({ id: "b" });
+  const has = new Set(["a"]);
+  // Downloaded, a favorite and new as it is: put away, it's only there.
+  const sets = { downloaded: has, archived: has, favorites: has, fresh: has };
+  for (
+    const filter of [
+      "all",
+      "new",
+      "unplayed",
+      "downloaded",
+      "favorites",
+    ] as const
+  ) {
+    assertEquals(matchesFilter(a, filter, sets), false, filter);
+  }
+  assertEquals(matchesFilter(a, "archived", sets), true);
+  assertEquals(matchesFilter(b, "archived", sets), false);
+  assertEquals(matchesFilter(b, "all", sets), true);
 });
 
 Deno.test("groupByRecency groups by calendar day, newest first", () => {
@@ -104,13 +108,13 @@ Deno.test("timeLabel says Played once finished", () => {
   assert(!isStarted(e));
 });
 
-Deno.test("subscribing brings in the last week's episodes", () => {
+Deno.test("subscribing brings in the last three days' episodes", () => {
   const now = new Date(2026, 10, 25, 12).getTime();
   const day = 24 * 60 * 60 * 1000;
   const out = (id: string, daysAgo: number) =>
     ep({ id, publishedAt: new Date(now - daysAgo * day) });
-  const list = [out("today", 0), out("six", 6.9), out("eight", 8)];
-  assertEquals(releasedRecently(list, now).map((e) => e.id), ["today", "six"]);
+  const list = [out("today", 0), out("two", 2.9), out("four", 4)];
+  assertEquals(releasedRecently(list, now).map((e) => e.id), ["today", "two"]);
 });
 
 Deno.test("a refresh adds the episodes not yet kept on the device", () => {

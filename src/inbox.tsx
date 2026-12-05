@@ -60,7 +60,8 @@ export function Inbox() {
   const saved = savedIds.value;
   const shown = inboxWithin(days);
   // Favorites are listed however old: they are few, and kept to be found.
-  const everything = filter.value === "favorites";
+  // So are the new episodes, which the last two weeks' already include.
+  const everything = filter.value === "favorites" || filter.value === "new";
   const hasOlder = !everything && shown.length < inboxAll.value.length;
 
   /** Widens the window by two weeks at a time until it adds an episode. */
@@ -79,13 +80,12 @@ export function Inbox() {
   const [query, setQuery] = useState<string>();
   const searching = !!query?.trim();
   const matchesChip = (e: Episode) =>
-    matchesFilter(
-      e,
-      filter.value,
-      saved,
-      archived.ids.value,
-      favorites.ids.value,
-    );
+    matchesFilter(e, filter.value, {
+      downloaded: saved,
+      archived: archived.ids.value,
+      favorites: favorites.ids.value,
+      fresh: newIds.value,
+    });
   const listed = searching
     ? fuzzySearch(
       query!,
@@ -126,7 +126,7 @@ export function Inbox() {
       onSearch={setQuery}
       onCloseSearch={() => back()}
       showOf={showOf}
-      newIds={newIds.ids.value}
+      newIds={newIds.value}
       savedIds={saved}
       downloading={downloading.value}
       pendingIds={pendingDownloads.value}

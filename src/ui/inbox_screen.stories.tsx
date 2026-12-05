@@ -77,13 +77,12 @@ const meta: Meta<typeof InboxScreen> = {
         {...args}
         groups={groupByRecency(
           EPISODES.filter((e) =>
-            matchesFilter(
-              e,
-              args.filter,
-              args.savedIds,
-              args.archivedIds,
-              args.favoriteIds,
-            )
+            matchesFilter(e, args.filter, {
+              downloaded: args.savedIds,
+              archived: args.archivedIds,
+              favorites: args.favoriteIds,
+              fresh: args.newIds,
+            })
           ),
         )}
         onOpenSearch={() => {

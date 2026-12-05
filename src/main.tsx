@@ -12,12 +12,14 @@ import { loadRefreshedAt } from "./library.ts";
 import { startLinks } from "./open_link.ts";
 import { loadPlayer } from "./player.ts";
 import { prepareExplore } from "./shows_tab.tsx";
+import { startClock } from "./state.ts";
 import * as store from "./store.ts";
 import { startTheme } from "./theme.ts";
 
 const root = document.getElementById("app");
 if (!root) throw new Error("#app not found");
 startTheme();
+startClock();
 const loaded = loadPlayer();
 // Nothing is drawn until what's saved on the device has been read (covers
 // and the Shows tab's Explore row included): a screen drawn sooner says

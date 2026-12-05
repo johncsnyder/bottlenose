@@ -45,6 +45,7 @@ export const isStarted = (e: Episode) => e.progress > 0 && e.progress < 1;
 
 export type Filter =
   | "all"
+  | "new"
   | "unplayed"
   | "downloaded"
   | "favorites"
@@ -53,6 +54,7 @@ export type Filter =
 /** The Inbox's filters. One with an `icon` is shown as that, not its name. */
 export const FILTERS: { id: Filter; label: string; icon?: string }[] = [
   { id: "all", label: "All" },
+  { id: "new", label: "New" },
   { id: "unplayed", label: "Unplayed" },
   { id: "downloaded", label: "Offline" },
   { id: "favorites", label: "Favorites", icon: "star" },
@@ -78,18 +80,25 @@ export function timeLabel(e: Episode): string {
 export function matchesFilter(
   e: Episode,
   filter: Filter,
-  downloaded: ReadonlySet<string>,
-  archived: ReadonlySet<string> = new Set(),
-  favorites: ReadonlySet<string> = new Set(),
+  { downloaded, archived, favorites, fresh }: {
+    /** Ids of the episodes that are downloaded, archived, and so on. */
+    downloaded?: ReadonlySet<string>;
+    archived?: ReadonlySet<string>;
+    favorites?: ReadonlySet<string>;
+    /** Those that are new. */
+    fresh?: ReadonlySet<string>;
+  } = {},
 ): boolean {
-  if (archived.has(e.id)) return filter === "archived";
+  if (archived?.has(e.id)) return filter === "archived";
   switch (filter) {
+    case "new":
+      return !!fresh?.has(e.id);
     case "unplayed":
       return e.progress === 0;
     case "downloaded":
-      return downloaded.has(e.id);
+      return !!downloaded?.has(e.id);
     case "favorites":
-      return favorites.has(e.id);
+      return !!favorites?.has(e.id);
     case "archived":
       return false;
     case "all":
@@ -166,14 +175,14 @@ export function formatPublished(date: Date, now = new Date()): string {
 }
 
 /** Subscribing brings in the episodes released this recently. */
-export const NEW_DAYS = 7;
+export const SUBSCRIBE_DAYS = 3;
 
 /**
  * The episodes a new subscription puts in the Inbox: those released in the
- * `NEW_DAYS` days before `now` (the moment of subscribing).
+ * `SUBSCRIBE_DAYS` days before `now` (the moment of subscribing).
  */
 export function releasedRecently(list: Episode[], now = Date.now()): Episode[] {
-  const cutoff = now - NEW_DAYS * DAY;
+  const cutoff = now - SUBSCRIBE_DAYS * DAY;
   return list.filter((e) => e.publishedAt.getTime() >= cutoff);
 }
 

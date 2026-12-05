@@ -1,14 +1,14 @@
 /**
  * The backup file: everything the app knows that can't be fetched again.
  * The shows subscribed to, and for their episodes whether each is in the
- * Inbox, new, archived or a favorite, how far it has been played, and its
+ * Inbox (and when it was put there), archived or a favorite, how far it has been played, and its
  * place in the queue or the player; and the settings. Not the episodes
  * themselves (their feeds have those), nor downloads.
  *
  *   <bottlenose-backup schema="1" app="0.1.5" created="2026-12-01T10:00:00.000Z">
  *     <settings theme="dark" speed="1.5" />
  *     <show id="itunes:1200361736" name="The Daily" feedUrl="https://…">
- *       <episode id="…" title="…" inbox="true" new="true" progress="0.42" />
+ *       <episode id="…" title="…" inbox="true" added="2026-12-01T09:00:00.000Z" />
  *       <episode id="…" title="…" queue="1" />
  *       <episode id="…" title="…" player="true" progress="0.1" />
  *     </show>
@@ -43,7 +43,8 @@ export interface BackupEpisode {
   /** For someone reading the file; not used when restoring. */
   title?: string;
   inbox?: boolean;
-  isNew?: boolean;
+  /** When it was last put in the Inbox, while that makes it new. */
+  added?: Date;
   archived?: boolean;
   favorite?: boolean;
   /** Fraction played, 0..1. */
@@ -110,7 +111,7 @@ export function toBackupXml(backup: Backup): string {
           id: e.id,
           title: e.title,
           inbox: flag(e.inbox),
-          new: flag(e.isNew),
+          added: e.added?.toISOString(),
           archived: flag(e.archived),
           favorite: flag(e.favorite),
           progress: e.progress || undefined,
@@ -183,11 +184,12 @@ export function parseBackup(text: string): Backup {
       if (!id) continue;
       const progress = Number(get("progress"));
       const queue = Number(get("queue"));
+      const added = new Date(get("added") ?? "");
       show.episodes.push({
         id,
         title: get("title"),
         inbox: on("inbox"),
-        isNew: on("new"),
+        added: isNaN(added.getTime()) ? undefined : added,
         archived: on("archived"),
         favorite: on("favorite"),
         progress: progress > 0 ? Math.min(1, progress) : 0,
