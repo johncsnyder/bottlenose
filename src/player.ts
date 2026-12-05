@@ -149,14 +149,25 @@ export function moveInQueue(e: Episode, to: number): void {
 }
 
 /**
- * The queue button: adds an episode to the queue, or takes it out. One that
- * was already played is marked unplayed on the way in, since it's lined up
- * to be played again (and finished episodes aren't listed in the queue).
+ * The queue button: adds an episode to the end of the queue (see
+ * `addToQueue`), or takes it out.
  */
 export function toggleQueued(e: Episode): void {
-  const adding = !queue.ids.value.has(e.id);
-  queue.toggle(e.id);
-  if (adding && e.progress >= 1) {
+  if (queue.ids.value.has(e.id)) queue.toggle(e.id);
+  else addToQueue(e, "last");
+}
+
+/**
+ * Lines an episode up in the queue: to play next, or last, after everything
+ * else in it. One already in the queue is moved there. One that was already
+ * played is marked unplayed on the way, since it's lined up to be played
+ * again (and finished episodes aren't listed in the queue).
+ */
+export function addToQueue(e: Episode, where: "next" | "last"): void {
+  const rest = [...queue.ids.value].filter((id) => id !== e.id);
+  // The set runs from last to play to first.
+  queue.set(where === "next" ? [...rest, e.id] : [e.id, ...rest]);
+  if (e.progress >= 1) {
     setProgress(e.id, 0);
     void saveProgress();
   }

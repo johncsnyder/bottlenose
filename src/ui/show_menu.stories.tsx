@@ -12,14 +12,16 @@ const meta: Meta<typeof ShowMenu> = {
     author: "Tidepool Audio",
     subscribed: false,
     notifying: false,
+    unplayed: 12,
     onClose: fn(),
+    onMarkAllPlayed: fn(),
     onToggleSubscribe: fn(),
     onToggleNotify: fn(),
     onShare: fn(),
   },
   argTypes: { show: { control: false } },
   // The sheet covers the app, so it's shown in an (empty) phone-sized one.
-  parameters: { phoneHeight: "360px" },
+  parameters: { phoneHeight: "420px" },
   decorators: [phone],
 };
 export default meta;

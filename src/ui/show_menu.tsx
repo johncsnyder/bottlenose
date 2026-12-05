@@ -4,9 +4,9 @@ import { sheetSwipe } from "./sheet_swipe.ts";
 
 /**
  * A show's menu of actions, as a sheet that slides up over the screen:
- * subscribe (or unsubscribe), new-episode notifications on or off, and
- * share. Tapping outside the sheet, swiping it down, or pressing Escape,
- * closes it.
+ * subscribe (or unsubscribe), new-episode notifications on or off, share,
+ * and marking all its episodes played. Tapping outside the sheet, swiping
+ * it down, or pressing Escape, closes it.
  */
 export function ShowMenu(
   {
@@ -14,10 +14,12 @@ export function ShowMenu(
     author,
     subscribed,
     notifying,
+    unplayed,
     onClose,
     onToggleSubscribe,
     onToggleNotify,
     onShare,
+    onMarkAllPlayed,
   }: {
     show: Show;
     /** Host or publisher, under the show's name. */
@@ -25,10 +27,14 @@ export function ShowMenu(
     subscribed: boolean;
     /** New-episode notifications are on for this show. */
     notifying: boolean;
+    /** How many of the show's episodes aren't played. */
+    unplayed: number;
     onClose: () => void;
     onToggleSubscribe: () => void;
     onToggleNotify: () => void;
     onShare: () => void;
+    /** Marks the unplayed ones played. Out of use when there are none. */
+    onMarkAllPlayed: () => void;
   },
 ) {
   return (
@@ -76,6 +82,15 @@ export function ShowMenu(
         <button type="button" class="sheet-action" onClick={onShare}>
           <i>share</i>
           <span>Share</span>
+        </button>
+        <button
+          type="button"
+          class="sheet-action"
+          disabled={unplayed === 0}
+          onClick={onMarkAllPlayed}
+        >
+          <i>done_all</i>
+          <span>Mark all played</span>
         </button>
       </div>
     </div>

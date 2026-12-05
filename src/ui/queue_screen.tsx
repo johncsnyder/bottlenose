@@ -9,6 +9,7 @@ import {
 import type { Show } from "../shows.ts";
 import { DownloadMark } from "./download_mark.tsx";
 import { PlayButton } from "./play_button.tsx";
+import { QueueMenu } from "./queue_menu.tsx";
 import { ProgressMini } from "./progress_mini.tsx";
 import { pulseTappedIcon } from "./pulse.ts";
 import { reorderHandle } from "./reorder.ts";
@@ -26,8 +27,9 @@ const minutesLeft = (e: Episode) => Math.round(e.minutes * (1 - e.progress));
  * a tick if it's downloaded (or, while it downloads, how far it has got);
  * the episode in the player has the same after its show and time. The
  * X beside the episode in the player takes that one out, stopping
- * it. An empty queue shows the peaceful dolphin; after the last of a queue
- * with episodes in it, the happy one.
+ * it. The header's "more" button opens the queue's own menu: download all,
+ * and clear. An empty queue shows the peaceful dolphin; after the last of a
+ * queue with episodes in it, the happy one.
  */
 export function QueueScreen(
   {
@@ -39,6 +41,10 @@ export function QueueScreen(
     downloading,
     pendingIds,
     showOf,
+    menu = false,
+    onOpenMenu,
+    onCloseMenu,
+    onDownloadAll,
     onOpenPlayer,
     onTogglePlay,
     onEject,
@@ -61,6 +67,12 @@ export function QueueScreen(
     /** Episodes waiting their turn to download. */
     pendingIds: ReadonlySet<string>;
     showOf: (e: Episode) => Show;
+    /** The queue's own menu (the header's "more" button) is open. */
+    menu?: boolean;
+    onOpenMenu: () => void;
+    onCloseMenu: () => void;
+    /** Saves for offline the episodes up next that aren't yet. */
+    onDownloadAll: () => void;
     onOpenPlayer: () => void;
     onTogglePlay: () => void;
     /** Takes the episode out of the player, stopping it. */
@@ -75,6 +87,10 @@ export function QueueScreen(
   },
 ) {
   const total = items.reduce((sum, e) => sum + minutesLeft(e), 0);
+  const toDownload =
+    items.filter((e) =>
+      !savedIds.has(e.id) && !downloading.has(e.id) && !pendingIds.has(e.id)
+    ).length;
   return (
     <>
       <header class="screen-header queue-header" onClick={pulseTappedIcon}>
@@ -93,8 +109,10 @@ export function QueueScreen(
           type="button"
           class="circle transparent"
           aria-label="Queue options"
-          // Nothing in it yet: out of use until there is.
-          disabled
+          aria-haspopup="dialog"
+          // Its actions are for the episodes up next.
+          disabled={items.length === 0}
+          onClick={onOpenMenu}
         >
           <i>more_vert</i>
         </button>
@@ -159,11 +177,6 @@ export function QueueScreen(
 
         <div class="queue-up-next">
           <h2 id="queue-up-next">Up next</h2>
-          {items.length > 0 && (
-            <button type="button" class="queue-clear" onClick={onClear}>
-              Clear
-            </button>
-          )}
         </div>
 
         <ol class="queue-list" aria-labelledby="queue-up-next">
@@ -241,6 +254,16 @@ export function QueueScreen(
           </div>
         )}
       </main>
+
+      {menu && (
+        <QueueMenu
+          count={items.length}
+          toDownload={toDownload}
+          onClose={onCloseMenu}
+          onDownloadAll={onDownloadAll}
+          onClear={onClear}
+        />
+      )}
     </>
   );
 }

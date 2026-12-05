@@ -1,12 +1,14 @@
 import { askToNotify } from "./episode_notices.ts";
 import { useEffect, useState } from "preact/hooks";
 import { openEpisode } from "./episode_detail.tsx";
-import { notesFromText } from "./episodes.ts";
+import { isPlayed, notesFromText } from "./episodes.ts";
 import type { Feed } from "./feed.ts";
 import { withLocalArtwork } from "./artwork_cache.ts";
 import { loadShowFeed, toggleDownload, toggleSubscription } from "./library.ts";
 import { back, pushView } from "./nav.ts";
+import { markAllPlayed } from "./played.ts";
 import {
+  addToQueue,
   nowPlaying,
   play,
   playing,
@@ -146,6 +148,10 @@ export function ShowDetail({ show }: { show: Show }) {
       onCloseMenu={() => back()}
       showMenu={showMenu}
       onShareShow={() => void shareShow(show)}
+      // All of them, not only those listed so far. Said in a notice that
+      // offers to undo it.
+      unplayedCount={all.filter((e) => !isPlayed(e)).length}
+      onMarkAllPlayed={() => markAllPlayed(all)}
       onOpenShowMenu={() => {
         setShowMenu(true);
         pushView(() => setShowMenu(false));
@@ -153,6 +159,7 @@ export function ShowDetail({ show }: { show: Show }) {
       onCloseShowMenu={() => back()}
       onShare={(e) => void shareEpisode(e, show)}
       onToggleQueue={toggleQueued}
+      onQueue={addToQueue}
       onTogglePlayed={togglePlayed}
       onToggleFavorite={(e) => favorites.toggle(e.id)}
     />

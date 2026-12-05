@@ -108,18 +108,8 @@ export function ShowsScreen(
     !!search.results?.length;
   return (
     <>
-      <header class="screen-header" onClick={pulseTappedIcon}>
+      <header class="screen-header">
         <h1>Shows</h1>
-        <span class="max" />
-        {/* Nothing in it yet: out of use until there is. */}
-        <button
-          type="button"
-          class="circle transparent"
-          aria-label="More options"
-          disabled
-        >
-          <i>more_vert</i>
-        </button>
       </header>
 
       <div class="show-search">

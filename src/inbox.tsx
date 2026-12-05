@@ -1,6 +1,11 @@
 import { useState } from "preact/hooks";
 import { archive, toggleArchive } from "./archive.ts";
-import { type Episode, groupByRecency, matchesFilter } from "./episodes.ts";
+import {
+  type Episode,
+  groupByRecency,
+  isPlayed,
+  matchesFilter,
+} from "./episodes.ts";
 import { fuzzySearch } from "./fuzzy.ts";
 import {
   downloadAll,
@@ -10,7 +15,9 @@ import {
   toggleDownload,
 } from "./library.ts";
 import { back, backThen, pushView } from "./nav.ts";
+import { markAllPlayed } from "./played.ts";
 import {
+  addToQueue,
   cue,
   nowPlaying,
   openPlayer,
@@ -21,6 +28,7 @@ import {
   toggleQueued,
 } from "./player.ts";
 import { shareEpisode } from "./share.ts";
+import { openShow } from "./show_detail.tsx";
 import {
   archived,
   downloading,
@@ -144,6 +152,13 @@ export function Inbox() {
       }}
       inboxMenu={inboxMenu}
       downloadCount={withDownloads.length}
+      filterCount={underFilter.length}
+      unplayedCount={underFilter.filter((e) => !isPlayed(e)).length}
+      unarchivedCount={underFilter.filter((e) => !archived.ids.value.has(e.id))
+        .length}
+      // Both say what they did in a notice that offers to undo it.
+      onMarkAllPlayed={() => backThen(() => markAllPlayed(underFilter))}
+      onArchiveAll={() => backThen(() => archive(underFilter))}
       onOpenInboxMenu={() => {
         setInboxMenu(true);
         pushView(() => setInboxMenu(false));
@@ -192,6 +207,12 @@ export function Inbox() {
         leaveMenu();
         toggleQueued(e);
       }}
+      onQueue={(e, where) => {
+        closeMenu();
+        addToQueue(e, where);
+      }}
+      // Closes the menu, then opens the page over the Inbox.
+      onOpenShow={(e) => backThen(() => openShow(showOf(e)))}
       onTogglePlayed={(e) => {
         closeMenu();
         togglePlayed(e);
@@ -230,6 +251,23 @@ export function Inbox() {
           for (const e of targets) await toggleDownload(e);
         });
       }}
+      onToggleQueueSelected={() => {
+        const ids = queue.ids.value;
+        const allQueued = picked.every((e) => ids.has(e.id));
+        const targets = picked.filter((e) => allQueued || !ids.has(e.id));
+        afterSelection(() => {
+          // Added in the order listed, each after the last: played so too.
+          if (allQueued) targets.forEach(toggleQueued);
+          else targets.forEach((e) => addToQueue(e, "last"));
+        });
+      }}
+      onTogglePlayedSelected={() => {
+        const allPlayed = picked.every(isPlayed);
+        const targets = picked.filter((e) => allPlayed || !isPlayed(e));
+        afterSelection(() => targets.forEach(togglePlayed));
+      }}
+      onRemoveSelectedFromInbox={() =>
+        afterSelection(() => removeFromInbox(picked))}
       onToggleArchiveSelected={() => {
         const ids = archived.ids.value;
         const allArchived = picked.every((e) => ids.has(e.id));

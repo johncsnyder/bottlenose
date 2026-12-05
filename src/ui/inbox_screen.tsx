@@ -49,7 +49,12 @@ export function InboxScreen(
     selectionMenu = false,
     inboxMenu = false,
     downloadCount,
+    filterCount,
+    unplayedCount,
+    unarchivedCount,
     onOpenInboxMenu,
+    onMarkAllPlayed,
+    onArchiveAll,
     onRemoveDownloads,
     search,
     onRefresh,
@@ -66,13 +71,18 @@ export function InboxScreen(
     onShare,
     onRemoveFromInbox,
     onToggleQueue,
+    onQueue,
     onTogglePlayed,
     onToggleFavorite,
     onToggleArchive,
+    onOpenShow,
     onSelectStart,
     onToggleSelect,
     onClearSelection,
     onOpenSelectionMenu,
+    onToggleQueueSelected,
+    onTogglePlayedSelected,
+    onRemoveSelectedFromInbox,
     onToggleDownloadSelected,
     onToggleArchiveSelected,
   }: {
@@ -117,6 +127,16 @@ export function InboxScreen(
      * being: what that menu's "Remove all downloads" would remove.
      */
     downloadCount: number;
+    /** How many episodes are under the chosen filter, for that menu. */
+    filterCount: number;
+    /** How many of them aren't played: what "Mark all played" would mark. */
+    unplayedCount: number;
+    /** How many of them aren't archived: what "Archive all" would archive. */
+    unarchivedCount: number;
+    /** Marks every episode under the chosen filter played. */
+    onMarkAllPlayed: () => void;
+    /** Archives every episode under the chosen filter. */
+    onArchiveAll: () => void;
     onOpenInboxMenu: () => void;
     /** Removes those downloads. */
     onRemoveDownloads: () => void;
@@ -148,10 +168,14 @@ export function InboxScreen(
     /** Takes the episode out of the Inbox altogether. */
     onRemoveFromInbox: (e: Episode) => void;
     onToggleQueue: (e: Episode) => void;
+    /** Queues the episode to play next, or after everything else queued. */
+    onQueue: (e: Episode, where: "next" | "last") => void;
     /** Marks the episode played, or unplayed if it already is. */
     onTogglePlayed: (e: Episode) => void;
     onToggleFavorite: (e: Episode) => void;
     onToggleArchive: (e: Episode) => void;
+    /** Opens the page of the episode's show (from its menu). */
+    onOpenShow: (e: Episode) => void;
     /** A row was pressed and held: start selecting, with that episode. */
     onSelectStart: (e: Episode) => void;
     /** A row was tapped while selecting. */
@@ -160,8 +184,14 @@ export function InboxScreen(
     onOpenSelectionMenu: () => void;
     /** Saves the selected episodes, or removes them if all are saved. */
     onToggleDownloadSelected: () => void;
+    /** Queues the selected episodes, or takes them out if all are queued. */
+    onToggleQueueSelected: () => void;
+    /** Marks the selected episodes played, or unplayed if all are played. */
+    onTogglePlayedSelected: () => void;
     /** Archives the selected episodes, or unarchives if all are archived. */
     onToggleArchiveSelected: () => void;
+    /** Takes the selected episodes out of the Inbox. */
+    onRemoveSelectedFromInbox: () => void;
   },
 ) {
   return (
@@ -377,18 +407,26 @@ export function InboxScreen(
           onToggleDownload={() => onToggleDownload(menu)}
           onShare={() => onShare(menu)}
           onToggleInbox={() => onRemoveFromInbox(menu)}
-          onToggleQueue={() => onToggleQueue(menu)}
+          onQueueNext={() => onQueue(menu, "next")}
+          onQueueLast={() => onQueue(menu, "last")}
+          onRemoveFromQueue={() => onToggleQueue(menu)}
           onTogglePlayed={() => onTogglePlayed(menu)}
           onToggleFavorite={() => onToggleFavorite(menu)}
           onToggleArchive={() => onToggleArchive(menu)}
+          onOpenShow={() => onOpenShow(menu)}
         />
       )}
 
       {inboxMenu && (
         <InboxMenu
           filterLabel={FILTERS.find((f) => f.id === filter)?.label ?? ""}
+          count={filterCount}
+          unplayed={unplayedCount}
+          unarchived={unarchivedCount}
           downloads={downloadCount}
           onClose={onCloseMenu}
+          onMarkAllPlayed={onMarkAllPlayed}
+          onArchiveAll={onArchiveAll}
           onRemoveDownloads={onRemoveDownloads}
         />
       )}
@@ -396,10 +434,17 @@ export function InboxScreen(
         <SelectionMenu
           count={selectedIds.size}
           allSaved={[...selectedIds].every((id) => savedIds.has(id))}
+          allQueued={[...selectedIds].every((id) => queuedIds.has(id))}
+          allPlayed={groups.every((g) =>
+            g.episodes.every((e) => !selectedIds.has(e.id) || isPlayed(e))
+          )}
           allArchived={[...selectedIds].every((id) => archivedIds.has(id))}
           onClose={onCloseMenu}
           onToggleDownload={onToggleDownloadSelected}
+          onToggleQueue={onToggleQueueSelected}
+          onTogglePlayed={onTogglePlayedSelected}
           onToggleArchive={onToggleArchiveSelected}
+          onRemoveFromInbox={onRemoveSelectedFromInbox}
         />
       )}
     </>

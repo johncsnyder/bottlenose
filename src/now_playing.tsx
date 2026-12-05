@@ -1,6 +1,7 @@
 import { adFractions } from "./ad_marks.ts";
 import { useState } from "preact/hooks";
-import { formatClock } from "./episodes.ts";
+import { formatClock, isPlayed } from "./episodes.ts";
+import { toggleDownload } from "./library.ts";
 import { back, backThen, pushView } from "./nav.ts";
 import {
   buffering,
@@ -20,6 +21,7 @@ import {
   speed,
   SPEEDS,
   togglePlay,
+  togglePlayed,
   upNext,
 } from "./player.ts";
 import { openEpisode } from "./episode_detail.tsx";
@@ -41,6 +43,7 @@ import {
   sleepIn,
   sleepSecondsLeft,
 } from "./sleep_timer.ts";
+import { EpisodeMenu } from "./ui/episode_menu.tsx";
 import { NowPlayingScreen } from "./ui/now_playing_screen.tsx";
 import { SleepMenu } from "./ui/sleep_menu.tsx";
 import { SpeedMenu } from "./ui/speed_menu.tsx";
@@ -60,6 +63,8 @@ export function NowPlaying() {
   const [sleepMenu, setSleepMenu] = useState(false);
   // The playback speed's menu is open. The same goes for it.
   const [speedMenu, setSpeedMenu] = useState(false);
+  // So is the episode's menu of actions (the header's "more" button).
+  const [menu, setMenu] = useState(false);
   const sleepLeft = sleepSecondsLeft.value;
   const sleepAtEnding = sleepAtEpisodeEnd.value;
   /** Closes the sleep timer's menu, then does what was chosen in it. */
@@ -97,7 +102,35 @@ export function NowPlaying() {
           onClose={() => back()}
         />
       )}
+      {menu && (
+        // What the player's own buttons don't already do. Play, share and
+        // favorite are on the screen behind it.
+        <EpisodeMenu
+          episode={e}
+          show={show}
+          saved={savedIds.value.has(e.id)}
+          downloadProgress={downloading.value.get(e.id)}
+          downloadPending={pendingDownloads.value.has(e.id)}
+          played={isPlayed(e)}
+          onClose={() => back()}
+          onToggleDownload={() => {
+            back();
+            void toggleDownload(e);
+          }}
+          onTogglePlayed={() => {
+            back();
+            togglePlayed(e);
+          }}
+          // Close the menu, then the player, then open the page beneath it.
+          onOpenEpisode={() => backThen(() => backThen(() => openEpisode(e)))}
+          onOpenShow={() => backThen(() => backThen(() => openShow(show)))}
+        />
+      )}
       <NowPlayingScreen
+        onOpenMenu={() => {
+          setMenu(true);
+          pushView(() => setMenu(false));
+        }}
         sleep={sleepLeft !== undefined
           ? formatClock(sleepLeft)
           : sleepAtEnding
