@@ -2312,11 +2312,11 @@ button.queue-remove:is(:active, .active) {
   height: 7rem;
   background: url("peaceful-dolphin.png") center / contain no-repeat;
 }
-body.dark :is(.peaceful-dolphin, .margarita-dolphin) {
+body.dark :is(.peaceful-dolphin, .margarita-dolphin, .happy-dolphin) {
   filter: drop-shadow(0 0 0.5rem rgb(110 165 225 / 0.55));
 }
 @media (prefers-color-scheme: dark) {
-  body:not(.light) :is(.peaceful-dolphin, .margarita-dolphin) {
+  body:not(.light) :is(.peaceful-dolphin, .margarita-dolphin, .happy-dolphin) {
     filter: drop-shadow(0 0 0.5rem rgb(110 165 225 / 0.55));
   }
 }
@@ -2333,16 +2333,27 @@ body.dark :is(.peaceful-dolphin, .margarita-dolphin) {
   aspect-ratio: 400 / 241;
   background: url("margarita-dolphin.png") center / contain no-repeat;
 }
+/* The dolphin leaping, in headphones: after the last episode in the Queue. */
+.happy-dolphin {
+  /* Larger than the peaceful dolphin's box, to look its size: this drawing
+     has room round it, for the splashes. */
+  width: 8.5rem;
+  height: 8.5rem;
+  background: url("happy-dolphin.png") center / contain no-repeat;
+}
 
-/* The end of the Inbox's list: the same dolphin, and a word. */
-.inbox-end {
+/* The end of the Inbox's list: the same dolphin, and a word. Likewise the
+   end of the Queue's, with the happy dolphin (ui/queue_screen.tsx). */
+.inbox-end,
+.queue-end {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.75rem;
   padding: 2.5rem 1.5rem 2rem;
 }
-.inbox-end > p {
+.inbox-end > p,
+.queue-end > p {
   margin: 0 !important; /* over Beer's space above a paragraph */
   font-size: 0.90625rem;
   color: var(--on-surface-variant);

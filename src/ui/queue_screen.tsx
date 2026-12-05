@@ -26,7 +26,8 @@ const minutesLeft = (e: Episode) => Math.round(e.minutes * (1 - e.progress));
  * a tick if it's downloaded (or, while it downloads, how far it has got);
  * the episode in the player has the same after its show and time. The
  * X beside the episode in the player takes that one out, stopping
- * it. An empty queue shows the peaceful dolphin.
+ * it. An empty queue shows the peaceful dolphin; after the last of a queue
+ * with episodes in it, the happy one.
  */
 export function QueueScreen(
   {
@@ -221,6 +222,13 @@ export function QueueScreen(
             );
           })}
         </ol>
+
+        {items.length > 0 && (
+          <div class="queue-end">
+            <span class="happy-dolphin" aria-hidden="true" />
+            <p>What’s next?</p>
+          </div>
+        )}
 
         {items.length === 0 && (
           <div class="queue-empty">
