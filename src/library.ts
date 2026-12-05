@@ -50,15 +50,36 @@ const REFRESH_NOTICE_MS = 4000;
  */
 const REFRESH_SHOWN_MS = 1000;
 
-/** A short message for the user, shown for a few seconds (ui/toast.tsx). */
-export const notice = signal<string | undefined>(undefined);
-const NOTICE_MS = 6000;
+/** Something the user can do about a notice while it shows ("Undo"). */
+export interface NoticeAction {
+  label: string;
+  run: () => void;
+}
+
+/**
+ * A short message for the user, shown for a few seconds (ui/toast.tsx),
+ * with at most one thing to do about it.
+ */
+export const notice = signal<
+  { message: string; action?: NoticeAction } | undefined
+>(undefined);
+export const NOTICE_MS = 6000;
 let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
-export function showNotice(message: string, ms = NOTICE_MS): void {
+export function showNotice(
+  message: string,
+  ms = NOTICE_MS,
+  action?: NoticeAction,
+): void {
   clearTimeout(noticeTimer);
-  notice.value = message;
+  notice.value = { message, action };
   noticeTimer = setTimeout(() => (notice.value = undefined), ms);
+}
+
+/** Takes the notice away before its time is up. */
+export function dismissNotice(): void {
+  clearTimeout(noticeTimer);
+  notice.value = undefined;
 }
 
 /**
