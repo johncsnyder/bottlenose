@@ -1,5 +1,3 @@
-<img src=".github/banner.webp" alt="Bottlenose: podcasts for your pod. Free and open source." width="100%">
-
 # Bottlenose
 
 A free and open-source podcast player for Android, iOS and the web. No account,
