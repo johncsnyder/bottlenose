@@ -246,7 +246,6 @@ export function QueueScreen(
         {items.length === 0 && (
           <div class="queue-empty">
             <span class="peaceful-dolphin" aria-hidden="true" />
-            <div class="queue-empty-title">Nothing up next</div>
             <p>
               Add episodes from your Inbox or a show’s page and they’ll play
               here in order.
