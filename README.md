@@ -195,11 +195,27 @@ Then, for each place the app is published:
 
 ## Links to episodes
 
-A shared link to an episode points at the web version, and opens in the Android
-or iOS app where it's installed. For that, the site has to say which apps may
-open its links, in `.well-known/assetlinks.json` (Android) and
-`.well-known/apple-app-site-association` (iOS). Those files are served from the
-root of `johncsnyder.github.io`, so they live in the
+Sharing an episode gives a link to it under the web version's address:
+
+```
+https://johncsnyder.github.io/bottlenose/episode/?s=<show>&e=<episode>
+```
+
+There is no server to look an episode up on, so the link itself says where to
+find it: the show's id in the podcast directory (or its feed, for a show the
+directory doesn't have), and the episode's id in that show's feed.
+
+Opened in a browser, the link opens the episode's page in the web version. On a
+phone with the Android or iOS app installed, it opens in the app. Either way
+nothing is subscribed to; and if the episode has gone from the feed, its show's
+page opens in its place.
+
+For the apps to open these links, the site has to say which apps may, in
+`.well-known/assetlinks.json` (Android) and
+`.well-known/apple-app-site-association` (iOS).
+
+Those two files are served from the root of `johncsnyder.github.io`, so they
+live in the
 [johncsnyder.github.io](https://github.com/johncsnyder/johncsnyder.github.io)
 repository, not this one. A new signing key or Apple team has to be added there.
 
