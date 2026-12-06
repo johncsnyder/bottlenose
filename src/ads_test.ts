@@ -83,6 +83,26 @@ Deno.test("SpliceScanner leaves a lone zero in flowing audio alone", () => {
   assertEquals(scan(file), [[0, 71]]);
 });
 
+Deno.test("SpliceScanner notes the zeros it doesn't cut at", () => {
+  // A zero after little was borrowed isn't taken for a join, but may be one.
+  const file = join([...piece(50), frame(60), frame(0), ...piece(20).slice(1)]);
+  const scanner = new SpliceScanner();
+  scanner.push(file);
+  scanner.finish();
+  assertEquals(
+    scanner.zeros.map((z) => [
+      z.at / FRAME_BYTES,
+      Math.round(z.time / FRAME_SECONDS),
+    ]),
+    [[51, 51]],
+  );
+  // Not the zero a file begins with, nor one that is cut at.
+  const cut = new SpliceScanner();
+  cut.push(join([...piece(50), ...piece(20)]));
+  cut.finish();
+  assertEquals(cut.zeros, []);
+});
+
 Deno.test("SpliceScanner passes over tags and stray bytes", () => {
   // An ID3v2 tag of 300 bytes that happens to contain a frame header.
   const tag = new Uint8Array(310);
