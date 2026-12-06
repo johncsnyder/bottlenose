@@ -1,9 +1,5 @@
 # Bottlenose
 
-<p align="center">
-  <img src="store/play/feature-graphic.png" alt="Bottlenose: podcasts for your pod. Free and open source." width="720">
-</p>
-
 A free and open-source podcast player for Android, iOS and the web. No account,
 no ads, no tracking.
 
