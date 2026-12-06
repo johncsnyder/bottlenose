@@ -218,7 +218,3 @@ Those two files are served from the root of `johncsnyder.github.io`, so they
 live in the
 [johncsnyder.github.io](https://github.com/johncsnyder/johncsnyder.github.io)
 repository, not this one. A new signing key or Apple team has to be added there.
-
-## License
-
-[MIT](LICENSE).
