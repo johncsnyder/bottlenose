@@ -1,3 +1,4 @@
+import { signal } from "@preact/signals";
 import { detectAds, setDetectAds, setSkipAds, skipAds } from "./ad_marks.ts";
 import { removeOnArchive, setRemoveOnArchive } from "./archive.ts";
 import {
@@ -26,8 +27,9 @@ import {
   playing,
   togglePlay,
 } from "./player.ts";
-import { dismissNotice, notice } from "./library.ts";
-import { back, backToRoot } from "./nav.ts";
+import { clearDebugLog, debugLog, debugLogText, logTime } from "./debug_log.ts";
+import { dismissNotice, notice, showNotice } from "./library.ts";
+import { back, backToRoot, pushView } from "./nav.ts";
 import { ShowDetail } from "./show_detail.tsx";
 import { ShowsTab } from "./shows_tab.tsx";
 import {
@@ -40,6 +42,7 @@ import {
 } from "./state.ts";
 import { BottomNav, type NavTab } from "./ui/bottom_nav.tsx";
 import { MiniPlayer } from "./ui/mini_player.tsx";
+import { DebugLogScreen } from "./ui/debug_log_screen.tsx";
 import { MoreScreen } from "./ui/more_screen.tsx";
 import { Toast } from "./ui/toast.tsx";
 import { TransferScreen } from "./ui/transfer_screen.tsx";
@@ -97,6 +100,20 @@ export function App() {
       <Nav />
     </>
   );
+}
+
+/** The debug log's page is open (over More). The back button closes it. */
+const debugLogOpen = signal(false);
+
+/** Copies the whole log, under which app and version it's the log of. */
+async function copyDebugLog(): Promise<void> {
+  const text = debugLogText(`Bottlenose ${VERSION}${BETA ? " beta" : ""}`);
+  try {
+    await navigator.clipboard.writeText(text);
+    showNotice("Log copied");
+  } catch {
+    showNotice("Couldn’t copy the log");
+  }
 }
 
 function Screen() {
@@ -160,6 +177,20 @@ function Screen() {
           />
         );
       }
+      if (debugLogOpen.value) {
+        return (
+          <DebugLogScreen
+            lines={debugLog.value.map((e) => ({
+              time: logTime(e.at),
+              level: e.level,
+              text: e.text,
+            })).reverse()}
+            onBack={back}
+            onCopy={() => void copyDebugLog()}
+            onClear={clearDebugLog}
+          />
+        );
+      }
       return (
         <MoreScreen
           version={VERSION}
@@ -183,6 +214,10 @@ function Screen() {
           onSkipAds={setSkipAds}
           onOpenBackup={() => openTransfer(backupSection)}
           onOpenOpml={() => openTransfer(opmlSection)}
+          onOpenDebugLog={() => {
+            debugLogOpen.value = true;
+            pushView(() => (debugLogOpen.value = false));
+          }}
         />
       );
   }

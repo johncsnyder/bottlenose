@@ -6,6 +6,7 @@ import { App } from "./app.tsx";
 import { loadArchiveSettings } from "./archive.ts";
 import { startAutoDownload } from "./auto_download.ts";
 import { startAutoRefresh } from "./auto_refresh.ts";
+import { startDebugLog } from "./debug_log.ts";
 import { startEpisodeNotices } from "./episode_notices.ts";
 import { startMediaSession } from "./media_session.ts";
 import { loadRefreshedAt } from "./library.ts";
@@ -16,6 +17,8 @@ import { startClock } from "./state.ts";
 import * as store from "./store.ts";
 import { startTheme } from "./theme.ts";
 
+// First, so that whatever goes wrong while starting is in it.
+startDebugLog();
 const root = document.getElementById("app");
 if (!root) throw new Error("#app not found");
 startTheme();
