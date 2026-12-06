@@ -1,13 +1,11 @@
 /**
- * Made-up shows and episodes, for Storybook, tests and trying the app
- * without real feeds. They mirror the "Bottlenose" Claude Design artifact.
+ * Made-up shows and episodes, for Storybook and tests. They mirror the
+ * "Bottlenose" Claude Design artifact.
  *
- * The app itself never imports this file: a development build made with
- * BOTTLENOSE_SAMPLES set adds them at startup (see main_samples.tsx).
+ * The app itself never imports this file.
  */
 import type { Episode } from "./episodes.ts";
 import type { Show } from "./shows.ts";
-import type { Samples } from "./state.ts";
 
 const show = (
   id: string,
@@ -170,7 +168,7 @@ export const SAMPLE_SUBSCRIPTIONS = LIBRARY.map((s) => s.id);
 
 const BY_ID = new Map([...LIBRARY, ...FEATURED].map((s) => [s.id, s]));
 
-/** Looks up a built-in sample show. See `findShow` in state.ts for all. */
+/** Looks up one of the made-up shows. */
 export function getShow(id: string): Show | undefined {
   return BY_ID.get(id);
 }
@@ -334,15 +332,3 @@ export const SAMPLE_CATALOG: Episode[] = [
     "A preview of the reefs, trenches and researchers coming up this season.",
   ),
 ];
-
-/** Sample episodes downloaded on first launch, as in the design. */
-export const SAMPLE_DOWNLOADED = ["e3", "e6"];
-
-/** Everything above, as the app takes it (`installSamples` in state.ts). */
-export const SAMPLES: Samples = {
-  library: LIBRARY,
-  featured: FEATURED,
-  episodes: SAMPLE_EPISODES,
-  catalog: SAMPLE_CATALOG,
-  downloaded: SAMPLE_DOWNLOADED,
-};

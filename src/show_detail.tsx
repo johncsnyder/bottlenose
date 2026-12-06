@@ -25,7 +25,6 @@ import {
   episodesOfShow,
   favorites,
   inboxIds,
-  isSampleShow,
   newIds,
   notify,
   pendingDownloads,
@@ -113,7 +112,7 @@ export function ShowDetail({ show }: { show: Show }) {
       playing={playing.value}
       newIds={newIds.value}
       // The Inbox only lists subscribed shows' episodes.
-      inboxIds={subscriptions.ids.value.has(show.id) && !isSampleShow(show.id)
+      inboxIds={subscriptions.ids.value.has(show.id)
         ? inboxIds.ids.value
         : undefined}
       savedIds={savedIds.value}

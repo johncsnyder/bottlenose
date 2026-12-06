@@ -21,7 +21,6 @@ import {
   favorites,
   findEpisode,
   inboxIds,
-  isSampleShow,
   newIds,
   pendingDownloads,
   queue,
@@ -51,8 +50,7 @@ export function EpisodeDetail() {
     if (menu) back();
   };
   // The Inbox only lists subscribed shows' episodes.
-  const inboxApplies = subscriptions.ids.value.has(show.id) &&
-    !isSampleShow(show.id);
+  const inboxApplies = subscriptions.ids.value.has(show.id);
   return (
     <EpisodeScreen
       episode={e}

@@ -11,18 +11,10 @@ import { searchPodcasts } from "./directory.ts";
 import { toggleSubscription } from "./library.ts";
 import { back, pushView } from "./nav.ts";
 import { openShow } from "./show_detail.tsx";
-import {
-  CATEGORIES,
-  inCategory,
-  nextShowSort,
-  type Show,
-  SHOW_SORTS,
-  sortShows,
-} from "./shows.ts";
+import { nextShowSort, type Show, SHOW_SORTS, sortShows } from "./shows.ts";
 import {
   exploreCategory,
   exploreOpen,
-  featured,
   findShow,
   newByShow,
   setShowsSort,
@@ -102,7 +94,7 @@ const exploreRow = (category: string) =>
 
 /**
  * The shows to explore in the chosen category: the most popular ones in
- * Apple's charts (charts.ts), or the made-up ones when sample data is in.
+ * Apple's charts (charts.ts).
  * `row` asks for only those the Explore section lists, with the covers its
  * cards use; otherwise it's all of them, with the covers rows use.
  *
@@ -112,26 +104,14 @@ const exploreRow = (category: string) =>
  */
 function useExplore({ row }: { row: boolean }) {
   const category = exploreCategory.value;
-  const samples = featured.value.length > 0;
   const chart = charts.value.get(category);
   const size = row ? "large" : "small";
   useEffect(() => {
-    if (!samples) void loadChart(category);
-  }, [samples, category]);
+    void loadChart(category);
+  }, [category]);
   useEffect(() => {
-    if (!samples && chart) {
-      preloadArtwork(row ? chart.slice(0, EXPLORE_ROW) : chart, size);
-    }
-  }, [samples, chart, row, size]);
-  if (samples) {
-    const shows = featured.value.filter((s) => inCategory(s, category));
-    return {
-      categories: CATEGORIES,
-      category,
-      shows: row ? shows.slice(0, EXPLORE_ROW) : shows,
-      status: undefined,
-    };
-  }
+    if (chart) preloadArtwork(row ? chart.slice(0, EXPLORE_ROW) : chart, size);
+  }, [chart, row, size]);
   const { shows, waiting } = settleArtwork(
     row ? exploreRow(category) : chart ?? [],
     artStatus.value,
@@ -155,8 +135,6 @@ function useExplore({ row }: { row: boolean }) {
  * old.
  */
 export async function prepareExplore(): Promise<void> {
-  // The made-up shows are in from the start, and have no covers.
-  if (featured.value.length > 0) return;
   const category = exploreCategory.value;
   await loadSavedChart(category);
   preloadArtwork(exploreRow(category), "large");

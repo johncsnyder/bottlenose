@@ -34,7 +34,7 @@ const ITUNES = "itunes:";
 
 /**
  * The link to an episode, or nothing for one that can't be found again from
- * a link (a made-up sample, which has no feed).
+ * a link (its show has no feed).
  */
 export function episodeLink(e: Episode, show: Show): string | undefined {
   // An episode's id is its show's, then "|", then its id in the feed.

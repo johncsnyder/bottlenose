@@ -1,6 +1,4 @@
 import { assert, assertEquals } from "@std/assert";
-// These tests read the app's state with the sample data in it.
-import "./install_samples.ts";
 import type { Episode } from "./episodes.ts";
 import {
   FEATURED,
@@ -38,7 +36,7 @@ import {
 
 Deno.test("every sample episode and subscription has a show", () => {
   for (const e of [...SAMPLE_EPISODES, ...SAMPLE_CATALOG]) {
-    assert(showOf(e), e.id);
+    assert(getShow(e.showId), e.id);
   }
   for (const id of SAMPLE_SUBSCRIPTIONS) assert(getShow(id), id);
 });
@@ -65,10 +63,13 @@ Deno.test("inCategory", () => {
   assertEquals(FEATURED.filter((s) => inCategory(s, "All")).length, 12);
 });
 
-Deno.test("episodesOfShow merges Inbox and catalog episodes without duplicates", () => {
-  const eps = episodesOfShow("deep-water");
-  assertEquals(eps.length, 8);
-  assertEquals(new Set(eps.map((e) => e.id)).size, 8);
+Deno.test("episodesOfShow lists what's known of a show, and showOf finds it", () => {
+  const show = getShow("deep-water")!;
+  const list = SAMPLE_CATALOG.filter((e) => e.showId === show.id);
+  assert(list.length > 0);
+  saveShowForTest(show, list);
+  assertEquals(episodesOfShow(show.id).map((e) => e.id), list.map((e) => e.id));
+  assertEquals(showOf(list[0]).name, show.name);
   assertEquals(episodesOfShow("tidepool"), []);
 });
 
@@ -171,11 +172,12 @@ Deno.test("sortShows orders by name or by the newest episode", () => {
   );
 });
 
-Deno.test("showUpdatedAt is each show's newest episode, Inbox or catalog", () => {
+Deno.test("showUpdatedAt is each show's newest episode", () => {
   const show = getShow("pocket-science")!;
   const all = [...SAMPLE_EPISODES, ...SAMPLE_CATALOG]
     .filter((e) => e.showId === show.id);
   assert(all.length > 0);
+  saveShowForTest(show, all);
   assertEquals(
     showUpdatedAt.value.get(show.id),
     Math.max(...all.map((e) => e.publishedAt.getTime())),

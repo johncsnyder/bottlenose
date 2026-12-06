@@ -46,11 +46,6 @@ export const detailShow = signal<Show | undefined>(undefined);
 /** The episode whose page is open (see openEpisode in episode_detail.tsx). */
 export const detailEpisodeId = signal<string | undefined>(undefined);
 
-/**
- * Inbox episodes that don't come from a feed: none, unless sample data was
- * added (see `installSamples`).
- */
-export const episodes = signal<Episode[]>([]);
 export const filter = signal<Filter>("all");
 
 /** The Inbox shows episodes this recent until the user scrolls for more. */
@@ -58,13 +53,10 @@ export const INBOX_DAYS = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Other known episodes by show id: episodes loaded from feeds (and sample
- * back catalogs). Show pages list these along with the show's Inbox episodes.
+ * Every known episode by show id, as loaded from the shows' feeds. A show's
+ * page lists them all; the Inbox, those that were put in it (`inboxIds`).
  */
 export const catalog = signal<ReadonlyMap<string, Episode[]>>(new Map());
-
-/** Shows to suggest under Explore on the Shows tab; empty hides it. */
-export const featured = signal<Show[]>([]);
 
 /** Inbox badge: the Inbox's episodes that are new. */
 export const newCount = computed(() =>
@@ -114,7 +106,6 @@ function persistedSet(key: string) {
   };
 }
 
-export const downloads = persistedSet("downloaded");
 export const favorites = persistedSet("favorites");
 /** Episodes put away: hidden from the Inbox except under "Archived". */
 export const archived = persistedSet("archived");
@@ -216,68 +207,23 @@ export const savedAudio = signal<ReadonlySet<string>>(new Set());
 export const downloading = signal<ReadonlyMap<string, number>>(new Map());
 /** Feed episodes waiting their turn to download (see `downloadAll`). */
 export const pendingDownloads = signal<ReadonlySet<string>>(new Set());
-/** Every episode shown as saved: cached feed audio and the sample flags. */
-export const savedIds = computed((): ReadonlySet<string> =>
-  new Set([...downloads.ids.value, ...savedAudio.value])
-);
+/** Every episode shown as saved: those whose audio is on the device. */
+export const savedIds = computed((): ReadonlySet<string> => savedAudio.value);
 
-/**
- * Shows the user added from the podcast directory, by id. The built-in sample
- * shows aren't stored here; `findShow` checks both.
- */
+/** Shows the user added from the podcast directory, by id. */
 const SHOWS_KEY = "shows";
 export const savedShows = signal<ReadonlyMap<string, Show>>(new Map());
 
 /** Directory shows seen this session (e.g. a search result's page). */
 const seenShows = new Map<string, Show>();
 
-/** Made-up shows, by id: none unless sample data was added. */
-const sampleShows = new Map<string, Show>();
-export const isSampleShow = (id: string) => sampleShows.has(id);
-
-/** Made-up shows and episodes to try the app with (see sample_data.ts). */
-export interface Samples {
-  /** Shows subscribed to on first launch. */
-  library: Show[];
-  /** Shows suggested under Explore. */
-  featured: Show[];
-  /** The Inbox's episodes. */
-  episodes: Episode[];
-  /** Older episodes, listed on show pages only. */
-  catalog: Episode[];
-  /** Ids of episodes marked as downloaded on first launch. */
-  downloaded: string[];
-}
-
-/**
- * Fills the app with made-up shows and episodes. Call before `loadState`:
- * what the user has saved since (subscriptions, downloads) replaces the
- * first-launch choices here.
- */
-export function installSamples(samples: Samples): void {
-  for (const s of [...samples.library, ...samples.featured]) {
-    sampleShows.set(s.id, s);
-  }
-  featured.value = samples.featured;
-  episodes.value = samples.episodes;
-  // New, as if just put in the Inbox.
-  const now = Date.now();
-  addedAt.value = new Map(
-    samples.episodes.filter((e) => e.progress === 0).map((e) => [e.id, now]),
-  );
-  catalog.value = Map.groupBy(samples.catalog, (e) => e.showId);
-  downloads.ids.value = new Set(samples.downloaded);
-  subscriptions.ids.value = new Set(samples.library.map((s) => s.id));
-}
-
 /** Makes `show` findable by id for this session. */
 export function rememberShow(show: Show): void {
-  if (!isSampleShow(show.id)) seenShows.set(show.id, show);
+  seenShows.set(show.id, show);
 }
 
 export function findShow(id: string): Show | undefined {
-  const show = savedShows.value.get(id) ?? seenShows.get(id) ??
-    sampleShows.get(id);
+  const show = savedShows.value.get(id) ?? seenShows.get(id);
   return show && withLocalArtwork(show);
 }
 
@@ -301,16 +247,15 @@ export function saveShow(id: string, show: Show | undefined): void {
 }
 
 /**
- * Every episode in the Inbox: the samples, and the episodes of subscribed
- * feeds that were put in it (`inboxIds`).
+ * Every episode in the Inbox: the episodes of subscribed feeds that were
+ * put in it (`inboxIds`).
  */
-export const inboxAll = computed((): Episode[] => {
-  const fromFeeds = [...savedShows.value.keys()]
+export const inboxAll = computed((): Episode[] =>
+  [...savedShows.value.keys()]
     .filter((id) => subscriptions.ids.value.has(id))
     .flatMap((id) => catalog.value.get(id) ?? [])
-    .filter((e) => inboxIds.ids.value.has(e.id));
-  return [...episodes.value, ...fromFeeds];
-});
+    .filter((e) => inboxIds.ids.value.has(e.id))
+);
 
 /** Inbox episodes out in the last `days` days, plus any new or in progress. */
 export function inboxWithin(days: number, now = Date.now()): Episode[] {
@@ -336,7 +281,7 @@ export const newByShow = computed(() => {
 
 /**
  * When each show's newest episode came out (ms), by show id: of every
- * episode known, in the Inbox or on the show's page.
+ * episode known.
  */
 export const showUpdatedAt = computed(() => {
   const newest = new Map<string, number>();
@@ -344,17 +289,13 @@ export const showUpdatedAt = computed(() => {
     const at = e.publishedAt.getTime();
     if (at > (newest.get(e.showId) ?? 0)) newest.set(e.showId, at);
   };
-  episodes.value.forEach(see);
   for (const list of catalog.value.values()) list.forEach(see);
   return newest;
 });
 
-/** Every episode of a show we know about (Inbox and catalog), unsorted. */
+/** Every episode of a show we know about, unsorted. */
 export function episodesOfShow(showId: string): Episode[] {
-  const inbox = episodes.value.filter((e) => e.showId === showId);
-  const ids = new Set(inbox.map((e) => e.id));
-  const rest = (catalog.value.get(showId) ?? []).filter((e) => !ids.has(e.id));
-  return [...inbox, ...rest];
+  return [...catalog.value.get(showId) ?? []];
 }
 
 const PROGRESS_KEY = "progress";
@@ -394,7 +335,6 @@ export function setProgress(id: string, progress: number): void {
     list.some((e) => e.id === id)
       ? list.map((e) => (e.id === id ? { ...e, progress } : e))
       : list;
-  episodes.value = update(episodes.value);
   const next = new Map(catalog.value);
   let changed = false;
   for (const [showId, list] of next) {
@@ -409,7 +349,7 @@ export function setProgress(id: string, progress: number): void {
 
 /** Saves every known episode's played fraction to IndexedDB. */
 export function saveProgress(): Promise<void> {
-  for (const e of [...episodes.value, ...[...catalog.value.values()].flat()]) {
+  for (const e of [...catalog.value.values()].flat()) {
     savedProgress[e.id] = e.progress;
   }
   return store.set(PROGRESS_KEY, savedProgress);
@@ -431,7 +371,6 @@ export function replaceProgress(all: Readonly<Record<string, number>>): void {
     const progress = all[e.id] ?? 0;
     return progress === e.progress ? e : { ...e, progress };
   };
-  episodes.value = episodes.value.map(reset);
   catalog.value = new Map(
     [...catalog.value].map(([id, list]) => [id, list.map(reset)]),
   );
@@ -440,8 +379,7 @@ export function replaceProgress(all: Readonly<Record<string, number>>): void {
 
 export function findEpisode(id: string | undefined): Episode | undefined {
   if (!id) return undefined;
-  return episodes.value.find((e) => e.id === id) ??
-    [...catalog.value.values()].flat().find((e) => e.id === id);
+  return [...catalog.value.values()].flat().find((e) => e.id === id);
 }
 
 /**
@@ -496,7 +434,6 @@ export async function loadState(): Promise<void> {
       if (saved) addedAt.value = new Map(Object.entries(saved));
       return !!saved;
     }),
-    downloads.load(),
     favorites.load(),
     queue.load(),
     archived.load(),
@@ -507,7 +444,6 @@ export async function loadState(): Promise<void> {
     }),
   ]);
   savedProgress = await store.get<Record<string, number>>(PROGRESS_KEY) ?? {};
-  episodes.value = episodes.value.map(withProgress);
   // Subscribed shows' episode lists, saved at the last refresh.
   const feeds = await Promise.all(
     [...savedShows.value.keys()].map(async (id) =>
