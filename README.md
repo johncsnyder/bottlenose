@@ -5,23 +5,6 @@ no ads, no tracking.
 
 Named for the bottlenose dolphin, which never goes anywhere without its pod.
 
-## What it does
-
-- **Shows:** search the podcast directory, or explore the most popular shows by
-  category, and subscribe.
-- **Inbox:** new episodes from your shows, with filters, search, favorites and
-  an archive.
-- **Queue:** line episodes up to play next or last, and drag them into order.
-- **Playback:** speeds from 0.8× to 2×, skip back and forward, a sleep timer,
-  and lock-screen controls with playback that carries on in the background.
-- **Downloads:** save episodes to listen offline, by hand or as they're queued.
-- **Ads:** the ads a host has inserted into a downloaded episode are found,
-  marked on the timeline, and skipped if you choose.
-- **Notifications:** of new episodes, show by show (in the apps).
-- **Sharing:** a link to an episode opens it in Bottlenose.
-- **Your data:** back up and restore everything, or move subscriptions between
-  apps with OPML.
-
 ## Get it
 
 - **Web:** a beta is at https://johncsnyder.github.io/bottlenose/. It can be
@@ -125,8 +108,8 @@ same key, and upload it in the Play Console:
 deno task android:bundle
 ```
 
-What goes in the Play Console beside it (the listing's text, graphics and
-screenshots) is in `store/play/`.
+The graphics and screenshots that go in the Play Console beside it are in
+`media/`. The listing's text is kept in the Play Console itself.
 
 ## iOS
 
