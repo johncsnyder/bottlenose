@@ -76,6 +76,11 @@ Deno.test("findHiddenAds takes known ads off the start of the show", async () =>
   const segments = [f.segment(0), ad, f.segment(2, 5)];
   const result = await findHiddenAds(segments, [ad], [], library, f.read);
   assertEquals(result.segments.map((s) => s.seconds), [400, 45, 30, 45, 500]);
+  // The two found were at the start of the stretch; the one given isn't one.
+  assertEquals(
+    result.segments.map((s) => result.hidden.get(s)),
+    [undefined, undefined, "start", "start", undefined],
+  );
   assertEquals(adRanges(result.segments, result.ads), [
     { start: 400, end: 520, startByte: f.starts[1], endByte: f.starts[4] },
   ]);
@@ -96,6 +101,10 @@ Deno.test("findHiddenAds finds a known ad that begins at a zero", async () => {
   ];
   const result = await findHiddenAds(segments, [], zeros, library, f.read);
   assertEquals(result.segments.map((s) => s.seconds), [400, 30, 45, 500]);
+  assertEquals(
+    result.segments.map((s) => result.hidden.get(s)),
+    [undefined, "inside", "inside", undefined],
+  );
   assertEquals(adRanges(result.segments, result.ads), [
     { start: 400, end: 475, startByte: f.starts[1], endByte: f.starts[3] },
   ]);

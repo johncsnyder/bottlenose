@@ -8,7 +8,8 @@ import { sheetSwipe } from "./sheet_swipe.ts";
  * save for offline (or remove, or cancel while it downloads), and whichever
  * of the rest the screen offers: play, share, the queue (play next or last,
  * or take it out), played, favorite, archive, the Inbox, and going to the
- * episode's own page or its show's. Each of those is left out when its
+ * episode's own page or its show's, and showing what ads were found in it.
+ * Each of those is left out when its
  * handler isn't given. Tapping outside the sheet, swiping it down, or
  * pressing Escape, closes it.
  */
@@ -37,6 +38,7 @@ export function EpisodeMenu(
     onToggleArchive,
     onOpenEpisode,
     onOpenShow,
+    onShowAdInfo,
   }: {
     episode: Episode;
     show: Show;
@@ -71,6 +73,8 @@ export function EpisodeMenu(
     onOpenEpisode?: () => void;
     /** Opens the page of the episode's show. */
     onOpenShow?: () => void;
+    /** Shows the ads found in the episode, and how each was found. */
+    onShowAdInfo?: () => void;
   },
 ) {
   const downloading = downloadProgress !== undefined;
@@ -198,6 +202,12 @@ export function EpisodeMenu(
           <button type="button" class="sheet-action" onClick={onOpenShow}>
             <i>podcasts</i>
             <span>Go to show</span>
+          </button>
+        )}
+        {onShowAdInfo && (
+          <button type="button" class="sheet-action" onClick={onShowAdInfo}>
+            <i>campaign</i>
+            <span>Show ad info</span>
           </button>
         )}
       </div>

@@ -44,7 +44,7 @@ import * as store from "./store.ts";
  * Raised when the way ads are found changes (ads.ts), so files looked
  * through before are looked through again.
  */
-const DETECTOR = 4;
+const DETECTOR = 5;
 
 /** The ads found in one downloaded file. */
 export interface AdMarks {
@@ -59,6 +59,20 @@ export interface AdMarks {
    * (none: no ads found).
    */
   ranges: AdCut[];
+  /** Each ad by itself (`ranges` joins those in a row), and how it was found. */
+  parts: AdPart[];
+}
+
+/**
+ * One ad: when it plays (seconds), and how it was found. By its `joins`: it
+ * is a piece of its own, between two joins. Or by being `known` (see
+ * ad_library.ts), where the joins didn't show: at the start of a stretch
+ * taken for the show, or inside one.
+ */
+export interface AdPart {
+  start: number;
+  end: number;
+  how: "joins" | "known-start" | "known-inside";
 }
 
 /** What's been found, by episode id, for the episodes looked up so far. */
@@ -124,7 +138,7 @@ async function scan(e: Episode): Promise<AdMarks> {
   const before = known.revision;
   const read = (start: number, end: number) => readBytes(e.id, start, end);
   await learnAds(known, apart, read);
-  const { segments, ads } = await findHiddenAds(
+  const { segments, ads, hidden } = await findHiddenAds(
     joined,
     apart,
     scanner.zeros,
@@ -138,11 +152,26 @@ async function scan(e: Episode): Promise<AdMarks> {
       prints: known.prints(),
     }).catch((err) => console.warn("Known ads not saved", err));
   }
+  const isAd = new Set(ads);
+  const parts: AdPart[] = [];
+  let at = 0;
+  for (const s of segments) {
+    if (isAd.has(s)) {
+      const where = hidden.get(s);
+      parts.push({
+        start: at,
+        end: at + s.seconds,
+        how: where ? `known-${where}` : "joins",
+      });
+    }
+    at += s.seconds;
+  }
   return {
     detector: DETECTOR,
     known: known.revision,
-    duration: segments.reduce((n, s) => n + s.seconds, 0),
+    duration: at,
     ranges: adRanges(segments, ads),
+    parts,
   };
 }
 
