@@ -55,10 +55,6 @@ export function DebugLogScreen(
         <h1>Debug log</h1>
       </div>
       <main class="more">
-        <p class="transfer-intro">
-          Errors and warnings since the app was opened, newest first. Nothing is
-          sent anywhere.
-        </p>
         {lines.length === 0
           ? <p class="debug-log-empty">Nothing logged.</p>
           : (
