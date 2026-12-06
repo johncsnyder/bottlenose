@@ -98,9 +98,6 @@ deno task build      # production build into dist/
 `ngrok config add-authtoken <token>`. Installing to the home screen and offline
 support need HTTPS, which the tunnel provides.
 
-When something goes wrong on a phone, More has a debug log: the errors and
-warnings since the app was opened.
-
 ## Web
 
 Pushing to `main` publishes the web beta to GitHub Pages.
