@@ -353,7 +353,6 @@ export function InboxScreen(
             ? (
               <div class="inbox-empty">
                 <span class="margarita-dolphin" aria-hidden="true" />
-                <div class="inbox-empty-title">No episodes yet</div>
                 <p>
                   Subscribe to a show and its new episodes will land here.
                 </p>

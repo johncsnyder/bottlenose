@@ -2274,13 +2274,6 @@ button.queue-remove:is(:active, .active) {
   padding: 1.5rem 2rem 0.5rem;
   text-align: center;
 }
-.queue-empty-title,
-.inbox-empty-title {
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--on-surface-strong);
-}
 .queue-empty > p,
 .inbox-empty > p {
   margin: 0 !important; /* over Beer's space above a paragraph */
@@ -2294,8 +2287,8 @@ button.queue-remove:is(:active, .active) {
  * it gets a soft blue glow instead.
  */
 .peaceful-dolphin {
-  width: 7rem;
-  height: 7rem;
+  width: 7.2rem;
+  height: 7.2rem;
   background: url("peaceful-dolphin.webp") center / contain no-repeat;
 }
 body.dark :is(.peaceful-dolphin, .margarita-dolphin, .happy-dolphin) {
@@ -2314,10 +2307,10 @@ body.dark :is(.peaceful-dolphin, .margarita-dolphin, .happy-dolphin) {
   padding-top: 3rem;
 }
 .margarita-dolphin {
-  /* Larger than the Queue's dolphin, to look its size: this one is lying
-     down, with room above and below it in its square. */
-  width: 9rem;
-  height: 9rem;
+  /* Larger than the peaceful dolphin's box, to look its size: this one is
+     lying down, with room above and below it in its square. */
+  width: 8.5rem;
+  height: 8.5rem;
   background: url("margarita-dolphin.webp") center / contain no-repeat;
 }
 /* The dolphin leaping, in headphones: after the last episode in the Queue. */
