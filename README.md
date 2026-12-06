@@ -45,16 +45,6 @@ There is no server. The app's requests go straight from the device to Apple's
 podcast directory and to podcast publishers, and everything it knows is kept on
 the device.
 
-| Where      | What's there                                                 |
-| ---------- | ------------------------------------------------------------ |
-| `src/`     | The app: its state, playback, feeds, downloads and ad finder |
-| `src/ui/`  | Its components, each with stories for Storybook              |
-| `public/`  | The page, styles, icons and drawings                         |
-| `scripts/` | The build, the dev server and the release tasks              |
-| `android/` | The Android project                                          |
-| `ios/`     | The iOS project                                              |
-| `store/`   | What goes in the stores beside the app                       |
-
 ## Development
 
 ### Setup
