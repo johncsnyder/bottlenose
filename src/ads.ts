@@ -13,6 +13,13 @@
  * pieces, the ads.
  *
  * Ads read out by the hosts are part of the show's own audio: not found.
+ *
+ * Not every join shows. The show's audio after an ad break often carries on
+ * with its pointer as it was in the show's own file, and an ad that follows
+ * audio with next to nothing borrowed begins at a zero like any other. Such
+ * an ad is left attached to the show's stretch, at its start or its end;
+ * those are found by what they are (ad_library.ts): the same recordings are
+ * used again and again, and most have been met as pieces of their own.
  */
 import { frameHeader } from "./mp3.ts";
 
@@ -50,9 +57,17 @@ export class SpliceScanner {
   /** The frame before's pointer. */
   private previous = 0;
   /** How many frames in a row have had a pointer of zero. */
-  private zeros = 0;
+  private run = 0;
   /** Where that run began, and how long its segment was by then. */
   private runStart = { at: 0, seconds: 0 };
+  /** How long the audio read so far is, in seconds. */
+  private elapsed = 0;
+  /**
+   * Frames that began at a zero without being taken for a join (too little
+   * was borrowed before them): where each is in the file, and when it
+   * plays. A join may be at one all the same.
+   */
+  readonly zeros: { at: number; time: number }[] = [];
 
   push(piece: Uint8Array): void {
     this.read(piece, false);
@@ -127,13 +142,16 @@ export class SpliceScanner {
   private frame(at: number, pointer: number, seconds: number): void {
     if (!this.current) this.cut(at);
     if (pointer === 0) {
-      if (this.zeros === 0) {
+      if (this.run === 0) {
         if (this.previous >= RESET_FROM) this.cut(at);
+        else if (at > this.current!.start) {
+          this.zeros.push({ at, time: this.elapsed });
+        }
         this.runStart = { at, seconds: this.current!.seconds };
       }
-      this.zeros++;
+      this.run++;
       // A long run that began without a clear reset is cut where it began.
-      if (this.zeros === ZERO_RUN && this.runStart.at > this.current!.start) {
+      if (this.run === ZERO_RUN && this.runStart.at > this.current!.start) {
         const { at: start, seconds: before } = this.runStart;
         const run = this.current!.seconds - before;
         this.current!.seconds = before;
@@ -141,10 +159,11 @@ export class SpliceScanner {
         this.current!.seconds = run;
       }
     } else {
-      if (this.zeros >= ZERO_RUN) this.cut(at);
-      this.zeros = 0;
+      if (this.run >= ZERO_RUN) this.cut(at);
+      this.run = 0;
     }
     this.current!.seconds += seconds;
+    this.elapsed += seconds;
     this.previous = pointer;
   }
 }

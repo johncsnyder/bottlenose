@@ -11,11 +11,21 @@
  * the ad's audio is left out of what the player is given (`adCuts`), so none
  * of it is heard.
  *
+ * An ad the joins don't give away is found if it's known (ad_library.ts):
+ * the ads found are remembered, on the device, and a file is looked through
+ * again when it next comes into the player if more are known by then.
+ *
  * Only downloads: hosts put different ads, of different lengths, into each
  * copy of a file they serve, so what's in the download says nothing about
  * the same episode streamed.
  */
 import { effect, signal } from "@preact/signals";
+import {
+  AdLibrary,
+  type AdPrint,
+  findHiddenAds,
+  learnAds,
+} from "./ad_library.ts";
 import {
   type AdCut,
   type AdRange,
@@ -24,6 +34,7 @@ import {
   SpliceScanner,
 } from "./ads.ts";
 import { cachedChunks, getChunk } from "./audio_cache.ts";
+import { CHUNK_BYTES } from "./audio_stream.ts";
 import type { Episode } from "./episodes.ts";
 import { nowPlaying, preview, setSkipper } from "./player.ts";
 import { savedAudio } from "./state.ts";
@@ -33,12 +44,14 @@ import * as store from "./store.ts";
  * Raised when the way ads are found changes (ads.ts), so files looked
  * through before are looked through again.
  */
-const DETECTOR = 3;
+const DETECTOR = 4;
 
 /** The ads found in one downloaded file. */
 export interface AdMarks {
   /** The `DETECTOR` that found them. */
   detector?: number;
+  /** How many ads were known (the library's revision) when it looked. */
+  known?: number;
   /** How long the file's audio is, in seconds. */
   duration: number;
   /**
@@ -62,6 +75,38 @@ function set(id: string, marks: AdMarks | undefined): void {
   adMarks.value = next;
 }
 
+const LIBRARY_KEY = "adLibrary";
+let library: Promise<AdLibrary> | undefined;
+
+/** The ads known, as kept on the device (read once). */
+function adLibrary(): Promise<AdLibrary> {
+  return library ??= store.get<{ revision: number; prints: AdPrint[] }>(
+    LIBRARY_KEY,
+  ).catch(() => undefined).then((kept) =>
+    new AdLibrary(kept?.prints, kept?.revision)
+  );
+}
+
+/** Reads a stretch of an episode's downloaded file. */
+async function readBytes(
+  episodeId: string,
+  start: number,
+  end: number,
+): Promise<Uint8Array> {
+  const out = new Uint8Array(end - start);
+  for (let at = start; at < end;) {
+    const index = Math.floor(at / CHUNK_BYTES);
+    const data = await getChunk(episodeId, index);
+    if (!data) throw new Error("Downloaded audio is missing");
+    const from = at - index * CHUNK_BYTES;
+    const part = new Uint8Array(data).subarray(from, from + end - at);
+    if (!part.length) throw new Error("Downloaded audio is cut short");
+    out.set(part, at - start);
+    at += part.length;
+  }
+  return out;
+}
+
 /** Looks through an episode's downloaded file for ads. */
 async function scan(e: Episode): Promise<AdMarks> {
   const scanner = new SpliceScanner();
@@ -71,30 +116,58 @@ async function scan(e: Episode): Promise<AdMarks> {
     if (!data) throw new Error("Downloaded audio is missing");
     scanner.push(new Uint8Array(data));
   }
-  const segments = scanner.finish();
+  const joined = scanner.finish();
+  const apart = findAds(joined, e.minutes * 60);
+  // The ads found as pieces of their own are remembered, and those known
+  // are looked for in what was taken for the show.
+  const known = await adLibrary();
+  const before = known.revision;
+  const read = (start: number, end: number) => readBytes(e.id, start, end);
+  await learnAds(known, apart, read);
+  const { segments, ads } = await findHiddenAds(
+    joined,
+    apart,
+    scanner.zeros,
+    known,
+    read,
+  );
+  if (known.revision !== before || ads.length > apart.length) {
+    // (Or one known was met again: when is kept, to drop the long unmet.)
+    await store.set(LIBRARY_KEY, {
+      revision: known.revision,
+      prints: known.prints(),
+    }).catch((err) => console.warn("Known ads not saved", err));
+  }
   return {
     detector: DETECTOR,
+    known: known.revision,
     duration: segments.reduce((n, s) => n + s.seconds, 0),
-    ranges: adRanges(segments, findAds(segments, e.minutes * 60)),
+    ranges: adRanges(segments, ads),
   };
 }
 
 /**
  * Finds the ads in a downloaded episode, unless that's been done. With
- * `again`, looks afresh (the file is a new download).
+ * `again`, looks afresh (the file is a new download). A file looked through
+ * when fewer ads were known is looked through again, with what was found
+ * the first time marked meanwhile.
  */
 export async function findAdMarks(e: Episode, again = false): Promise<void> {
-  if (!detectAds.value) return;
-  if (busy.has(e.id) || (!again && adMarks.value.has(e.id))) return;
+  if (!detectAds.value || busy.has(e.id)) return;
   busy.add(e.id);
   try {
-    let marks = again ? undefined : await store.get<AdMarks>(key(e.id));
-    if (marks?.detector !== DETECTOR) {
-      marks = await scan(e);
-      // Unless the download went while it was being looked through.
-      if (!savedAudio.value.has(e.id)) return;
-      await store.set(key(e.id), marks);
+    const known = await adLibrary();
+    let marks = again
+      ? undefined
+      : adMarks.value.get(e.id) ?? await store.get<AdMarks>(key(e.id));
+    if (marks?.detector === DETECTOR) {
+      if (!adMarks.value.has(e.id)) set(e.id, marks);
+      if (marks.known === known.revision) return;
     }
+    marks = await scan(e);
+    // Unless the download went while it was being looked through.
+    if (!savedAudio.value.has(e.id)) return;
+    await store.set(key(e.id), marks);
     set(e.id, marks);
   } catch (err) {
     console.warn("Ads not looked for", e.title, err);
