@@ -199,21 +199,35 @@ export interface AdRange {
 }
 
 /**
- * When in the file the ads play: `ads` (some of `segments`) as times, with
- * ads that follow one another as one stretch.
+ * A stretch of a file's audio, and the bytes that hold it: from its first
+ * frame up to the first frame after it. So it can be left out exactly.
+ */
+export interface AdCut extends AdRange {
+  startByte: number;
+  endByte: number;
+}
+
+/**
+ * When in the file the ads play, and where in it they are: `ads` (some of
+ * `segments`), with ads that follow one another as one stretch.
  */
 export function adRanges(
   segments: readonly Segment[],
   ads: readonly Segment[],
-): AdRange[] {
+): AdCut[] {
   const isAd = new Set(ads);
-  const ranges: AdRange[] = [];
+  const ranges: AdCut[] = [];
   let at = 0;
-  let open: AdRange | undefined;
+  let open: AdCut | undefined;
   for (const s of segments) {
     if (isAd.has(s)) {
-      if (!open) ranges.push(open = { start: at, end: at });
+      if (!open) {
+        ranges.push(
+          open = { start: at, end: at, startByte: s.start, endByte: s.start },
+        );
+      }
       open.end = at + s.seconds;
+      open.endByte = s.end;
     } else open = undefined;
     at += s.seconds;
   }

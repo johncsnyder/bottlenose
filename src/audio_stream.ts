@@ -15,6 +15,13 @@
  * Hosts that insert ads serve a different file (and size) per session, so
  * the cache belongs to one resolved URL. If that URL stops working and the
  * new one serves a different size, the episode's cache is dropped.
+ *
+ * Stretches of a file can be left out as it plays (`Cut`: the ads, when
+ * they are skipped). A cut that playback is coming up to is never given to
+ * the element: the audio stops at the cut's first frame and carries on from
+ * the first frame after it, with the cut's length left empty between them
+ * on the timeline. Playback runs out at the gap having played none of the
+ * cut, and is put across it (`onCut`).
  */
 import {
   cachedChunks,
@@ -38,6 +45,15 @@ const STALE_AHEAD_SECONDS = 120;
 const MIME = "audio/mpeg";
 /** Two times this close are treated as the same point. */
 const EPSILON = 0.3;
+/** Playback this close to a cut (seconds) has reached it: under a frame. */
+const AT_CUT = 0.02;
+/** The element's `readyState` when it has audio to play on with. */
+const HAVE_FUTURE_DATA = 3;
+/**
+ * Playback waiting this long (ms) without moving, in audio that ends at a
+ * cut, has run out there: however far short of it the element says it is.
+ */
+const STALLED_MS = 400;
 
 /** What we need to know about a file to map times to bytes. */
 interface AudioInfo {
@@ -58,9 +74,27 @@ export interface StreamSource {
   durationHint: number;
 }
 
+/**
+ * A stretch of the file to leave out: its times (seconds), and its bytes,
+ * from its first frame up to the first frame after it.
+ */
+export interface Cut {
+  start: number;
+  end: number;
+  startByte: number;
+  endByte: number;
+}
+
 export interface StreamEvents {
   /** Playback from the device can't continue (the caller should fall back). */
   onError(err: unknown): void;
+  /** What to leave out, as things stand (asked whenever more is buffered). */
+  cuts?(): readonly Cut[];
+  /**
+   * Playback has reached a cut, having played none of it, and waits there:
+   * it should carry on from `end` (seconds), the cut's end.
+   */
+  onCut?(end: number): void;
 }
 
 const infoKey = (episodeId: string) => `audioInfo:${episodeId}`;
@@ -83,8 +117,21 @@ export class ChunkStream {
   private sb!: SourceBuffer;
   private audio!: HTMLAudioElement;
   private objectUrl = "";
-  /** Next chunk to append if appending continues where it left off. */
-  private next: number | undefined;
+  /** Next byte to append if appending continues where it left off. */
+  private nextByte: number | undefined;
+  /**
+   * The cuts left out of what's buffered: each with the time its side of
+   * the audio stops at (`from`), the near edge of the gap it left.
+   */
+  private gaps: { from: number; cut: Cut }[] = [];
+  /**
+   * Where and when playback was found waiting, in audio that ends at a cut,
+   * and the timer that looks again: still there then, it has run out at
+   * the cut.
+   */
+  private stalled:
+    | { at: number; since: number; timer: ReturnType<typeof setTimeout> }
+    | undefined;
   /** Time where the last append ended. */
   private appendEnd = 0;
   /** Bumped on every seek, to drop work planned for the old position. */
@@ -210,6 +257,8 @@ export class ChunkStream {
     this.ms.duration = this.info.duration;
     audio.addEventListener("timeupdate", this.pump);
     audio.addEventListener("waiting", this.pump);
+    // Resumed at a cut: nothing else says so (it was already waiting).
+    audio.addEventListener("play", this.pump);
     audio.addEventListener("seeking", this.onSeeking);
     this.pump();
   }
@@ -228,8 +277,10 @@ export class ChunkStream {
 
   close(): void {
     this.closed = true;
+    this.forgetStall();
     this.audio?.removeEventListener("timeupdate", this.pump);
     this.audio?.removeEventListener("waiting", this.pump);
+    this.audio?.removeEventListener("play", this.pump);
     this.audio?.removeEventListener("seeking", this.onSeeking);
     if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
     if (managed && this.audio) this.audio.disableRemotePlayback = false;
@@ -285,11 +336,28 @@ export class ChunkStream {
     return undefined;
   }
 
+  private forgetStall(): void {
+    clearTimeout(this.stalled?.timer);
+    this.stalled = undefined;
+  }
+
+  /** The gap whose near edge is at `time`, if a cut was left out there. */
+  private gapAt(time: number): { from: number; cut: Cut } | undefined {
+    return this.gaps.find((g) => Math.abs(time - g.from) < EPSILON);
+  }
+
   /** Does one thing towards a full buffer. False when there's nothing to do. */
   private async step(): Promise<boolean> {
     const { sb } = this;
     const t = this.position();
     const b = sb.buffered;
+    const cuts = this.events.cuts?.() ?? [];
+    // A gap whose cut is no longer wanted is filled in like any other.
+    this.gaps = this.gaps.filter((g) =>
+      cuts.some((c) =>
+        c.startByte === g.cut.startByte && c.endByte === g.cut.endByte
+      )
+    );
 
     // Free memory: audio well behind us, and leftovers from earlier seeks.
     if (b.length && b.start(0) < t - 2 * KEEP_BEHIND_SECONDS) {
@@ -297,34 +365,114 @@ export class ChunkStream {
       return true;
     }
     const current = this.rangeAt(t);
-    const end = current?.end ?? t;
+    let end = current?.end ?? t;
+
+    // Playback has run out at a cut (or is within a frame of it): across.
+    // The element may stop short of the audio's end by however far behind
+    // its output runs (a little; more through some speakers and headphones),
+    // so one found waiting anywhere in the audio before a cut, and still
+    // waiting at the same place a moment later, has run out there too.
+    const here = this.gapAt(end);
+    const waiting = !!here && this.settled && !this.audio.seeking &&
+      this.audio.readyState < HAVE_FUTURE_DATA;
+    const stalledFor = waiting && this.stalled?.at === t
+      ? performance.now() - this.stalled.since
+      : 0;
+    if (
+      here && this.settled && !this.audio.seeking &&
+      (t >= here.from - AT_CUT ||
+        (waiting && (t >= here.from - EPSILON || stalledFor >= STALLED_MS)))
+    ) {
+      this.forgetStall();
+      this.events.onCut?.(here.cut.end);
+    } else if (waiting && !this.audio.paused) {
+      // Looked at again once it has waited long enough, if it's still here.
+      if (this.stalled?.at !== t) {
+        this.forgetStall();
+        this.stalled = {
+          at: t,
+          since: performance.now(),
+          timer: setTimeout(this.pump, STALLED_MS + 20),
+        };
+      }
+    } else this.forgetStall();
+
+    // What's buffered carries on past a cut: on its far side, where the
+    // audio after it is (or is to go, `resume`). The cut's own length isn't
+    // audio buffered ahead.
+    let cutOut = 0;
+    let resume: Cut | undefined;
+    for (let gap = here; gap; gap = resume ? undefined : this.gapAt(end)) {
+      cutOut += gap.cut.end - end;
+      const after = this.rangeAt(gap.cut.end);
+      resume = after && after.end > gap.cut.end ? undefined : gap.cut;
+      end = resume ? gap.cut.end : after!.end;
+    }
+
     if (b.length && b.start(b.length - 1) > end + STALE_AHEAD_SECONDS) {
       await this.update(() => sb.remove(b.start(b.length - 1), Infinity));
       return true;
     }
 
-    if (end - t >= BUFFER_AHEAD_SECONDS) return false;
+    if (end - t - cutOut >= BUFFER_AHEAD_SECONDS) return false;
+    // A cut that runs to the end of the file: nothing more to give. The
+    // stream isn't ended, which would shorten it to where the cut began.
+    if (resume && resume.end >= this.info.duration - EPSILON) return false;
 
     const generation = this.generation;
-    const continuing = this.next !== undefined &&
+    const continuing = !resume && this.nextByte !== undefined &&
       Math.abs(end - this.appendEnd) < EPSILON;
-    const index = continuing ? this.next! : this.chunkAt(end);
-    if (index >= this.chunkCount || end >= this.info.duration - EPSILON) {
+    // Where to append from: on from the last, or after a cut at its exact
+    // end, or (a seek) at the start of the chunk the time falls in.
+    const byte = continuing
+      ? this.nextByte!
+      : resume
+      ? resume.endByte
+      : this.chunkAt(end) * CHUNK_BYTES;
+    const index = Math.floor(byte / CHUNK_BYTES);
+    if (
+      index >= this.chunkCount || byte >= this.info.totalBytes ||
+      end >= this.info.duration - EPSILON
+    ) {
       if (this.ms.readyState === "open") this.ms.endOfStream();
       return false;
     }
 
     const wanted = () => !this.closed && generation === this.generation;
-    const data = await getChunk(this.source.id, index);
+    const chunk = await getChunk(this.source.id, index);
     // Gone if the cache made room for other episodes, or it was removed.
-    if (!data) throw new Error("Downloaded audio is missing");
+    if (!chunk) throw new Error("Downloaded audio is missing");
     if (!wanted()) return !this.closed;
+
+    // A cut that begins in what's to be appended, and that playback is
+    // coming up to (not one it was put into the middle of): only the audio
+    // before it is given.
+    const chunkStart = index * CHUNK_BYTES;
+    const cut = cuts.find((c) =>
+      c.startByte >= byte && c.startByte < chunkStart + chunk.byteLength &&
+      c.endByte > c.startByte && c.start > t + EPSILON
+    );
+    const from = byte - chunkStart;
+    const to = cut ? cut.startByte - chunkStart : chunk.byteLength;
+    const noteGap = (at: number) => {
+      this.gaps = this.gaps.filter((g) => g.cut.startByte !== cut!.startByte);
+      this.gaps.push({ from: at, cut: cut! });
+    };
+    if (to <= from) {
+      // The cut begins right where the audio so far ends.
+      noteGap(end);
+      return true;
+    }
+    const data = from === 0 && to === chunk.byteLength
+      ? chunk
+      : chunk.slice(from, to);
 
     let probe = this.appendEnd;
     if (!continuing) {
-      // Start a new run of audio at this chunk's time. MP3 has no timestamps
-      // of its own, so we place it; the decoder resyncs to the next frame.
-      const offset = this.timeAt(index * CHUNK_BYTES);
+      // Start a new run of audio at its time. MP3 has no timestamps of its
+      // own, so we place it; the decoder resyncs to the next frame (after a
+      // cut, the run begins with one).
+      const offset = resume ? resume.end : this.timeAt(byte);
       if (this.ms.readyState !== "open") {
         // Setting the offset reopens an ended stream, even when it then
         // throws because a frame is half-parsed; abort() needs it open.
@@ -339,8 +487,9 @@ export class ChunkStream {
     await this.append(data);
     const appended = this.rangeAt(probe);
     if (!appended) throw new Error("Appended audio wasn't decodable");
-    this.next = index + 1;
+    this.nextByte = chunkStart + to;
     this.appendEnd = appended.end;
+    if (cut) noteGap(appended.end);
     return true;
   }
 

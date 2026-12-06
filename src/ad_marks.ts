@@ -7,14 +7,22 @@
  * downloaded and hasn't been looked at. What's found is kept with the app's
  * data, and goes when the download does. (Unless "Auto-detect ads" has been
  * turned off, in More: then nothing is looked for.) With "Auto-skip ads" on (it's off unless
- * chosen, in More), playback passes over an ad when it runs into its start.
+ * chosen, in More), playback passes over an ad when it runs into its start:
+ * the ad's audio is left out of what the player is given (`adCuts`), so none
+ * of it is heard.
  *
  * Only downloads: hosts put different ads, of different lengths, into each
  * copy of a file they serve, so what's in the download says nothing about
  * the same episode streamed.
  */
 import { effect, signal } from "@preact/signals";
-import { type AdRange, adRanges, findAds, SpliceScanner } from "./ads.ts";
+import {
+  type AdCut,
+  type AdRange,
+  adRanges,
+  findAds,
+  SpliceScanner,
+} from "./ads.ts";
 import { cachedChunks, getChunk } from "./audio_cache.ts";
 import type { Episode } from "./episodes.ts";
 import { nowPlaying, preview, setSkipper } from "./player.ts";
@@ -25,7 +33,7 @@ import * as store from "./store.ts";
  * Raised when the way ads are found changes (ads.ts), so files looked
  * through before are looked through again.
  */
-const DETECTOR = 2;
+const DETECTOR = 3;
 
 /** The ads found in one downloaded file. */
 export interface AdMarks {
@@ -33,8 +41,11 @@ export interface AdMarks {
   detector?: number;
   /** How long the file's audio is, in seconds. */
   duration: number;
-  /** When the ads play, in seconds from the start (none: no ads found). */
-  ranges: AdRange[];
+  /**
+   * When the ads play, in seconds from the start, and the bytes they are
+   * (none: no ads found).
+   */
+  ranges: AdCut[];
 }
 
 /** What's been found, by episode id, for the episodes looked up so far. */
@@ -167,6 +178,19 @@ function pastAd(
 }
 
 /**
+ * The ads to leave out of an episode's audio as it's given to the player:
+ * all those found, if ads are skipped.
+ */
+function adCuts(episodeId: string): readonly AdCut[] {
+  if (
+    !detectAds.value || !skipAds.value || !savedAudio.value.has(episodeId)
+  ) {
+    return [];
+  }
+  return adMarks.value.get(episodeId)?.ranges ?? [];
+}
+
+/**
  * Has what's kept about an episode's ads at hand, if anything is: so that
  * playback can start past an ad, not in it. (Doesn't look through the file:
  * that would keep the episode waiting.)
@@ -184,7 +208,7 @@ async function haveAdMarks(e: Episode): Promise<void> {
  * and skipping them if that's wanted.
  */
 export async function startAdMarks(): Promise<void> {
-  setSkipper({ past: pastAd, ready: haveAdMarks });
+  setSkipper({ past: pastAd, cuts: adCuts, ready: haveAdMarks });
   // The choices first: no file is looked through if that's been turned off.
   const [detect, skip] = await Promise.all([
     store.get<boolean>(DETECT_KEY),
