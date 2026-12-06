@@ -9,7 +9,7 @@
  * speed.
  */
 import { computed, signal } from "@preact/signals";
-import { ChunkStream } from "./audio_stream.ts";
+import { ChunkStream, type Cut } from "./audio_stream.ts";
 import type { Episode } from "./episodes.ts";
 import { back, pushView } from "./nav.ts";
 import {
@@ -185,6 +185,11 @@ export interface Skipper {
    * or, with `from` the same as `to`, is about to play from there.
    */
   past(episodeId: string, from: number, to: number): number | undefined;
+  /**
+   * What of the episode's downloaded audio to leave out as it plays, so
+   * that playback running into it hears none of it.
+   */
+  cuts(episodeId: string): readonly Cut[];
   /** Resolves once what's known of the episode is at hand to answer with. */
   ready(episode: Episode): Promise<void>;
 }
@@ -270,7 +275,19 @@ async function load(e: Episode): Promise<void> {
   try {
     const stream = await ChunkStream.open(
       { id: e.id, url, durationHint: e.minutes * 60 },
-      { onError: fallBack },
+      {
+        onError: fallBack,
+        cuts: () => skipper?.cuts(e.id) ?? [],
+        // Playback has run out at something left out: on from its end.
+        onCut: (end) => {
+          if (
+            loaded === entry && entry.ready && playing.value &&
+            scrub.value === undefined
+          ) {
+            passOver(end);
+          }
+        },
+      },
     );
     if (loaded !== entry) return;
     entry.stream = stream;
@@ -317,13 +334,19 @@ on("timeupdate", () => {
     return;
   }
   const to = skipper?.past(loaded.id, from, now);
-  if (to === undefined) return;
+  if (to !== undefined) passOver(to);
+});
+
+/** Carries on from `to` (seconds), past something skipped. */
+function passOver(to: number): void {
+  const d = audio.duration;
+  if (!loaded || !(d > 0)) return;
   if (to < d - END_SECONDS) return seek(to);
   // Nothing left after it: the episode is over.
   setProgress(loaded.id, 1);
   audio.pause();
   finished();
-});
+}
 on("seeking", () => (jumped = true));
 on("waiting", () => (buffering.value = true));
 on("canplay", () => (buffering.value = false));

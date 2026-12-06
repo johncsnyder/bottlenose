@@ -119,12 +119,12 @@ Deno.test("findAds takes the short segments between long ones", () => {
   assertEquals(findAds(list, 0).length, 4);
 });
 
-Deno.test("adRanges gives the ads' times, joining those in a row", () => {
+Deno.test("adRanges gives the ads' times and bytes, joining those in a row", () => {
   const list = segments(30, 1200, 60, 30, 900, 15);
   assertEquals(adRanges(list, findAds(list, 0)), [
-    { start: 0, end: 30 },
-    { start: 1230, end: 1320 },
-    { start: 2220, end: 2235 },
+    { start: 0, end: 30, startByte: 0, endByte: 1 },
+    { start: 1230, end: 1320, startByte: 2, endByte: 4 },
+    { start: 2220, end: 2235, startByte: 5, endByte: 6 },
   ]);
   assertEquals(adRanges(list, []), []);
 });
