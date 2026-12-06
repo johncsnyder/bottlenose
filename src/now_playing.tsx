@@ -1,4 +1,4 @@
-import { adFractions } from "./ad_marks.ts";
+import { adFractions, adMarks, detectAds } from "./ad_marks.ts";
 import { useState } from "preact/hooks";
 import { formatClock, isPlayed } from "./episodes.ts";
 import { toggleDownload } from "./library.ts";
@@ -43,10 +43,59 @@ import {
   sleepIn,
   sleepSecondsLeft,
 } from "./sleep_timer.ts";
+import { AdInfo, type AdInfoLine } from "./ui/ad_info.tsx";
 import { EpisodeMenu } from "./ui/episode_menu.tsx";
 import { NowPlayingScreen } from "./ui/now_playing_screen.tsx";
 import { SleepMenu } from "./ui/sleep_menu.tsx";
 import { SpeedMenu } from "./ui/speed_menu.tsx";
+
+/** How long an ad is, in words: "17 s", "1 min 16 s". */
+function adLength(seconds: number): string {
+  const s = Math.round(seconds);
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
+}
+
+/** What the ad info sheet says of an episode: its ads, or why there are none. */
+function adInfoOf(
+  episodeId: string,
+): { summary: string; lines: AdInfoLine[]; note?: string; known?: number } {
+  const nothing = (summary: string, note: string) => ({
+    summary,
+    lines: [],
+    note,
+  });
+  if (!detectAds.value) {
+    return nothing("Not looked for", "Auto-detect ads is turned off, in More.");
+  }
+  if (!savedAudio.value.has(episodeId)) {
+    return nothing(
+      "Not downloaded",
+      "Ads are only looked for in downloaded episodes.",
+    );
+  }
+  const marks = adMarks.value.get(episodeId);
+  if (!marks) return nothing("Looking…", "Still looking through the file.");
+  const parts = marks.parts ?? [];
+  if (!parts.length) {
+    return {
+      ...nothing("No ads found", "No ads were found."),
+      known: marks.known,
+    };
+  }
+  const total = parts.reduce((n, p) => n + p.end - p.start, 0);
+  const byPrint = parts.filter((p) => p.how !== "joins").length;
+  return {
+    summary: `${parts.length} ${parts.length === 1 ? "ad" : "ads"} · ${
+      formatClock(total)
+    } in all · ${byPrint} by fingerprint`,
+    lines: parts.map((p) => ({
+      when: `${formatClock(p.start)} – ${formatClock(p.end)}`,
+      length: adLength(p.end - p.start),
+      how: p.how,
+    })),
+    known: marks.known,
+  };
+}
 
 /**
  * Now Playing: replaces the current screen (above the nav) while `playerOpen`.
@@ -65,6 +114,8 @@ export function NowPlaying() {
   const [speedMenu, setSpeedMenu] = useState(false);
   // So is the episode's menu of actions (the header's "more" button).
   const [menu, setMenu] = useState(false);
+  // And what ads were found in the episode (from that menu).
+  const [adInfo, setAdInfo] = useState(false);
   const sleepLeft = sleepSecondsLeft.value;
   const sleepAtEnding = sleepAtEpisodeEnd.value;
   /** Closes the sleep timer's menu, then does what was chosen in it. */
@@ -124,8 +175,15 @@ export function NowPlaying() {
           // Close the menu, then the player, then open the page beneath it.
           onOpenEpisode={() => backThen(() => backThen(() => openEpisode(e)))}
           onOpenShow={() => backThen(() => backThen(() => openShow(show)))}
+          // Closes the menu, then opens the sheet in its place.
+          onShowAdInfo={() =>
+            backThen(() => {
+              setAdInfo(true);
+              pushView(() => setAdInfo(false));
+            })}
         />
       )}
+      {adInfo && <AdInfo {...adInfoOf(e.id)} onClose={() => back()} />}
       <NowPlayingScreen
         onOpenMenu={() => {
           setMenu(true);

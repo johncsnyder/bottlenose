@@ -26,6 +26,13 @@ export interface AdPrint {
   seen: number;
 }
 
+/**
+ * Where a known ad was found in a stretch taken for the show: at its start
+ * (the last of a break, run on into the show), or inside it (begun at a
+ * zero, after audio with little borrowed).
+ */
+export type HiddenAt = "start" | "inside";
+
 /** Reads bytes `start` up to `end` of the file being looked through. */
 export type ReadBytes = (start: number, end: number) => Promise<Uint8Array>;
 
@@ -150,7 +157,8 @@ async function adAt(
  * with each long one that isn't among `ads` split where a known ad is at
  * its start, or begins at one of the `zeros` in it (ads.ts: frames that
  * began at a zero, by place and time). Returns the file's segments so split,
- * and which of them are ads: those given, and those found.
+ * which of them are ads (those given, and those found), and where each of
+ * those found was: at the `start` of a stretch, or `inside` one.
  *
  * Only the long stretches are looked at. A short piece left to the show
  * (its credits, say) was left for a reason, and isn't second-guessed here.
@@ -162,10 +170,12 @@ export async function findHiddenAds(
   library: AdLibrary,
   read: ReadBytes,
   now = Date.now(),
-): Promise<{ segments: Segment[]; ads: Segment[] }> {
+): Promise<
+  { segments: Segment[]; ads: Segment[]; hidden: Map<Segment, HiddenAt> }
+> {
   const isAd = new Set(ads);
   const out: Segment[] = [];
-  const found: Segment[] = [];
+  const found = new Map<Segment, HiddenAt>();
   let startTime = 0;
   for (const s of segments) {
     const segmentStart = startTime;
@@ -178,18 +188,18 @@ export async function findHiddenAds(
     let at = s.start;
     let time = segmentStart;
     /** Takes the known ads that follow one another from `at`. */
-    const takeAds = async () => {
+    const takeAds = async (where: HiddenAt) => {
       for (;;) {
         const print = await adAt(library, read, at, s.end, now);
         if (!print) return;
         const ad = { start: at, end: at + print.bytes, seconds: print.seconds };
         out.push(ad);
-        found.push(ad);
+        found.set(ad, where);
         at = ad.end;
         time += ad.seconds;
       }
     };
-    await takeAds();
+    await takeAds("start");
     for (const zero of zeros) {
       if (zero.at <= at || zero.at >= s.end) continue;
       if (!await adAt(library, read, zero.at, s.end, now)) continue;
@@ -197,10 +207,10 @@ export async function findHiddenAds(
       out.push({ start: at, end: zero.at, seconds: zero.time - time });
       at = zero.at;
       time = zero.time;
-      await takeAds();
+      await takeAds("inside");
     }
     const left = segmentStart + s.seconds - time;
     if (at < s.end) out.push({ start: at, end: s.end, seconds: left });
   }
-  return { segments: out, ads: [...ads, ...found] };
+  return { segments: out, ads: [...ads, ...found.keys()], hidden: found };
 }
