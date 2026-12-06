@@ -9,12 +9,6 @@ no ads, no tracking.
 
 Named for the bottlenose dolphin, which never goes anywhere without its pod.
 
-<p align="center">
-  <img src="store/play/screenshots/1-inbox.png" alt="The Inbox, listing new episodes" width="230">
-  <img src="store/play/screenshots/2-now-playing.png" alt="Now Playing" width="230">
-  <img src="store/play/screenshots/4-shows.png" alt="The Shows tab, with Explore and your shows" width="230">
-</p>
-
 ## What it does
 
 - **Shows:** search the podcast directory, or explore the most popular shows by
