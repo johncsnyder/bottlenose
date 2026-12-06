@@ -4,10 +4,6 @@
  *
  *   deno task build            # minified build
  *   deno task build --dev      # unminified, with inline source maps
- *
- * A dev build made with the BOTTLENOSE_SAMPLES environment variable set (to
- * anything) fills the app with made-up shows and episodes
- * (src/sample_data.ts). Production builds never include them.
  */
 import { copy, emptyDir, ensureDir } from "@std/fs";
 import { basename, fromFileUrl, join } from "@std/path";
@@ -61,19 +57,15 @@ async function copyFonts(): Promise<void> {
 
 /** Each entry point in src/, and the file in dist/ it is bundled into. */
 const ENTRIES = [["main.tsx", "main.js"], ["sw.ts", "sw.js"]];
-/** The app's entry point with the sample data added. */
-const SAMPLES_ENTRY = "main_samples.tsx";
 
 export async function build({ dev = false } = {}): Promise<void> {
-  const samples = dev && !!Deno.env.get("BOTTLENOSE_SAMPLES");
   const start = performance.now();
   await emptyDir(DIST);
   await copy(PUBLIC, DIST, { overwrite: true });
   await copyBeer();
   await copyFonts();
 
-  for (const [source, output] of ENTRIES) {
-    const entry = samples && output === "main.js" ? SAMPLES_ENTRY : source;
+  for (const [entry, output] of ENTRIES) {
     const out = join(DIST, output);
     const args = [
       "bundle",
@@ -101,7 +93,7 @@ export async function build({ dev = false } = {}): Promise<void> {
   await Deno.writeTextFile(swPath, sw.replaceAll("__BUILD_ID__", buildId));
 
   const ms = Math.round(performance.now() - start);
-  const kind = dev ? (samples ? "dev, sample data" : "dev") : "prod";
+  const kind = dev ? "dev" : "prod";
   console.log(`Built dist/ (${kind}, ${buildId}) in ${ms}ms`);
 }
 

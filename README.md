@@ -63,13 +63,6 @@ deno task build      # production build into dist/
 deno task bump       # raise the app's version
 ```
 
-The app starts empty. To fill it with made-up shows and episodes while
-developing, set `BOTTLENOSE_SAMPLES` when starting the dev server:
-
-```sh
-BOTTLENOSE_SAMPLES=1 deno task dev
-```
-
 Installing to the home screen and offline support need HTTPS, which the
 `dev:mobile` tunnel provides.
 

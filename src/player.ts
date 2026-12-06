@@ -4,16 +4,13 @@
  * Episodes from a feed play through an <audio> element. One that has been
  * downloaded plays from the device (audio_stream.ts); any other is streamed:
  * the element is given the URL and fetches what it needs as it plays and
- * seeks, and nothing is kept. The sample episodes have no audio, so their
- * playback is simulated: the position advances once a second by the current
- * speed.
+ * seeks, and nothing is kept.
  */
 import { computed, signal } from "@preact/signals";
 import { ChunkStream, type Cut } from "./audio_stream.ts";
 import type { Episode } from "./episodes.ts";
 import { back, pushView } from "./nav.ts";
 import {
-  episodes,
   findEpisode,
   inbox,
   loadState,
@@ -391,9 +388,8 @@ export function seek(seconds: number): void {
       loaded.stream?.setStart(clamped);
     }
   } else if (clamped >= duration.value) {
-    // No audio (a sample episode): its simulated playback has run out.
-    if (playing.value) finished();
-    else void saveProgress();
+    // Not loaded (only shown in the player): put at its end, it's played.
+    void saveProgress();
   }
 }
 
@@ -590,10 +586,6 @@ export function seekPreview(seconds: number): void {
 
 export const closePlayer = back;
 
-// Simulated playback clock, for episodes without audio.
-setInterval(() => {
-  if (playing.value && !loaded && scrub.value === undefined) skip(speed.value);
-}, 1000);
 // Persist position periodically and when the app is backgrounded.
 setInterval(() => playing.value && void saveProgress(), 15_000);
 addEventListener("pagehide", () => void saveProgress());
@@ -607,7 +599,5 @@ export async function loadPlayer(): Promise<void> {
   ]);
   if (savedSpeed && SPEEDS.includes(savedSpeed)) speed.value = savedSpeed;
   if (id === NOTHING) return;
-  // Until the user plays something, show the first in-progress episode.
-  nowPlayingId.value = findEpisode(id)?.id ??
-    episodes.value.find((e) => e.progress > 0 && e.progress < 1)?.id;
+  nowPlayingId.value = findEpisode(id)?.id;
 }

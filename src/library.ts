@@ -17,11 +17,9 @@ import {
   addToInbox,
   catalog,
   downloading,
-  downloads,
   feedKey,
   findEpisode,
   inboxIds,
-  isSampleShow,
   notify,
   pendingDownloads,
   removeFromInbox,
@@ -218,7 +216,6 @@ export function toggleSubscription(show: Show): void {
   // Its bell starts on: new episodes are told of, until it's turned off.
   if (adding) notify.add([show.id]);
   else notify.remove([show.id]);
-  if (isSampleShow(show.id)) return; // made up: nothing to keep
   if (!adding) {
     removeFromInbox(listOf(show.id));
     saveShow(show.id, undefined);
@@ -258,7 +255,7 @@ function setDownloading(id: string, fraction: number | undefined): void {
  * way (or waiting its turn).
  */
 export async function toggleDownload(e: Episode): Promise<void> {
-  if (!e.audioUrl) return downloads.toggle(e.id); // sample episode: a flag
+  if (!e.audioUrl) return; // nothing to download
   if (downloading.value.has(e.id) || pendingDownloads.value.has(e.id)) {
     return cancelDownload(e.id);
   }
@@ -296,7 +293,7 @@ export async function toggleDownload(e: Episode): Promise<void> {
  * download if one is under way (or waiting its turn).
  */
 export async function removeDownload(e: Episode): Promise<void> {
-  if (!e.audioUrl) return downloads.remove([e.id]); // sample episode: a flag
+  if (!e.audioUrl) return;
   cancelDownload(e.id);
   if (!savedAudio.value.has(e.id)) return;
   dropAdMarks(e.id);
