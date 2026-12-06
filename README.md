@@ -65,7 +65,9 @@ the device.
 | `ios/`     | The iOS project                                              |
 | `store/`   | What goes in the stores beside the app                       |
 
-## Setup
+## Development
+
+### Setup
 
 Tools are managed by [mise](https://mise.jdx.dev). On a Mac, install it with
 Homebrew, then let it install the required tools:
@@ -79,7 +81,7 @@ That is everything needed for the web app. Dependencies are fetched by Deno the
 first time a task runs. The [Android](#android) and [iOS](#ios) apps each need a
 little more.
 
-## Development
+### Tasks
 
 Everything runs through `deno task`:
 
