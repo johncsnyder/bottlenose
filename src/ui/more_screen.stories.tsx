@@ -34,6 +34,7 @@ const meta: Meta<typeof MoreScreen> = {
     onTheme: fn(),
     onOpenBackup: fn(),
     onOpenOpml: fn(),
+    onOpenDebugLog: fn(),
   },
   // Stands in for the app: choosing a theme selects it. (The story's own
   // colors follow Storybook's theme menu.)

@@ -12,7 +12,7 @@ const THEMES: { id: Theme; label: string }[] = [
  * or as the device is set. Playback: whether ads are looked for, and skipped. Downloads: whether what's queued
  * is downloaded, and whether archiving an episode removes its download. Refresh: how often the app refreshes by itself. Notifications: whether new episodes are told of. Your data: the ways to Backup & restore and to OPML import & export.
  * About:
- * the app, and which version of it this is.
+ * the app, which version of it this is, and the way to its debug log.
  */
 export function MoreScreen(
   {
@@ -37,6 +37,7 @@ export function MoreScreen(
     onSkipAds,
     onOpenBackup,
     onOpenOpml,
+    onOpenDebugLog,
   }: {
     /** The app's version, as "1.2.3". */
     version: string;
@@ -80,6 +81,8 @@ export function MoreScreen(
     onOpenBackup: () => void;
     /** Opens OPML import & export. */
     onOpenOpml: () => void;
+    /** Opens the debug log: what has gone wrong since the app was opened. */
+    onOpenDebugLog: () => void;
   },
 ) {
   return (
@@ -290,6 +293,14 @@ export function MoreScreen(
                 </dd>
               </div>
             </dl>
+            <button
+              type="button"
+              class="more-row more-link"
+              onClick={onOpenDebugLog}
+            >
+              <span class="more-row-label">Debug log</span>
+              <i aria-hidden="true">chevron_right</i>
+            </button>
           </div>
         </section>
       </main>
