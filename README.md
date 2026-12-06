@@ -150,7 +150,7 @@ Xcode has to be signed in to the Apple account of the team the project names
 with. Each upload needs a higher build number than the last, which
 `deno task bump` sees to.
 
-## Releasing
+## Releases
 
 The app's version is in `src/version.ts` and is shown on the More screen. Raise
 it before publishing a new version:
