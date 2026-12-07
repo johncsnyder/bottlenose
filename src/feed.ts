@@ -230,6 +230,7 @@ export function parseFeed(
       const n = Number(text(item, tag));
       return Number.isInteger(n) && n > 0 ? n : undefined;
     };
+    const seconds = parseDuration(text(item, "itunes:duration"));
     episodes.push({
       id,
       showId,
@@ -238,15 +239,14 @@ export function parseFeed(
       notes: words.notes,
       season: whole("itunes:season"),
       number: whole("itunes:episode"),
-      minutes: Math.max(
-        1,
-        Math.round(parseDuration(text(item, "itunes:duration")) / 60),
-      ),
+      minutes: Math.max(1, Math.round(seconds / 60)),
+      seconds: seconds || undefined,
       sizeMB: Math.round(bytes / 1e6),
       publishedAt: isNaN(pub.getTime()) ? new Date(0) : pub,
       progress: 0,
       audioUrl,
       link: webLink(text(item, "link")),
+      transcriptUrl: jsonTranscript(item),
     });
   }
 
@@ -420,6 +420,23 @@ function htmlToNotes(html: string, maxChars: number): NoteBlock[] {
   doc.body.childNodes.forEach((c) => walk(c, {}));
   flush();
   return blocks;
+}
+
+/**
+ * The address of an episode's transcript in the one form the app reads,
+ * JSON, from its `podcast:transcript` tags (a feed may give several forms).
+ */
+function jsonTranscript(item: Element): string | undefined {
+  for (const tag of [...item.getElementsByTagName("podcast:transcript")]) {
+    const url = tag.getAttribute("url")?.trim();
+    if (
+      url && /^https?:\/\//i.test(url) &&
+      tag.getAttribute("type")?.trim().toLowerCase() === "application/json"
+    ) {
+      return url;
+    }
+  }
+  return undefined;
 }
 
 /** `itunes:duration` in seconds: "3600", "62:05", "1:02:05". 0 if unknown. */

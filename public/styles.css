@@ -804,6 +804,142 @@ nav.bottom .badge {
   letter-spacing: -0.01em;
   color: var(--on-surface-strong);
 }
+/* The transcript's button, on: in the accent color, on a tint of it. */
+.np-top > button.np-transcript-on {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+/* With the transcript shown, the episode is named small above it. */
+.np-compact {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 1.25rem 0.75rem;
+}
+.np-compact-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+.np-compact .np-sub {
+  justify-content: flex-start;
+  font-size: 0.8125rem;
+}
+.np-compact h1 {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--on-surface-strong);
+}
+/*
+ * The transcript (ui/transcript_view.tsx), in the artwork's place: it takes
+ * the room that's left, and scrolls. What's been said is dim, what's to
+ * come is plain, and the word being said is lit.
+ */
+.np-body > .np-transcript {
+  flex: 1 1 0;
+  min-height: 0;
+  align-self: stretch;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.25rem 1.25rem 1.5rem;
+  border-block: 1px solid var(--surface-container-highest);
+}
+.transcript-line {
+  margin-top: 1rem;
+}
+.transcript-line > p {
+  margin: 0.125rem 0 0 !important; /* over Beer's space above a paragraph */
+  font-size: 1.1875rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--on-surface);
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.transcript-line > p > span {
+  border-radius: 0.375rem;
+  padding: 0.0625rem 0.125rem;
+  margin: 0 -0.125rem;
+  cursor: pointer;
+}
+.transcript-line > p.said,
+.transcript-line > p.current {
+  color: var(--on-surface-variant);
+}
+.transcript-line > p.current > span.now {
+  color: var(--on-surface-strong);
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+}
+.transcript-line > p.current > span.now ~ span {
+  color: var(--on-surface);
+}
+/* Who says it, and when: a button that plays from there. Not Beer's
+   .transparent, which forces color: inherit. */
+button.transcript-who {
+  --_size: 1.75rem;
+  --_padding: 0;
+  margin: 0;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  background: none;
+  box-shadow: none;
+  border-radius: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+button.transcript-who::after {
+  display: none;
+}
+button.transcript-who > time {
+  font-weight: 500;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+/* Where an ad is in the audio: the transcript has nothing for it. */
+.transcript-break {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ad);
+}
+.transcript-break::before,
+.transcript-break::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: color-mix(in srgb, var(--ad) 45%, transparent);
+}
+.transcript-note {
+  margin: 0.75rem 0 0 !important; /* over Beer's space above a paragraph */
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--ad) 14%, transparent);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--on-surface);
+}
+.transcript-status {
+  margin: 2rem 0 0 !important; /* over Beer's space above a paragraph */
+  text-align: center;
+  color: var(--on-surface-variant);
+}
 .np-scrubber {
   align-self: stretch;
   display: flex;

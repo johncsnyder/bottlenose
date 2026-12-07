@@ -102,6 +102,29 @@ export async function fetchFeed(
   return { unchanged: false, text: await res.text(), check };
 }
 
+/**
+ * Fetches a JSON file (a transcript). In the apps the native code reads
+ * the answer by what the host says it is: JSON comes back already read,
+ * and anything else as its text.
+ */
+export async function fetchJson(url: string): Promise<unknown> {
+  if (native) {
+    const res = await CapacitorHttp.get({
+      url,
+      responseType: "json",
+      connectTimeout: CONNECT_TIMEOUT_MS,
+      readTimeout: READ_TIMEOUT_MS,
+    });
+    if (res.status < 200 || res.status >= 300) {
+      throw new Error(`Request failed (${res.status})`);
+    }
+    return typeof res.data === "string" ? JSON.parse(res.data) : res.data;
+  }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Request failed (${res.status})`);
+  return await res.json();
+}
+
 /** Fetches a whole (small) file, such as a cover image. */
 export async function fetchBytes(
   url: string,
