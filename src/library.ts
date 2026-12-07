@@ -5,6 +5,7 @@
  */
 import { signal } from "@preact/signals";
 import { dropAdMarks, findAdMarks } from "./ad_marks.ts";
+import { dropTranscript, loadTranscript } from "./transcripts.ts";
 import { announce } from "./episode_notices.ts";
 import { dropArtwork, keepArtwork } from "./artwork_cache.ts";
 import { dropEpisode } from "./audio_cache.ts";
@@ -261,6 +262,7 @@ export async function toggleDownload(e: Episode): Promise<void> {
   }
   if (savedAudio.value.has(e.id)) {
     dropAdMarks(e.id);
+    dropTranscript(e.id);
     return dropEpisode(e.id);
   }
   setDownloading(e.id, 0);
@@ -274,6 +276,8 @@ export async function toggleDownload(e: Episode): Promise<void> {
     );
     // The file is new: any ads in it are where this copy has them.
     void findAdMarks(e, true);
+    // Its transcript is kept with it, to be read without the network.
+    void loadTranscript(e, true);
   } catch (err) {
     if (stop.signal.aborted) {
       // Cancelled: what had been fetched of it goes too.
@@ -297,6 +301,7 @@ export async function removeDownload(e: Episode): Promise<void> {
   cancelDownload(e.id);
   if (!savedAudio.value.has(e.id)) return;
   dropAdMarks(e.id);
+  dropTranscript(e.id);
   await dropEpisode(e.id);
 }
 

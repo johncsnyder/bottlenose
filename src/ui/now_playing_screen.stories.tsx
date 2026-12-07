@@ -4,6 +4,7 @@ import { fn } from "storybook/test";
 import { NowPlayingScreen } from "./now_playing_screen.tsx";
 import { EPISODE, showOf } from "./stories_data.ts";
 import { phone } from "./stories_frame.tsx";
+import { LINES } from "./transcript_view.stories.tsx";
 
 type Props = Parameters<typeof NowPlayingScreen>[0];
 const SPEEDS = [0.8, 1, 1.25, 1.5, 1.75, 2];
@@ -105,6 +106,37 @@ export const WithAds: Story = {
       { start: 0.42, end: 0.47 },
       { start: 0.81, end: 0.83 },
     ],
+  },
+};
+
+/** The episode has a transcript: a button in the header shows it. */
+export const HasTranscript: Story = {
+  args: {
+    transcript: {
+      open: false,
+      onToggle: fn(),
+      state: "ready",
+      lines: LINES,
+      current: 62,
+      onSeek: fn(),
+    },
+  },
+};
+
+/** The transcript, in the artwork's place, with the episode named small. */
+export const TranscriptOpen: Story = {
+  args: {
+    saved: true,
+    downloaded: 1,
+    ads: [{ start: 0.42, end: 0.47 }],
+    transcript: {
+      open: true,
+      onToggle: fn(),
+      state: "ready",
+      lines: LINES,
+      current: 62,
+      onSeek: fn(),
+    },
   },
 };
 

@@ -1,5 +1,6 @@
 import { adFractions, adMarks, detectAds } from "./ad_marks.ts";
-import { useState } from "preact/hooks";
+import { signal } from "@preact/signals";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { formatClock, isPlayed } from "./episodes.ts";
 import { toggleDownload } from "./library.ts";
 import { back, backThen, pushView } from "./nav.ts";
@@ -15,6 +16,7 @@ import {
   position,
   preview,
   scrubTo,
+  seek,
   seekPreview,
   setSpeed,
   skip,
@@ -43,11 +45,54 @@ import {
   sleepIn,
   sleepSecondsLeft,
 } from "./sleep_timer.ts";
+import {
+  fileToShow,
+  lengthMismatch,
+  paragraphsOf,
+  showToFile,
+  type Word,
+  wordAt,
+} from "./transcript.ts";
+import { loadTranscript, transcripts } from "./transcripts.ts";
 import { AdInfo, type AdInfoLine } from "./ui/ad_info.tsx";
+import type { TranscriptLine } from "./ui/transcript_view.tsx";
 import { EpisodeMenu } from "./ui/episode_menu.tsx";
 import { NowPlayingScreen } from "./ui/now_playing_screen.tsx";
 import { SleepMenu } from "./ui/sleep_menu.tsx";
 import { SpeedMenu } from "./ui/speed_menu.tsx";
+
+/**
+ * The transcript is shown in the artwork's place. Kept while the app is
+ * open: whoever reads along with one episode likely will with the next.
+ */
+const transcriptOpen = signal(false);
+
+/** The ads in a file, as stretches of it (seconds). */
+type Ads = readonly { start: number; end: number }[];
+const NO_ADS: Ads = [];
+const NO_WORDS: readonly Word[] = [];
+
+/**
+ * A transcript as Now Playing shows it: in paragraphs, each with when it
+ * begins as the player counts time (the file's, ads and all), and a line
+ * before the one that follows each ad.
+ */
+function transcriptLines(words: readonly Word[], ads: Ads): TranscriptLine[] {
+  // The word each ad comes before, with how long the ad is.
+  const breaks = new Map<number, string>();
+  for (const ad of ads) {
+    const next = wordAt(words, fileToShow(ad.start, ads) - 0.001) + 1;
+    if (next >= words.length) continue;
+    breaks.set(next, `Ad break · ${formatClock(ad.end - ad.start)}`);
+  }
+  return paragraphsOf(words, new Set(breaks.keys())).map((p) => ({
+    speaker: p.speaker,
+    at: formatClock(showToFile(p.start, ads)),
+    first: p.first,
+    words: words.slice(p.first, p.first + p.count).map((w) => w.text),
+    breakBefore: breaks.get(p.first),
+  }));
+}
 
 /** How long an ad is, in words: "17 s", "1 min 16 s". */
 function adLength(seconds: number): string {
@@ -125,10 +170,31 @@ export function NowPlaying() {
   };
   const previewed = preview.value;
   const e = previewed ?? nowPlaying.value;
+
+  // The episode's transcript, if it has one: fetched once it's asked for.
+  const hasTranscript = !!e?.transcriptUrl;
+  const reading = hasTranscript && transcriptOpen.value;
+  useEffect(() => {
+    if (e && reading) void loadTranscript(e);
+  }, [e?.id, reading]);
+  const held = e && transcripts.value.get(e.id);
+  const words = held?.status === "ready" ? held.words : NO_WORDS;
+  // Its times are the show's; the file's are later by the ads before them.
+  const marks = e && detectAds.value && savedAudio.value.has(e.id)
+    ? adMarks.value.get(e.id)
+    : undefined;
+  const ads: Ads = marks?.ranges ?? NO_ADS;
+  const lines = useMemo(() => transcriptLines(words, ads), [words, ads]);
+
   if (!e) return null;
   const show = showOf(e);
   const length = e.minutes * 60;
   const at = scrub ?? e.progress * length;
+  // Where playback is, in the file; and how long the audio is, if known.
+  const now = previewed ? at : position.value;
+  const audioSeconds = marks?.duration ?? (previewed ? 0 : duration.value);
+  const adSeconds = ads.reduce((n, ad) => n + ad.end - ad.start, 0);
+  const over = lengthMismatch(audioSeconds - adSeconds, e.seconds ?? 0);
   return (
     <>
       {sleepMenu && (
@@ -185,6 +251,25 @@ export function NowPlaying() {
       )}
       {adInfo && <AdInfo {...adInfoOf(e.id)} onClose={() => back()} />}
       <NowPlayingScreen
+        transcript={hasTranscript
+          ? {
+            open: transcriptOpen.value,
+            onToggle: () => (transcriptOpen.value = !transcriptOpen.value),
+            state: held?.status ?? "loading",
+            lines,
+            current: wordAt(words, fileToShow(now, ads)),
+            note: over
+              ? `This audio runs ${
+                formatClock(over)
+              } longer than the episode should. An ad may have been missed, so the transcript can be out of step after it.`
+              : undefined,
+            onSeek: (index) => {
+              const to = showToFile(words[index].start, ads);
+              if (previewed) seekPreview(to);
+              else seek(to);
+            },
+          }
+          : undefined}
         onOpenMenu={() => {
           setMenu(true);
           pushView(() => setMenu(false));

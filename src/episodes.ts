@@ -30,6 +30,8 @@ export interface Episode {
   number?: number;
   /** Duration in minutes. */
   minutes: number;
+  /** Duration in seconds, as exactly as the feed gives it (if it does). */
+  seconds?: number;
   sizeMB: number;
   publishedAt: Date;
   /** Fraction played, 0..1; 1 means played. */
@@ -38,6 +40,11 @@ export interface Episode {
   audioUrl?: string;
   /** The episode's web page, when the feed gives one. */
   link?: string;
+  /**
+   * Its transcript, when the feed gives one the app can read: the address
+   * of a JSON transcript (see transcript.ts).
+   */
+  transcriptUrl?: string;
 }
 
 export const isPlayed = (e: Episode) => e.progress >= 1;

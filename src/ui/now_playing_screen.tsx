@@ -2,6 +2,8 @@ import { type Episode, formatClock, formatDate } from "../episodes.ts";
 import type { Show } from "../shows.ts";
 import { DownloadMark } from "./download_mark.tsx";
 import { HeroArt } from "./hero_art.tsx";
+import { ShowArt } from "./show_art.tsx";
+import { type TranscriptLine, TranscriptView } from "./transcript_view.tsx";
 import { SleepIcon } from "./icons.tsx";
 import { TransportControls } from "./transport_controls.tsx";
 import { pulseTappedIcon } from "./pulse.ts";
@@ -50,6 +52,7 @@ export function NowPlayingScreen(
     onOpenSleep,
     onShare,
     onOpenMenu,
+    transcript,
     downloaded,
     saved = false,
     downloadProgress,
@@ -89,6 +92,24 @@ export function NowPlayingScreen(
     onShare: () => void;
     /** Opens the episode's menu of actions. */
     onOpenMenu: () => void;
+    /**
+     * The episode's transcript, if it has one: a button in the header shows
+     * it in the artwork's place (`open`), with the episode named small
+     * above it. Leave unset for an episode without one: no button.
+     */
+    transcript?: {
+      open: boolean;
+      onToggle: () => void;
+      /** Being fetched, or couldn't be, or there to show. */
+      state: "loading" | "error" | "ready";
+      lines: readonly TranscriptLine[];
+      /** The index of the word being said; -1 before the first. */
+      current: number;
+      /** Said above it when it may be out of step with the audio. */
+      note?: string;
+      /** Plays from a word, given its index. */
+      onSeek: (index: number) => void;
+    };
     /**
      * Fraction of the audio downloaded so far, 0..1, shown as a faint fill
      * on the scrubber; unset when there is no download to show.
@@ -168,6 +189,19 @@ export function NowPlayingScreen(
         >
           <i>cast</i>
         </button>
+        {transcript && (
+          <button
+            type="button"
+            class={transcript.open
+              ? "circle transparent np-transcript-on"
+              : "circle transparent"}
+            aria-label={transcript.open ? "Hide transcript" : "Show transcript"}
+            aria-pressed={transcript.open}
+            onClick={transcript.onToggle}
+          >
+            <i>subtitles</i>
+          </button>
+        )}
         <button
           type="button"
           class="circle transparent"
@@ -188,55 +222,106 @@ export function NowPlayingScreen(
       </div>
 
       <div class="np-body">
-        {/* Takes the leftover height; the art scales to fit it. */}
-        <div class="np-art-slot">
-          <a
-            class="np-art-link"
-            href="#show"
-            aria-label={`Open ${show.name}`}
-            onClick={(ev) => {
-              ev.preventDefault();
-              onOpenShow();
-            }}
-          >
-            <HeroArt show={show} />
-          </a>
-        </div>
+        {transcript?.open
+          ? (
+            <>
+              {/* The episode, small: the transcript has the artwork's room. */}
+              <div class="np-compact">
+                <a
+                  href="#show"
+                  aria-label={`Open ${show.name}`}
+                  onClick={(ev) => {
+                    ev.preventDefault();
+                    onOpenShow();
+                  }}
+                >
+                  <ShowArt show={show} class="small" />
+                </a>
+                <div class="np-compact-text">
+                  <div class="np-sub">
+                    <span>{show.name} · {formatDate(e.publishedAt)}</span>
+                    <DownloadMark
+                      saved={saved}
+                      progress={downloadProgress}
+                      pending={downloadPending}
+                    />
+                  </div>
+                  <h1 class="no-margin">
+                    <a
+                      href="#episode"
+                      class="np-episode-link"
+                      onClick={(ev) => {
+                        ev.preventDefault();
+                        onOpenEpisode();
+                      }}
+                    >
+                      {e.title}
+                    </a>
+                  </h1>
+                </div>
+              </div>
+              <TranscriptView
+                state={transcript.state}
+                lines={transcript.lines}
+                current={transcript.current}
+                note={transcript.note}
+                onSeek={transcript.onSeek}
+              />
+            </>
+          )
+          : (
+            <>
+              {/* Takes the leftover height; the art scales to fit it. */}
+              <div class="np-art-slot">
+                <a
+                  class="np-art-link"
+                  href="#show"
+                  aria-label={`Open ${show.name}`}
+                  onClick={(ev) => {
+                    ev.preventDefault();
+                    onOpenShow();
+                  }}
+                >
+                  <HeroArt show={show} />
+                </a>
+              </div>
 
-        <div class="np-meta">
-          <div class="np-sub">
-            <span>
-              <a
-                href="#show"
-                class="np-show-link"
-                onClick={(ev) => {
-                  ev.preventDefault();
-                  onOpenShow();
-                }}
-              >
-                {show.name}
-              </a>{" "}
-              · {formatDate(e.publishedAt)}
-            </span>
-            <DownloadMark
-              saved={saved}
-              progress={downloadProgress}
-              pending={downloadPending}
-            />
-          </div>
-          <h1 class="no-margin">
-            <a
-              href="#episode"
-              class="np-episode-link"
-              onClick={(ev) => {
-                ev.preventDefault();
-                onOpenEpisode();
-              }}
-            >
-              {e.title}
-            </a>
-          </h1>
-        </div>
+              <div class="np-meta">
+                <div class="np-sub">
+                  <span>
+                    <a
+                      href="#show"
+                      class="np-show-link"
+                      onClick={(ev) => {
+                        ev.preventDefault();
+                        onOpenShow();
+                      }}
+                    >
+                      {show.name}
+                    </a>{" "}
+                    · {formatDate(e.publishedAt)}
+                  </span>
+                  <DownloadMark
+                    saved={saved}
+                    progress={downloadProgress}
+                    pending={downloadPending}
+                  />
+                </div>
+                <h1 class="no-margin">
+                  <a
+                    href="#episode"
+                    class="np-episode-link"
+                    onClick={(ev) => {
+                      ev.preventDefault();
+                      onOpenEpisode();
+                    }}
+                  >
+                    {e.title}
+                  </a>
+                </h1>
+              </div>
+            </>
+          )}
 
         <div class="np-scrubber">
           <input
