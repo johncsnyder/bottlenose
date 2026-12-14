@@ -21,6 +21,7 @@
     "npm:@capacitor/cli@*": "8.6.2",
     "npm:@capacitor/cli@^8.6.0": "8.6.2",
     "npm:@capacitor/core@^8.6.0": "8.6.2",
+    "npm:@capacitor/file-transfer@^2.0.7": "2.0.7_@capacitor+core@8.6.2",
     "npm:@capacitor/filesystem@^8.1.0": "8.1.5_@capacitor+core@8.6.2",
     "npm:@capacitor/ios@^8.6.0": "8.6.3_@capacitor+core@8.6.2",
     "npm:@capacitor/local-notifications@^8.3.1": "8.3.1_@capacitor+core@8.6.2",
@@ -155,6 +156,13 @@
       "integrity": "sha512-UEb9crRuqEAe2Iu2eGOEuQ8rLQxpwg7ZZIpl17UJoytEpnV1e4oXXW0K7yYS2NsCOGmJjyLeKjNlgG7tkAoX8g==",
       "dependencies": [
         "tslib"
+      ]
+    },
+    "@capacitor/file-transfer@2.0.7_@capacitor+core@8.6.2": {
+      "integrity": "sha512-rb5Lp6FJlngYKC8d6ip+YBT+ciPwa5Ogk/HxOtSvX7euNgibIu7I0dZEV3V5AYv7BRwhs/ye5UDDB9vvafITcA==",
+      "dependencies": [
+        "@capacitor/core",
+        "@capacitor/synapse"
       ]
     },
     "@capacitor/filesystem@8.1.5_@capacitor+core@8.6.2": {
@@ -1948,6 +1956,7 @@
         "npm:@capacitor/app@8",
         "npm:@capacitor/cli@^8.6.0",
         "npm:@capacitor/core@^8.6.0",
+        "npm:@capacitor/file-transfer@^2.0.7",
         "npm:@capacitor/filesystem@^8.1.0",
         "npm:@capacitor/ios@^8.6.0",
         "npm:@capacitor/local-notifications@^8.3.1",

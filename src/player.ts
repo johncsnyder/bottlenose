@@ -213,7 +213,16 @@ export function setSkipper(to: Skipper | undefined): void {
  * heard.
  */
 const startingAt = (episodeId: string, at: number): number =>
-  skipper?.past(episodeId, at, at) ?? at;
+  (fromDownload(episodeId) ? skipper?.past(episodeId, at, at) : undefined) ??
+    at;
+
+/**
+ * The episode is playing (or about to) from its download. What's skipped
+ * was found in that file: a copy streamed in its place, the download having
+ * failed to play, has its ads elsewhere, so nothing in it is skipped.
+ */
+const fromDownload = (episodeId: string): boolean =>
+  loaded?.id === episodeId && !!loaded.stream;
 
 export function clearQueue(): void {
   queue.set([]);
@@ -330,6 +339,7 @@ on("timeupdate", () => {
   if (from === undefined || !playing.value || scrub.value !== undefined) {
     return;
   }
+  if (!fromDownload(loaded.id)) return;
   const to = skipper?.past(loaded.id, from, now);
   if (to !== undefined) passOver(to);
 });
@@ -345,9 +355,56 @@ function passOver(to: number): void {
   finished();
 }
 on("seeking", () => (jumped = true));
-on("waiting", () => (buffering.value = true));
+on("waiting", () => {
+  buffering.value = true;
+  watchForStall();
+});
 on("canplay", () => (buffering.value = false));
 on("playing", () => (buffering.value = false));
+// Moving again: whatever was stuck isn't.
+on("timeupdate", () => {
+  if (!audio.paused && !audio.seeking && stallReloads) stallReloads = 0;
+});
+
+/** A download that waits this long (ms) without moving is stuck. */
+const STALL_MS = 6000;
+/** How many times a stuck download is loaded again before it's let be. */
+const STALL_RELOADS = 2;
+let stallTimer: ReturnType<typeof setTimeout> | undefined;
+let stallReloads = 0;
+
+/**
+ * Looks again in a while at a download that has started waiting. Its audio
+ * is on the device, so it has nothing to wait long for: if it's still
+ * waiting at the same place, something has gone wrong in feeding it. That
+ * is logged, with how things stand, and the episode is loaded afresh from
+ * where it is. (Not a stream, which waits on the network, nor a buffer
+ * that's full, which is being waited out.)
+ */
+function watchForStall(): void {
+  clearTimeout(stallTimer);
+  const entry = loaded;
+  if (!entry?.stream) return;
+  const at = audio.currentTime;
+  stallTimer = setTimeout(() => {
+    const e = nowPlaying.value;
+    if (
+      loaded !== entry || !entry.stream || !e || e.id !== entry.id ||
+      !playing.value || !buffering.value || audio.currentTime !== at ||
+      scrub.value !== undefined
+    ) {
+      return;
+    }
+    if (entry.stream.waitingForRoom) return watchForStall();
+    console.warn(
+      `Playback stuck for ${STALL_MS / 1000}s: ${entry.stream.describe()}`,
+    );
+    if (stallReloads >= STALL_RELOADS) return;
+    stallReloads++;
+    const d = audio.duration;
+    void load({ ...e, progress: d > 0 ? Math.min(1, at / d) : e.progress });
+  }, STALL_MS);
+}
 on("ended", () => {
   if (!loaded) return;
   setProgress(loaded.id, 1);

@@ -3,9 +3,18 @@
  * as fixed-size chunks that always form one run from the start of the file:
  * it downloads in order, and can be played once the run is complete.
  *
+ * In the Android app a download is a file instead (audio_files.ts), with
+ * only its record kept here. It is read through the same calls, a chunk at
+ * a time, so what plays or looks through a download needn't know which it
+ * is. Episodes downloaded before that stay as chunks.
+ *
  * Capped at MAX_CACHE_BYTES: when full, whole episodes are dropped, least
  * recently played first (LRU), so an episode's run never gets holes.
  */
+import { readFile, removeFile, removeStrayFiles } from "./audio_files.ts";
+
+/** The size of a chunk: of those stored, and of those a file is read in. */
+export const CHUNK_BYTES = 128 * 1024;
 
 /** Storage budget for cached audio. */
 export const MAX_CACHE_BYTES = 1024 * 1024 * 1024;
@@ -94,6 +103,8 @@ interface EpisodeRecord extends Meta {
   chunks: number;
   /** The whole file is cached. */
   complete?: boolean;
+  /** Where the audio is, if it's a file and not chunks (audio_files.ts). */
+  file?: string;
 }
 
 let dbPromise: Promise<IDBDatabase> | undefined;
@@ -134,6 +145,8 @@ interface State {
   counts: Map<string, number>;
   /** Episodes whose whole file is cached. */
   complete: Set<string>;
+  /** Where the audio is, for the episodes kept as files. */
+  files: Map<string, string>;
 }
 
 let onSaved: ((ids: ReadonlySet<string>) => void) | undefined;
@@ -156,6 +169,7 @@ function load(): Promise<State> {
         lru: new LruIndex(),
         counts: new Map(),
         complete: new Set(),
+        files: new Map(),
       };
       const req = db.transaction(EPISODE_STORE).objectStore(EPISODE_STORE)
         .openCursor();
@@ -166,6 +180,7 @@ function load(): Promise<State> {
         state.lru.set(String(cursor.key), record.size, record.accessed);
         state.counts.set(String(cursor.key), record.chunks);
         if (record.complete) state.complete.add(String(cursor.key));
+        if (record.file) state.files.set(String(cursor.key), record.file);
         cursor.continue();
       };
       req.onerror = () => reject(req.error);
@@ -175,6 +190,9 @@ function load(): Promise<State> {
 }
 
 function deleteEpisode(tx: IDBTransaction, state: State, id: string): void {
+  const file = state.files.get(id);
+  if (file) void removeFile(file);
+  state.files.delete(id);
   state.lru.delete(id);
   state.counts.delete(id);
   state.complete.delete(id);
@@ -194,7 +212,7 @@ export async function cachedChunks(episodeId: string): Promise<number> {
     const tx = state.db.transaction(EPISODE_STORE, "readwrite");
     const complete = state.complete.has(episodeId);
     tx.objectStore(EPISODE_STORE).put(
-      { ...meta, chunks, complete },
+      { ...meta, chunks, complete, file: state.files.get(episodeId) },
       episodeId,
     );
     await done(tx);
@@ -206,11 +224,52 @@ export async function getChunk(
   episodeId: string,
   index: number,
 ): Promise<ArrayBuffer | undefined> {
-  const { db } = await load();
+  const { db, files, counts } = await load();
+  const file = files.get(episodeId);
+  if (file) {
+    if (index < 0 || index >= (counts.get(episodeId) ?? 0)) return undefined;
+    const read = () => readFile(file, index * CHUNK_BYTES, CHUNK_BYTES);
+    // Once more if it fails: a read that hung, say, and was given up on.
+    return read().catch((err) => {
+      console.info("Reading downloaded audio again:", err);
+      return read();
+    });
+  }
   const tx = db.transaction(CHUNK_STORE);
   const req = tx.objectStore(CHUNK_STORE).get(chunkKey(episodeId, index));
   await done(tx);
   return req.result as ArrayBuffer | undefined;
+}
+
+/**
+ * Takes in an episode downloaded as a file (`uri`, of `size` bytes), in
+ * place of anything held of it before; then drops other episodes, least
+ * recently used first, if over budget.
+ */
+export async function putFile(
+  episodeId: string,
+  uri: string,
+  size: number,
+): Promise<void> {
+  const state = await load();
+  const tx = state.db.transaction([CHUNK_STORE, EPISODE_STORE], "readwrite");
+  // Chunks of it, or an older file. (Not this file: it may bear the name.)
+  if (state.files.get(episodeId) === uri) state.files.delete(episodeId);
+  deleteEpisode(tx, state, episodeId);
+  const chunks = Math.ceil(size / CHUNK_BYTES);
+  const meta = state.lru.set(episodeId, size);
+  state.counts.set(episodeId, chunks);
+  state.files.set(episodeId, uri);
+  tx.objectStore(EPISODE_STORE).put(
+    { ...meta, chunks, complete: true, file: uri },
+    episodeId,
+  );
+  for (const old of state.lru.evict(MAX_CACHE_BYTES, episodeId)) {
+    deleteEpisode(tx, state, old);
+  }
+  await done(tx);
+  state.complete.add(episodeId);
+  onSaved?.(new Set(state.complete));
 }
 
 /**
@@ -255,6 +314,8 @@ export async function putChunks(
  */
 export async function dropUnfinished(): Promise<void> {
   const state = await load();
+  // Files that no record names: downloads that didn't get to their end.
+  void removeStrayFiles(new Set(state.files.values()));
   const partial = [...state.counts.keys()].filter((id) =>
     !state.complete.has(id)
   );

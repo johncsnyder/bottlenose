@@ -9,6 +9,7 @@ import { dropTranscript, loadTranscript } from "./transcripts.ts";
 import { announce } from "./episode_notices.ts";
 import { dropArtwork, keepArtwork } from "./artwork_cache.ts";
 import { dropEpisode } from "./audio_cache.ts";
+import { filesBacked } from "./audio_files.ts";
 import { ChunkStream } from "./audio_stream.ts";
 import { type Episode, notYetKept, releasedRecently } from "./episodes.ts";
 import { dropCheck, type Feed, keepCheck, loadFeed } from "./feed.ts";
@@ -25,7 +26,6 @@ import {
   pendingDownloads,
   removeFromInbox,
   savedAudio,
-  savedIds,
   savedShows,
   saveShow,
   setCatalog,
@@ -251,20 +251,48 @@ function setDownloading(id: string, fraction: number | undefined): void {
 }
 
 /**
- * The download button: saves an episode's whole audio file to the device,
- * removes it if it's already saved, or cancels the download if it's under
- * way (or waiting its turn).
+ * How many downloads run at once. More wait their turn (`pendingDownloads`).
+ * Few, where each one's audio is handled on the thread that draws the app:
+ * every download running makes the app that much slower to the touch. More
+ * where native code does the downloading (audio_files.ts).
  */
-export async function toggleDownload(e: Episode): Promise<void> {
-  if (!e.audioUrl) return; // nothing to download
-  if (downloading.value.has(e.id) || pendingDownloads.value.has(e.id)) {
-    return cancelDownload(e.id);
+export const MAX_DOWNLOADS = filesBacked ? 5 : 2;
+
+/** Episodes waiting their turn to download, first in first. */
+const waitingToDownload: Episode[] = [];
+/** How many downloads are running. */
+let running = 0;
+
+/** Starts downloads from the line, up to as many as may run at once. */
+function startWaiting(): void {
+  while (running < MAX_DOWNLOADS && waitingToDownload.length) {
+    const e = waitingToDownload.shift()!;
+    // Unless cancelled while it waited.
+    if (!pendingDownloads.value.has(e.id)) continue;
+    setPending(e.id, false);
+    running++;
+    void download(e).finally(() => {
+      running--;
+      startWaiting();
+    });
   }
-  if (savedAudio.value.has(e.id)) {
-    dropAdMarks(e.id);
-    dropTranscript(e.id);
-    return dropEpisode(e.id);
+}
+
+/** Puts an episode in the line to download, unless it's in hand already. */
+function enqueueDownload(e: Episode): void {
+  if (
+    !e.audioUrl || savedAudio.value.has(e.id) ||
+    downloading.value.has(e.id) || pendingDownloads.value.has(e.id)
+  ) {
+    return;
   }
+  setPending(e.id, true);
+  waitingToDownload.push(e);
+}
+
+/** Downloads one episode's whole audio file to the device. */
+async function download(e: Episode): Promise<void> {
+  if (!e.audioUrl) return;
   setDownloading(e.id, 0);
   const stop = new AbortController();
   stops.set(e.id, stop);
@@ -293,6 +321,26 @@ export async function toggleDownload(e: Episode): Promise<void> {
 }
 
 /**
+ * The download button: saves an episode's whole audio file to the device
+ * (when its turn comes: see `MAX_DOWNLOADS`), removes it if it's already
+ * saved, or cancels the download if it's under way or waiting its turn.
+ */
+export async function toggleDownload(e: Episode): Promise<void> {
+  if (!e.audioUrl) return; // nothing to download
+  if (downloading.value.has(e.id) || pendingDownloads.value.has(e.id)) {
+    return cancelDownload(e.id);
+  }
+  if (savedAudio.value.has(e.id)) {
+    dropAdMarks(e.id);
+    dropTranscript(e.id);
+    await dropEpisode(e.id);
+    return;
+  }
+  enqueueDownload(e);
+  startWaiting();
+}
+
+/**
  * Takes an episode's audio off the device, if it's there, and stops its
  * download if one is under way (or waiting its turn).
  */
@@ -314,6 +362,8 @@ const stops = new Map<string, AbortController>();
  */
 export function cancelDownload(episodeId: string): void {
   setPending(episodeId, false);
+  const at = waitingToDownload.findIndex((e) => e.id === episodeId);
+  if (at >= 0) waitingToDownload.splice(at, 1);
   stops.get(episodeId)?.abort();
 }
 
@@ -325,19 +375,11 @@ function setPending(id: string, waiting: boolean): void {
 }
 
 /**
- * Saves several episodes to the device, one after another. Those waiting
- * their turn are in `pendingDownloads` until their download starts.
+ * Saves several episodes to the device, in the order given, as many at a
+ * time as may run at once. Those waiting their turn are in
+ * `pendingDownloads` until their download starts.
  */
-export async function downloadAll(list: Episode[]): Promise<void> {
-  const wanted = list.filter((e) =>
-    !savedIds.value.has(e.id) && !downloading.value.has(e.id) &&
-    !pendingDownloads.value.has(e.id)
-  );
-  for (const e of wanted) setPending(e.id, true);
-  for (const e of wanted) {
-    // Unless cancelled while it waited.
-    if (!pendingDownloads.value.has(e.id)) continue;
-    setPending(e.id, false);
-    await toggleDownload(e);
-  }
+export function downloadAll(list: Episode[]): void {
+  list.forEach(enqueueDownload);
+  startWaiting();
 }
