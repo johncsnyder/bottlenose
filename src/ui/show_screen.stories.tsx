@@ -61,7 +61,7 @@ const meta: Meta<typeof ShowScreen> = {
     downloadingIds: { control: false },
     feed: {
       control: "inline-radio",
-      options: ["none", "loading", "error", "done"],
+      options: ["none", "loading", "error", "unsupported", "done"],
     },
   },
   // Stands in for the app: the buttons update the story's args (subscribe,
@@ -186,6 +186,11 @@ export const Loading: Story = {
 /** The feed failed and nothing is saved from before. */
 export const LoadError: Story = {
   args: { subscribed: false, episodes: [], total: 0, feed: "error" },
+};
+
+/** The show's host can't be read from in a browser. */
+export const Unsupported: Story = {
+  args: { subscribed: false, episodes: [], total: 0, feed: "unsupported" },
 };
 
 /** The feed failed, but episodes saved earlier are still listed. */

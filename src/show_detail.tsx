@@ -6,6 +6,7 @@ import type { Feed } from "./feed.ts";
 import { withLocalArtwork } from "./artwork_cache.ts";
 import { loadShowFeed, toggleDownload, toggleSubscription } from "./library.ts";
 import { back, pushView } from "./nav.ts";
+import { UnreadableOnWeb } from "./net.ts";
 import { markAllPlayed } from "./played.ts";
 import {
   addToQueue,
@@ -47,7 +48,7 @@ export function openShow(show: Show): void {
 }
 
 type FeedState =
-  | { status: "none" | "loading" | "error" }
+  | { status: "none" | "loading" | "error" | "unsupported" }
   | { status: "done"; feed: Feed };
 
 /** Loads the show's feed (directory shows only) into the episode catalog. */
@@ -64,7 +65,11 @@ function useFeed(show: Show): [FeedState, () => void] {
       },
       (err) => {
         console.warn("Feed failed to load", show.feedUrl, err);
-        if (live) setState({ status: "error" });
+        if (live) {
+          setState({
+            status: err instanceof UnreadableOnWeb ? "unsupported" : "error",
+          });
+        }
       },
     );
     return () => {

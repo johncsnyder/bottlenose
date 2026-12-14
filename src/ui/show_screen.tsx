@@ -74,8 +74,12 @@ export function ShowScreen(
     /** How many episodes the show has; more than listed adds "Show more". */
     total: number;
     newestFirst: boolean;
-    /** Where loading the show's feed stands ("none" if it has no feed). */
-    feed: "none" | "loading" | "error" | "done";
+    /**
+     * Where loading the show's feed stands ("none" if it has no feed).
+     * "unsupported": its host can't be read from in a browser, so trying
+     * again won't help.
+     */
+    feed: "none" | "loading" | "error" | "unsupported" | "done";
     /** The episode loaded in the player. */
     currentId?: string;
     /** The player is playing. */
@@ -277,7 +281,12 @@ export function ShowScreen(
               </button>
             </p>
           )}
-          {feed !== "loading" && feed !== "error" && total === 0 && (
+          {feed === "unsupported" && (
+            <p class="section-empty">
+              The web version of Bottlenose doesn’t support this show.
+            </p>
+          )}
+          {(feed === "done" || feed === "none") && total === 0 && (
             <p class="section-empty">No episodes yet.</p>
           )}
         </section>

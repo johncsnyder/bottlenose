@@ -41,6 +41,37 @@ const CONNECT_TIMEOUT_MS = 15_000;
 const READ_TIMEOUT_MS = 30_000;
 /** In a browser, where the two can't be told apart: the whole request. */
 const FETCH_TIMEOUT_MS = 60_000;
+/** How long to wait to hear whether a host is there at all. */
+const PROBE_TIMEOUT_MS = 10_000;
+
+/**
+ * A host can't be read from in a browser: it answers, but doesn't allow
+ * pages from elsewhere to read what it sends. Trying again won't help; the
+ * apps, whose requests aren't bound by that, can read it.
+ */
+export class UnreadableOnWeb extends Error {
+  constructor(url: string) {
+    super(`${new URL(url).host} doesn't allow reading from a web page`);
+    this.name = "UnreadableOnWeb";
+  }
+}
+
+/**
+ * Whether a request a browser refused was refused for the host's not
+ * allowing it, and not for want of a connection: the two fail alike. Asked
+ * in a way that needs no allowing (and gives nothing to read), a host that
+ * answers is there. Its front page is asked for too: a host may forbid even
+ * that way of asking for the feed itself.
+ */
+async function refusedByHost(url: string): Promise<boolean> {
+  const answers = (address: string) =>
+    fetch(address, {
+      mode: "no-cors",
+      method: "HEAD",
+      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+    }).then(() => true, () => false);
+  return await answers(url) || await answers(new URL("/", url).href);
+}
 
 /**
  * Fetches an RSS feed. Given what the host said about the copy already held
@@ -86,9 +117,16 @@ export async function fetchFeed(
       : JSON.stringify(res.data);
     return { unchanged: false, text, check };
   }
-  const res = await fetch(url, {
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  } catch (err) {
+    // Refused (a TypeError; a timeout is something else): by the host?
+    if (err instanceof TypeError && await refusedByHost(url)) {
+      throw new UnreadableOnWeb(url);
+    }
+    throw err;
+  }
   if (!res.ok) throw new Error(`Request failed (${res.status})`);
   // A browser shows a cross-origin page Last-Modified, and ETag if allowed.
   const check = {
