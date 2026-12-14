@@ -8,16 +8,34 @@
  * for a tenth of a second or so with every couple of megabytes. Here none
  * of the audio crosses the bridge.
  *
- * The plugin that downloads has no way to stop a download or to carry one
- * on: one that's cancelled runs on unseen and is deleted when it ends, and
- * one that fails starts again from nothing.
+ * The downloading is the app's own native code (DownloadPlugin.java), which
+ * can be stopped, and carries a download on from where an earlier try at it
+ * got to, if the host will send the rest of the same file.
  *
  * Not yet in the iOS app, whose web view serves local files by other
  * means: reading them this way hasn't been tried there.
  */
-import { Capacitor } from "@capacitor/core";
-import { FileTransfer } from "@capacitor/file-transfer";
+import { Capacitor, registerPlugin } from "@capacitor/core";
+import type { PluginListenerHandle } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
+
+/** The native downloader (DownloadPlugin.java). */
+interface DownloadPlugin {
+  /**
+   * Downloads `url` to the file at `path`. Resolves as `cancelled` if it's
+   * stopped (which isn't a failure, to be logged as one). A failure leaves
+   * what it had to be carried on from by the next try.
+   */
+  start(
+    options: { id: string; url: string; path: string },
+  ): Promise<{ size: number; resumedFrom: number; cancelled?: boolean }>;
+  /** Stops the download under `id`, and removes what it had fetched. */
+  cancel(options: { id: string; keep?: boolean }): Promise<void>;
+  addListener(
+    event: "progress",
+    listener: (p: { id: string; bytes: number; total: number }) => void,
+  ): Promise<PluginListenerHandle>;
+}
 
 /** Audio is kept as files here (and in IndexedDB everywhere else). */
 export const filesBacked = Capacitor.getPlatform() === "android";
@@ -26,18 +44,23 @@ export const filesBacked = Capacitor.getPlatform() === "android";
 const DIRECTORY = Directory.Library;
 const FOLDER = "audio";
 
-/** What to tell of each download under way, by the address it's from. */
+/** What to tell of each download under way, by its episode's id. */
 const watchers = new Map<string, (fraction: number) => void>();
+let downloader: DownloadPlugin | undefined;
 let listening: Promise<unknown> | undefined;
 
-/** Hears of every download's progress, once, and passes each on. */
-function listen(): Promise<unknown> {
-  return listening ??= FileTransfer.addListener("progress", (p) => {
-    if (p.type !== "download" || !p.lengthComputable || !p.contentLength) {
-      return;
-    }
-    watchers.get(p.url)?.(Math.min(1, p.bytes / p.contentLength));
+/**
+ * The native downloader, and word of when it's being heard from (it is
+ * listened to once it's first used). Not handed back as a promise's value:
+ * a plugin answers to any name, `then` included, and would be waited on as
+ * if it were a promise itself, for good.
+ */
+function native(): { plugin: DownloadPlugin; heard: Promise<unknown> } {
+  const plugin = downloader ??= registerPlugin<DownloadPlugin>("Download");
+  const heard = listening ??= plugin.addListener("progress", (p) => {
+    if (p.total > 0) watchers.get(p.id)?.(Math.min(1, p.bytes / p.total));
   });
+  return { plugin, heard };
 }
 
 /**
@@ -77,9 +100,9 @@ async function fileName(episodeId: string): Promise<string> {
 
 /**
  * Downloads a file to the device, whole. Returns where it is (to read it
- * from, and to remove it by) and how big. `signal` gives it up: it rejects
- * at once, as aborted, and what was being fetched is removed when the
- * fetching ends.
+ * from, and to remove it by) and how big. `signal` stops it: the request
+ * ends, what it had fetched is removed, and this rejects as aborted. One
+ * that fails keeps what it had, and the next try carries on from there.
  */
 export async function downloadFile(
   url: string,
@@ -89,52 +112,30 @@ export async function downloadFile(
 ): Promise<{ uri: string; size: number }> {
   signal?.throwIfAborted();
   await makeFolder();
-  const name = await fileName(episodeId);
-  // Under a name of its own while it downloads: an earlier try that was
-  // given up may still be writing.
-  const part = `${FOLDER}/${name}.${Date.now()}.part`;
-  const { uri: partUri } = await Filesystem.getUri({
+  const { uri } = await Filesystem.getUri({
     directory: DIRECTORY,
-    path: part,
+    path: `${FOLDER}/${await fileName(episodeId)}.mp3`,
   });
-  await listen();
-  watchers.set(url, onProgress);
-  const transfer = FileTransfer.downloadFile({
-    url,
-    path: partUri,
-    progress: true,
-  });
-  const givenUp = new Promise<never>((_, reject) =>
-    signal?.addEventListener(
-      "abort",
-      () => reject(new DOMException("Download cancelled", "AbortError")),
-      { once: true },
-    )
-  );
+  const { plugin, heard } = native();
+  await heard;
+  const stop = () => void plugin.cancel({ id: episodeId });
+  signal?.addEventListener("abort", stop, { once: true });
+  watchers.set(episodeId, onProgress);
   try {
-    await Promise.race([transfer, givenUp]);
-  } catch (err) {
-    // Cancelled, or failed: what there is of it goes, once it's let go of.
-    void transfer.catch(() => {}).then(() =>
-      Filesystem.deleteFile({ path: partUri }).catch(() => {})
-    );
-    throw err;
+    const { size, resumedFrom, cancelled } = await plugin.start({
+      id: episodeId,
+      url,
+      path: uri,
+    });
+    if (cancelled) throw new DOMException("Download cancelled", "AbortError");
+    if (resumedFrom > 0) {
+      console.info(`Download carried on from ${resumedFrom} of ${size} bytes`);
+    }
+    return { uri, size };
   } finally {
-    watchers.delete(url);
+    watchers.delete(episodeId);
+    signal?.removeEventListener("abort", stop);
   }
-  const to = `${FOLDER}/${name}.mp3`;
-  // In place of one by that name, if an earlier download left one.
-  if ((await listFiles()).some((f) => f.name === `${name}.mp3`)) {
-    await Filesystem.deleteFile({ directory: DIRECTORY, path: to });
-  }
-  await Filesystem.rename({
-    directory: DIRECTORY,
-    from: part,
-    to,
-  });
-  const { uri } = await Filesystem.getUri({ directory: DIRECTORY, path: to });
-  const { size } = await Filesystem.stat({ path: uri });
-  return { uri, size };
 }
 
 /**

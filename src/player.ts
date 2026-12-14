@@ -58,6 +58,10 @@ interface Loaded {
   startFraction: number;
   /** The element has metadata and is at the start position. */
   ready: boolean;
+  /** Streamed from its address, not played from a download. */
+  direct?: boolean;
+  /** Streamed because its download wouldn't play. */
+  fellBack?: boolean;
 }
 let loaded: Loaded | undefined;
 /** Real duration in seconds, once the audio's metadata is known. */
@@ -254,6 +258,7 @@ function loadDirect(entry: Loaded, url: string): void {
   entry.stream?.close();
   entry.stream = undefined;
   entry.ready = false;
+  entry.direct = true;
   audio.src = url;
   if (playing.value) startPlayback();
 }
@@ -275,6 +280,7 @@ async function load(e: Episode): Promise<void> {
   const fallBack = (err: unknown) => {
     if (loaded !== entry) return;
     console.info("Streaming instead of playing the download:", err);
+    entry.fellBack = true;
     entry.startFraction = findEpisode(e.id)?.progress ?? entry.startFraction;
     loadDirect(entry, url);
   };
@@ -495,7 +501,12 @@ export function togglePlay(): void {
     audio.pause();
     void saveProgress();
   } else if (e?.audioUrl) {
-    if (loaded?.id !== e.id) void load(e);
+    // Loaded afresh if it was being streamed and has been downloaded
+    // since: from the download, its ads can be skipped. (Not as it plays:
+    // the two copies may differ in their ads, and so in where things are.)
+    const downloadedSince = !!loaded?.direct && !loaded.fellBack &&
+      savedAudio.value.has(e.id);
+    if (loaded?.id !== e.id || downloadedSince) void load(e);
     else {
       // The audio may be loaded partway through: when it was marked played
       // where it had got to, rather than played to its end.
