@@ -25,15 +25,23 @@
  */
 import {
   cachedChunks,
+  CHUNK_BYTES,
   dropEpisode,
   getChunk,
   putChunks,
+  putFile,
 } from "./audio_cache.ts";
+import {
+  downloadFile,
+  filesBacked,
+  readFile,
+  removeFile,
+} from "./audio_files.ts";
 import { id3v2Size, parseMp3 } from "./mp3.ts";
 import { fetchRange, fileSize } from "./net.ts";
 import * as store from "./store.ts";
 
-export const CHUNK_BYTES = 128 * 1024;
+export { CHUNK_BYTES };
 /** Buffer up to this far past the playback position. */
 export const BUFFER_AHEAD_SECONDS = 5;
 /** Chunks per request when downloading (2 MB). */
@@ -47,6 +55,9 @@ const MIME = "audio/mpeg";
 const EPSILON = 0.3;
 /** Playback this close to a cut (seconds) has reached it: under a frame. */
 const AT_CUT = 0.02;
+/** A full buffer is tried again this often (ms), and this many times. */
+const FULL_RETRY_MS = 500;
+const FULL_TRIES = 30;
 /** The element's `readyState` when it has audio to play on with. */
 const HAVE_FUTURE_DATA = 3;
 /**
@@ -124,6 +135,10 @@ export class ChunkStream {
    * the audio stops at (`from`), the near edge of the gap it left.
    */
   private gaps: { from: number; cut: Cut }[] = [];
+  /** How many times running the buffer has been too full to add to. */
+  private full = 0;
+  /** The timer that tries a full buffer again. */
+  private retry: ReturnType<typeof setTimeout> | undefined;
   /**
    * Where and when playback was found waiting, in audio that ends at a cut,
    * and the timer that looks again: still there then, it has run out at
@@ -137,6 +152,8 @@ export class ChunkStream {
   /** Bumped on every seek, to drop work planned for the old position. */
   private generation = 0;
   private busy = false;
+  /** Asked to look again while busy. */
+  private again = false;
   private closed = false;
   private settled = false;
   private startAt = 0;
@@ -185,6 +202,7 @@ export class ChunkStream {
     onProgress: (fraction: number) => void,
     signal?: AbortSignal,
   ): Promise<void> {
+    if (filesBacked) return downloadAsFile(source, onProgress, signal);
     const stream = await ChunkStream.begin(source, onProgress);
     await stream.fill(stream.chunkCount - 1, signal);
   }
@@ -278,6 +296,7 @@ export class ChunkStream {
   close(): void {
     this.closed = true;
     this.forgetStall();
+    clearTimeout(this.retry);
     this.audio?.removeEventListener("timeupdate", this.pump);
     this.audio?.removeEventListener("waiting", this.pump);
     this.audio?.removeEventListener("play", this.pump);
@@ -293,16 +312,49 @@ export class ChunkStream {
 
   /** Runs steps until enough is buffered. One runs at a time. */
   private pump = async (): Promise<void> => {
-    if (this.busy || this.closed || !this.sb) return;
+    if (this.closed || !this.sb) return;
+    // Asked while at it (playback has run out, say): looked at again after.
+    if (this.busy) {
+      this.again = true;
+      return;
+    }
     this.busy = true;
     try {
-      while (!this.closed && await this.step());
+      do {
+        this.again = false;
+        while (!this.closed && await this.step());
+      } while (this.again && !this.closed);
     } catch (err) {
       if (!this.closed) this.events.onError(err);
     } finally {
       this.busy = false;
     }
   };
+
+  /** How things stand, in a line: for the log, when playback is stuck. */
+  describe(): string {
+    const b = this.sb?.buffered;
+    const held = b
+      ? Array.from(
+        { length: b.length },
+        (_, i) => `${b.start(i).toFixed(1)}-${b.end(i).toFixed(1)}`,
+      )
+      : [];
+    return `at ${this.position().toFixed(2)}s, holding ${
+      held.join(", ") || "nothing"
+    }; ${this.busy ? "busy" : "idle"}, full ${this.full}, next byte ${
+      this.nextByte ?? "none"
+    }, last append ended ${this.appendEnd.toFixed(2)}, gaps ${
+      this.gaps.map((g) => `${g.from.toFixed(2)}>${g.cut.end.toFixed(2)}`).join(
+        " ",
+      ) || "none"
+    }, ready ${this.audio?.readyState}, seeking ${this.audio?.seeking}, source ${this.ms?.readyState}`;
+  }
+
+  /** The buffer is full, and being waited on: not stuck, for now. */
+  get waitingForRoom(): boolean {
+    return this.full > 0;
+  }
 
   /** The element's position isn't meaningful until the initial seek. */
   private position(): number {
@@ -484,7 +536,8 @@ export class ChunkStream {
       sb.timestampOffset = offset;
       probe = offset + 0.1;
     }
-    await this.append(data);
+    // Full: nothing more for now. It's tried again from where things stand.
+    if (!await this.append(data)) return false;
     const appended = this.rangeAt(probe);
     if (!appended) throw new Error("Appended audio wasn't decodable");
     this.nextByte = chunkStart + to;
@@ -493,16 +546,54 @@ export class ChunkStream {
     return true;
   }
 
-  /** Appends, making room once if the browser's buffer is full. */
-  private async append(data: ArrayBuffer): Promise<void> {
+  /**
+   * Appends, making room once if the browser's buffer is full. False if it
+   * is still full after that: nothing was appended, and it's to be tried
+   * again shortly (`full`).
+   */
+  private async append(data: ArrayBuffer): Promise<boolean> {
+    const full = (err: unknown) => {
+      if ((err as DOMException)?.name !== "QuotaExceededError") throw err;
+    };
     try {
       await this.update(() => this.sb.appendBuffer(data));
+      this.full = 0;
+      return true;
     } catch (err) {
-      if ((err as DOMException)?.name !== "QuotaExceededError") throw err;
-      const t = this.position();
+      full(err);
+    }
+    const t = this.position();
+    try {
       await this.update(() => this.sb.remove(0, Math.max(0.1, t - 5)));
       await this.update(() => this.sb.appendBuffer(data));
+      this.full = 0;
+      return true;
+    } catch (err) {
+      full(err);
     }
+    // The browser gives a buffer less room while the device is short of
+    // memory, down to none: that passes. So it's waited out, for a while,
+    // before the download is given up on for playing.
+    this.full++;
+    const b = this.sb.buffered;
+    const held = Array.from(
+      { length: b.length },
+      (_, i) => `${b.start(i).toFixed(1)}-${b.end(i).toFixed(1)}`,
+    );
+    console.info(
+      `Audio buffer full (try ${this.full}) at ${t.toFixed(1)}s, holding ${
+        held.join(", ") || "nothing"
+      }, adding ${data.byteLength} bytes`,
+    );
+    if (this.full > FULL_TRIES) {
+      throw new DOMException(
+        "The audio buffer stayed full",
+        "QuotaExceededError",
+      );
+    }
+    clearTimeout(this.retry);
+    this.retry = setTimeout(this.pump, FULL_RETRY_MS);
+    return false;
   }
 
   /** Runs a SourceBuffer operation and waits for it to finish. */
@@ -585,5 +676,52 @@ export class ChunkStream {
       void store.set(infoKey(this.source.id), this.info);
     }
     return res.data;
+  }
+}
+
+/**
+ * Downloads an episode's whole file to the device as a file (audio_files.ts:
+ * the Android app), reads its size and duration from it, and hands it to
+ * the cache to be played from. Not carried on from an earlier try: it
+ * starts from nothing each time.
+ */
+async function downloadAsFile(
+  source: StreamSource,
+  onProgress: (fraction: number) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const { uri, size } = await downloadFile(
+    source.url,
+    source.id,
+    onProgress,
+    signal,
+  );
+  try {
+    const chunk = async (index: number) =>
+      new Uint8Array(await readFile(uri, index * CHUNK_BYTES, CHUNK_BYTES));
+    const head = await chunk(0);
+    const audioStart = id3v2Size(head);
+    if (audioStart >= size) throw new Error("No audio after ID3 tag");
+    // A large tag (embedded artwork) can push the first frame past chunk 0.
+    const at = Math.floor(audioStart / CHUNK_BYTES);
+    const mp3 = parseMp3(
+      at === 0 ? head : await chunk(at),
+      audioStart - at * CHUNK_BYTES,
+      size - audioStart,
+    );
+    if (!mp3) throw new Error("Not an MP3 file");
+    const duration = mp3.duration > 0 ? mp3.duration : source.durationHint;
+    if (!(duration > 0)) throw new Error("Unknown duration");
+    const info: AudioInfo = {
+      url: source.url,
+      totalBytes: size,
+      audioStart,
+      duration,
+    };
+    await store.set(infoKey(source.id), info);
+    await putFile(source.id, uri, size);
+  } catch (err) {
+    await removeFile(uri);
+    throw err;
   }
 }

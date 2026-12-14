@@ -103,10 +103,10 @@ function adLength(seconds: number): string {
 /** What the ad info sheet says of an episode: its ads, or why there are none. */
 function adInfoOf(
   episodeId: string,
-): { summary: string; lines: AdInfoLine[]; note?: string; known?: number } {
+): { summary: string; breaks: AdInfoLine[][]; note?: string; known?: number } {
   const nothing = (summary: string, note: string) => ({
     summary,
-    lines: [],
+    breaks: [],
     note,
   });
   if (!detectAds.value) {
@@ -133,11 +133,15 @@ function adInfoOf(
     summary: `${parts.length} ${parts.length === 1 ? "ad" : "ads"} · ${
       formatClock(total)
     } in all · ${byPrint} by fingerprint`,
-    lines: parts.map((p) => ({
-      when: `${formatClock(p.start)} – ${formatClock(p.end)}`,
-      length: adLength(p.end - p.start),
-      how: p.how,
-    })),
+    // Break by break: the ads that play back to back, together.
+    breaks: marks.ranges.map((r) =>
+      parts.filter((p) => p.start >= r.start - 0.01 && p.end <= r.end + 0.01)
+        .map((p) => ({
+          when: `${formatClock(p.start)} – ${formatClock(p.end)}`,
+          length: adLength(p.end - p.start),
+          how: p.how,
+        }))
+    ).filter((lines) => lines.length > 0),
     known: marks.known,
   };
 }

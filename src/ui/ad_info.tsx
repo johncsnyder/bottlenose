@@ -28,15 +28,17 @@ const HOW: Record<AdInfoLine["how"], { label: string; detail: string }> = {
 
 /**
  * What ads were found in an episode's download, as a sheet that slides up
- * over Now Playing: each ad, when it plays, and how it was found. When
- * there is nothing to list, `note` says why. Tapping outside the sheet,
+ * over Now Playing: each ad, when it plays, and how it was found. Ads that
+ * play back to back (one break, passed over as one) are bracketed together.
+ * When there is nothing to list, `note` says why. Tapping outside the sheet,
  * swiping it down, or pressing Escape, closes it.
  */
 export function AdInfo(
-  { summary, lines, note, known, onClose }: {
+  { summary, breaks, note, known, onClose }: {
     /** Under the title: how many ads, and how long in all. */
     summary: string;
-    lines: readonly AdInfoLine[];
+    /** The ads, break by break: those of a break play back to back. */
+    breaks: readonly (readonly AdInfoLine[])[];
     /** Said in place of the list (not downloaded, still looking, none). */
     note?: string;
     /** How many ads were known when the file was looked through. */
@@ -65,15 +67,30 @@ export function AdInfo(
         {note
           ? <p class="ad-info-note">{note}</p>
           : (
-            <ol class="ad-info" aria-label="Ads found">
-              {lines.map((line) => (
-                <li key={line.when} class={`ad-info-${line.how}`}>
-                  <div class="ad-info-when">
-                    <span>{line.when}</span>
-                    <span class="ad-info-length">{line.length}</span>
-                    <span class="ad-info-how">{HOW[line.how].label}</span>
-                  </div>
-                  <div class="ad-info-detail">{HOW[line.how].detail}</div>
+            <ol class="ad-info" aria-label="Ads found, by break">
+              {breaks.map((lines) => (
+                <li
+                  key={lines[0]?.when}
+                  class={lines.length > 1
+                    ? "ad-info-break several"
+                    : "ad-info-break"}
+                >
+                  <ol aria-label={lines.length > 1 ? "One break" : undefined}>
+                    {lines.map((line) => (
+                      <li key={line.when} class={`ad-info-${line.how}`}>
+                        <div class="ad-info-when">
+                          <span>{line.when}</span>
+                          <span class="ad-info-length">{line.length}</span>
+                          <span class="ad-info-how">
+                            {HOW[line.how].label}
+                          </span>
+                        </div>
+                        <div class="ad-info-detail">
+                          {HOW[line.how].detail}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
                 </li>
               ))}
             </ol>
