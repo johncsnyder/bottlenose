@@ -13,6 +13,7 @@ import { lookupPodcast, placeholderArt } from "./directory.ts";
 import { openEpisode } from "./episode_detail.tsx";
 import { loadShowFeed, showNotice } from "./library.ts";
 import { backToRootThen } from "./nav.ts";
+import { UnreadableOnWeb } from "./net.ts";
 import { type EpisodeLink, parseEpisodeLink } from "./share_link.ts";
 import { openShow } from "./show_detail.tsx";
 import type { Show } from "./shows.ts";
@@ -50,7 +51,11 @@ async function open(link: EpisodeLink): Promise<void> {
       const found = show;
       backToRootThen(() => openShow(found));
     }
-    return showNotice("Couldn’t open that episode. Check your connection.");
+    return showNotice(
+      err instanceof UnreadableOnWeb
+        ? "The web version of Bottlenose doesn’t support this show."
+        : "Couldn’t open that episode. Check your connection.",
+    );
   }
   const found = show;
   const episode = findEpisode(`${show.id}|${link.guid}`);
